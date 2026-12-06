@@ -23,7 +23,17 @@
             </select>
         </label>
         <label class="field"><span>Datum</span><input class="input" type="date" @bind="form.Date" /></label>
-        <label class="field"><span>Plaats</span><input class="input" @bind="form.Place" placeholder="Utrecht, thuis…" maxlength="120" /></label>
+        <label class="field">
+            <span>Plek op de kaart</span>
+            <select class="input" @bind="form.LocationId">
+                <option value="0">geen</option>
+                @foreach (LocationDto place in locations)
+                {
+                    <option value="@place.Id">@place.Name@(place.City.Length > 0 ? $" ({place.City})" : "")</option>
+                }
+            </select>
+        </label>
+        <label class="field"><span>Of in woorden</span><input class="input" @bind="form.Place" placeholder="thuis, onderweg…" maxlength="120" /></label>
         <label class="field wide"><span>Titel</span><input class="input" @bind="form.Title" maxlength="120" /></label>
         <label class="field wide">
             <span>Verhaal (een lege regel begint een nieuwe alinea)</span>
@@ -89,6 +99,7 @@
     [Parameter, EditorRequired] public Catalog Catalog { get; set; } = null!;
 
     private IReadOnlyList<MomentDto> moments = [];
+    private IReadOnlyList<LocationDto> locations = [];
     private MomentForm form = new();
     private string? message;
     private bool busy;
@@ -99,6 +110,7 @@
         public string Kind = MomentKinds.Party, Place = "", Title = "", Text = "", Dance = "";
         public DateOnly Date = DateOnly.FromDateTime(DateTime.Today);
         public string? Photo;
+        public int LocationId;
         public List<string> Figures = [];
     }
 
@@ -108,12 +120,13 @@
     {
         DiaryData.Invalidate();
         moments = await DiaryData.MomentsAsync();
+        locations = await DiaryData.LocationsAsync();
     }
 
     private void Edit(MomentDto m) => form = new MomentForm
     {
         Id = m.Id, Kind = m.Kind, Date = m.Date, Place = m.Place, Title = m.Title, Text = m.Text,
-        Dance = m.Dance ?? "", Photo = m.Photo, Figures = [.. m.Figures],
+        Dance = m.Dance ?? "", Photo = m.Photo, Figures = [.. m.Figures], LocationId = m.LocationId ?? 0,
     };
 
     private void ChooseDance(ChangeEventArgs e)
@@ -134,7 +147,8 @@
     private async Task SaveAsync()
     {
         busy = true;
-        MomentInput input = new(form.Date, form.Kind, form.Place, form.Title, form.Text, form.Dance.Length == 0 ? null : form.Dance, form.Figures, form.Photo);
+        MomentInput input = new(form.Date, form.Kind, form.Place, form.Title, form.Text, form.Dance.Length == 0 ? null : form.Dance, form.Figures, form.Photo,
+            form.LocationId == 0 ? null : form.LocationId);
         Result<MomentDto> result = await Sessions.SaveMomentAsync(form.Id, input);
         message = result.Error;
         if (result.Ok)
@@ -154,7 +168,7 @@
         }
 
         busy = true;
-        message = await Sessions.DeleteAsync($"api/moments/{moment.Id}");
+        message = await Sessions.DeleteAsync(ApiRoutes.Moments.For(moment.Id));
         await ReloadAsync();
         busy = false;
     }

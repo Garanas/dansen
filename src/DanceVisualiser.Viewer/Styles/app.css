@@ -414,4 +414,37 @@
   .file-pick { position: relative; overflow: hidden; cursor: pointer; }
   .file-pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
   .admin-moments { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+
+  /* Maps (wwwroot/js/map.js, Leaflet with OpenStreetMap tiles) */
+  .map { position: relative; z-index: 0; width: 100%; height: 320px; border-radius: 18px; border: 1px solid var(--th-edge); overflow: hidden; background: var(--th-raised); }
+  .map.big-map { height: clamp(320px, 55vh, 520px); }
+  .map.small-map { height: 240px; }
+  /* Tailwind's preflight makes images fluid; Leaflet's tiles need their own size. */
+  .map img { max-width: none; max-height: none; }
+  .map .leaflet-container, .map.leaflet-container { font: 13px var(--font-sans); background: var(--th-raised); }
+  .map .leaflet-tile-pane { filter: saturate(.7); }
+  [data-mode=dark] .map .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.85) contrast(.85) saturate(.6); }
+  .map .leaflet-bar a { background: var(--th-surface); color: var(--th-ink); border-color: var(--th-edge); }
+  .map .leaflet-bar a:hover { background: var(--th-raised); }
+  .map .leaflet-control-attribution { background: color-mix(in srgb, var(--th-surface) 85%, transparent); color: var(--th-ink-faint); }
+  .map .leaflet-control-attribution a { color: var(--th-ink-muted); }
+  .map .leaflet-popup-content-wrapper, .map .leaflet-popup-tip { background: var(--th-surface); color: var(--th-ink); box-shadow: 0 10px 30px -12px rgb(0 0 0 / .35); }
+  .map .leaflet-popup-content-wrapper { border-radius: 14px; }
+  .map-popup { display: grid; gap: 4px; min-width: 160px; }
+  .map-popup b { font: 700 15px var(--font-display); }
+  .map-popup span { color: var(--th-ink-faint); }
+  .map-popup a { color: var(--th-primary); text-decoration: none; }
+  .map-popup a:hover { text-decoration: underline; }
+  .places { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+  .place { scroll-margin-top: 90px; }
+  .place:target { border-color: var(--th-primary); }
+  .place h2 { font-size: 19px; }
+  .place-entries { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 14px; }
+  .place-entries li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+  .place-entries a { font-weight: 600; text-decoration: none; }
+  .place-entries a:hover { color: var(--th-primary); }
+  .where { display: grid; gap: 8px; margin-top: 12px; }
+  .map-picker { display: grid; gap: 8px; }
+  .found { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+  .found .link { text-align: left; }
 }

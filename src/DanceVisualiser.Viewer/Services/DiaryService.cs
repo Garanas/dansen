@@ -4,24 +4,40 @@ using DanceVisualiser.Choreography.Model;
 
 namespace DanceVisualiser.Viewer.Services;
 
-/// <summary>The diary's moments (GET /api/moments) and the profile (GET /api/profile). Reloaded after the
-/// administrator changes them.</summary>
+/// <summary>The diary's moments (GET /api/moments), the places (GET /api/locations) and the profile
+/// (GET /api/profile). Reloaded after the administrator changes them.</summary>
 public sealed class DiaryService(HttpClient http)
 {
     private Task<IReadOnlyList<MomentDto>>? moments;
+    private Task<IReadOnlyList<LocationDto>>? locations;
     private Task<ProfileDto>? profile;
 
     public Task<IReadOnlyList<MomentDto>> MomentsAsync() => moments ??= LoadMomentsAsync();
 
+    public Task<IReadOnlyList<LocationDto>> LocationsAsync() => locations ??= LoadLocationsAsync();
+
     public Task<ProfileDto> ProfileAsync() => profile ??= LoadProfileAsync();
 
-    public void Invalidate() => (moments, profile) = (null, null);
+    public void Invalidate() => (moments, locations, profile) = (null, null, null);
+
+    private async Task<IReadOnlyList<LocationDto>> LoadLocationsAsync()
+    {
+        try
+        {
+            return await http.GetFromJsonAsync(ApiRoutes.Locations.Base, ApiJson.Default.ListLocationDto) ?? [];
+        }
+        catch (HttpRequestException)
+        {
+            locations = null;
+            return [];
+        }
+    }
 
     private async Task<IReadOnlyList<MomentDto>> LoadMomentsAsync()
     {
         try
         {
-            return await http.GetFromJsonAsync("api/moments", ApiJson.Default.ListMomentDto) ?? [];
+            return await http.GetFromJsonAsync(ApiRoutes.Moments.Base, ApiJson.Default.ListMomentDto) ?? [];
         }
         catch (HttpRequestException)
         {
@@ -34,7 +50,7 @@ public sealed class DiaryService(HttpClient http)
     {
         try
         {
-            return await http.GetFromJsonAsync("api/profile", ApiJson.Default.ProfileDto) ?? ProfileDto.Empty;
+            return await http.GetFromJsonAsync(ApiRoutes.Profile.Base, ApiJson.Default.ProfileDto) ?? ProfileDto.Empty;
         }
         catch (HttpRequestException)
         {
@@ -51,6 +67,13 @@ public sealed record DiaryEntry(DateOnly Date, string Kind, string Title, string
     public string Where(Catalog catalog) => Lesson is not null && Course is not null
         ? $"Les {Lesson.Number} · {catalog.FindDance(Course.Dance)?.Name ?? Course.Name}"
         : Moment?.Place ?? "";
+
+    /// <summary>The place on the map: the moment's, or for a lesson its course's (the dance school).</summary>
+    public int? LocationId => Moment?.LocationId ?? Course?.LocationId;
+
+    /// <summary>The name of the place on the map, else the moment's free text ("thuis").</summary>
+    public string PlaceName(IReadOnlyList<LocationDto> locations) =>
+        locations.FirstOrDefault(l => l.Id == LocationId)?.Name ?? Moment?.Place ?? "";
 
     /// <summary>The first paragraph of a moment, or the first tip or notes of a lesson.</summary>
     public string Summary => Moment is not null

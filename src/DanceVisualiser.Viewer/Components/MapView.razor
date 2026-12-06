@@ -1,0 +1,62 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@* A map with places on it (wwwroot/js/map.js, Leaflet). Redrawn only when the points change. *@
+<div class="map @Class" @ref="element" aria-label="@Label"></div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<MapPoint> Points { get; set; } = [];
+    [Parameter] public string Label { get; set; } = "Kaart";
+    [Parameter] public string Class { get; set; } = "";
+
+    private ElementReference element;
+    private IJSObjectReference? module, map;
+    private string drawn = "";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        string json = MapPoint.Json(Points);
+        if (json == drawn)
+        {
+            return;
+        }
+
+        drawn = json;
+        try
+        {
+            module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/map.js");
+            if (map is null)
+            {
+                map = await module.InvokeAsync<IJSObjectReference>("show", element, json);
+            }
+            else
+            {
+                await map.InvokeVoidAsync("update", json);
+            }
+        }
+        catch (JSException)
+        {
+            // No map (Leaflet did not load, e.g. offline): the list beside it still says it all.
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (map is not null)
+            {
+                await map.InvokeVoidAsync("dispose");
+                await map.DisposeAsync();
+            }
+
+            if (module is not null)
+            {
+                await module.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+}

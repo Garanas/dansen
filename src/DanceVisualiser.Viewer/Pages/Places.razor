@@ -1,0 +1,96 @@
+@page "/plekken"
+@inject CatalogService Catalogs
+@inject LessonsService Lessons
+@inject DiaryService DiaryData
+
+@* Where I dance: every place on one map, and per place what happened there (moments, and the lessons
+   of the courses taught there). A click on a marker shows the same list. *@
+
+<PageTitle>Plekken · Dansen</PageTitle>
+
+@if (catalog is null)
+{
+    <Loading Error="@error" />
+}
+else
+{
+    <section class="page">
+        <p class="eyebrow">Plekken</p>
+        <h1>Waar ik dans</h1>
+        <p class="lead">De dansscholen, zalen en cafés waar ik les had, feestte of oefende.</p>
+
+        @if (locations.Count == 0)
+        {
+            <div class="card empty"><p>Er staan nog geen plekken op de kaart.</p></div>
+        }
+        else
+        {
+            <MapView Points="points" Label="Kaart met de plekken waar ik dans" Class="big-map" />
+
+            <div class="places">
+                @foreach (LocationDto place in locations)
+                {
+                    List<DiaryEntry> here = Here(place);
+                    <article class="card place" id="plek-@place.Id">
+                        <div>
+                            <h2>@place.Name</h2>
+                            @if (place.City.Length > 0)
+                            {
+                                <p class="faint small">@place.City</p>
+                            }
+                        </div>
+                        @if (here.Count == 0)
+                        {
+                            <p class="muted small">Nog niets opgeschreven.</p>
+                        }
+                        else
+                        {
+                            <ul class="place-entries">
+                                @foreach (DiaryEntry entry in here.Take(5))
+                                {
+                                    <li>
+                                        <KindBadge Kind="@entry.Kind" />
+                                        <a href="@entry.Href">@entry.Title</a>
+                                        <span class="faint small">@Dutch.DayMonth(entry.Date)</span>
+                                    </li>
+                                }
+                            </ul>
+                            @if (here.Count > 5)
+                            {
+                                <p class="faint small">en nog @(here.Count - 5) in het <a class="link" href="@Links.Diary()">dagboek</a></p>
+                            }
+                        }
+                    </article>
+                }
+            </div>
+        }
+    </section>
+}
+
+@code {
+    private Catalog? catalog;
+    private IReadOnlyList<LocationDto> locations = [];
+    private IReadOnlyList<DiaryEntry> entries = [];
+    private List<MapPoint> points = [];
+    private string? error;
+
+    private List<DiaryEntry> Here(LocationDto place) => entries.Where(e => e.LocationId == place.Id).ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            Task<IReadOnlyList<MomentDto>> moments = DiaryData.MomentsAsync();
+            Task<IReadOnlyList<LocationDto>> loadLocations = DiaryData.LocationsAsync();
+            entries = DiaryEntry.Build(await moments, await Lessons.GetAsync());
+            locations = await loadLocations;
+            points = locations.Select(l => MapPoint.From(l, Here(l).Take(3)
+                .Select(e => ($"{Dutch.DayMonth(e.Date)}: {e.Title}", e.Href)).Append(("Alles hier", Links.Places(l.Id))).ToList())).ToList();
+            catalog = await Catalogs.GetAsync();
+        }
+        catch (HttpRequestException)
+        {
+            error = "De plekken konden niet geladen worden.";
+        }
+    }
+}

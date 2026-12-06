@@ -10,7 +10,7 @@ internal static class LessonEndpoints
 {
     public static void MapLessonEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapGet("/api/courses", async (DanceDb db, CancellationToken ct) =>
+        app.MapGet(ApiRoutes.Courses.Base, async (DanceDb db, CancellationToken ct) =>
         {
             List<Course> courses = await db.Courses.AsNoTracking()
                 .Include(c => c.Lessons).ThenInclude(l => l.Tips)
@@ -18,22 +18,22 @@ internal static class LessonEndpoints
             return Results.Ok(courses.Select(c => c.ToDto()).ToList());
         });
 
-        RouteGroupBuilder admin = app.MapGroup("/api").RequireAuthorization();
+        RouteGroupBuilder admin = app.MapGroup("").RequireAuthorization();
 
-        admin.MapPost("/courses", async (CourseInput input, DanceDb db, Catalog catalog, CancellationToken ct) =>
+        admin.MapPost(ApiRoutes.Courses.Base, async (CourseInput input, DanceDb db, Catalog catalog, CancellationToken ct) =>
         {
-            if (Check(input, catalog) is { } problem)
+            if ((Check(input, catalog) ?? await CheckLocation(input.LocationId, db, ct)) is { } problem)
             {
                 return problem;
             }
 
-            Course course = new() { Name = input.Name.Trim(), Dance = input.Dance, School = input.School.Trim(), Description = input.Description.Trim() };
+            Course course = new() { Name = input.Name.Trim(), Dance = input.Dance, School = input.School.Trim(), Description = input.Description.Trim(), LocationId = input.LocationId };
             db.Courses.Add(course);
             await db.SaveChangesAsync(ct);
-            return Results.Created($"/api/courses/{course.Id}", course.ToDto());
+            return Results.Created(ApiRoutes.Courses.For(course.Id), course.ToDto());
         });
 
-        admin.MapPut("/courses/{id:int}", async (int id, CourseInput input, DanceDb db, Catalog catalog, CancellationToken ct) =>
+        admin.MapPut(ApiRoutes.Courses.ById, async (int id, CourseInput input, DanceDb db, Catalog catalog, CancellationToken ct) =>
         {
             Course? course = await db.Courses.Include(c => c.Lessons).ThenInclude(l => l.Tips).FirstOrDefaultAsync(c => c.Id == id, ct);
             if (course is null)
@@ -41,7 +41,7 @@ internal static class LessonEndpoints
                 return Results.NotFound();
             }
 
-            if (Check(input, catalog) is { } problem)
+            if ((Check(input, catalog) ?? await CheckLocation(input.LocationId, db, ct)) is { } problem)
             {
                 return problem;
             }
@@ -51,15 +51,15 @@ internal static class LessonEndpoints
                 return Refuse("Een cursus met lessen houdt zijn dans: de pasjes van de lessen horen bij die dans.", "dance");
             }
 
-            (course.Name, course.Dance, course.School, course.Description) = (input.Name.Trim(), input.Dance, input.School.Trim(), input.Description.Trim());
+            (course.Name, course.Dance, course.School, course.Description, course.LocationId) = (input.Name.Trim(), input.Dance, input.School.Trim(), input.Description.Trim(), input.LocationId);
             await db.SaveChangesAsync(ct);
             return Results.Ok(course.ToDto());
         });
 
-        admin.MapDelete("/courses/{id:int}", async (int id, DanceDb db, CancellationToken ct) =>
+        admin.MapDelete(ApiRoutes.Courses.ById, async (int id, DanceDb db, CancellationToken ct) =>
             await db.Courses.Where(c => c.Id == id).ExecuteDeleteAsync(ct) > 0 ? Results.NoContent() : Results.NotFound());
 
-        admin.MapPost("/lessons", async (LessonInput input, DanceDb db, Catalog catalog, CancellationToken ct) =>
+        admin.MapPost(ApiRoutes.Lessons.Base, async (LessonInput input, DanceDb db, Catalog catalog, CancellationToken ct) =>
         {
             Course? course = await db.Courses.FindAsync([input.CourseId], ct);
             if (course is null)
@@ -75,10 +75,10 @@ internal static class LessonEndpoints
             Lesson lesson = new() { CourseId = course.Id, Number = input.Number, Date = input.Date, Title = input.Title.Trim(), Notes = input.Notes.Trim(), Figures = [.. input.Figures] };
             db.Lessons.Add(lesson);
             await db.SaveChangesAsync(ct);
-            return Results.Created($"/api/lessons/{lesson.Id}", lesson.ToDto());
+            return Results.Created(ApiRoutes.Lessons.For(lesson.Id), lesson.ToDto());
         });
 
-        admin.MapPut("/lessons/{id:int}", async (int id, LessonInput input, DanceDb db, Catalog catalog, CancellationToken ct) =>
+        admin.MapPut(ApiRoutes.Lessons.ById, async (int id, LessonInput input, DanceDb db, Catalog catalog, CancellationToken ct) =>
         {
             Lesson? lesson = await db.Lessons.Include(l => l.Course).Include(l => l.Tips).FirstOrDefaultAsync(l => l.Id == id, ct);
             if (lesson?.Course is null)
@@ -101,10 +101,10 @@ internal static class LessonEndpoints
             return Results.Ok(lesson.ToDto());
         });
 
-        admin.MapDelete("/lessons/{id:int}", async (int id, DanceDb db, CancellationToken ct) =>
+        admin.MapDelete(ApiRoutes.Lessons.ById, async (int id, DanceDb db, CancellationToken ct) =>
             await db.Lessons.Where(l => l.Id == id).ExecuteDeleteAsync(ct) > 0 ? Results.NoContent() : Results.NotFound());
 
-        admin.MapPost("/tips", async (TipInput input, DanceDb db, Catalog catalog, CancellationToken ct) =>
+        admin.MapPost(ApiRoutes.Tips.Base, async (TipInput input, DanceDb db, Catalog catalog, CancellationToken ct) =>
         {
             Lesson? lesson = await db.Lessons.Include(l => l.Course).FirstOrDefaultAsync(l => l.Id == input.LessonId, ct);
             if (lesson?.Course is null)
@@ -130,10 +130,10 @@ internal static class LessonEndpoints
             };
             db.Tips.Add(tip);
             await db.SaveChangesAsync(ct);
-            return Results.Created($"/api/tips/{tip.Id}", tip.ToDto());
+            return Results.Created(ApiRoutes.Tips.For(tip.Id), tip.ToDto());
         });
 
-        admin.MapPut("/tips/{id:int}", async (int id, TipInput input, DanceDb db, Catalog catalog, CancellationToken ct) =>
+        admin.MapPut(ApiRoutes.Tips.ById, async (int id, TipInput input, DanceDb db, Catalog catalog, CancellationToken ct) =>
         {
             Tip? tip = await db.Tips.Include(t => t.Lesson).ThenInclude(l => l!.Course).FirstOrDefaultAsync(t => t.Id == id, ct);
             if (tip?.Lesson?.Course is null)
@@ -157,12 +157,16 @@ internal static class LessonEndpoints
             return Results.Ok(tip.ToDto());
         });
 
-        admin.MapDelete("/tips/{id:int}", async (int id, DanceDb db, CancellationToken ct) =>
+        admin.MapDelete(ApiRoutes.Tips.ById, async (int id, DanceDb db, CancellationToken ct) =>
             await db.Tips.Where(t => t.Id == id).ExecuteDeleteAsync(ct) > 0 ? Results.NoContent() : Results.NotFound());
     }
 
     internal static IResult Refuse(string message, string field) =>
         Results.BadRequest(new ProblemDto(message, new Dictionary<string, string> { [field] = message }));
+
+    /// <summary>A course or moment may name a place on the map; it has to exist.</summary>
+    internal static async Task<IResult?> CheckLocation(int? id, DanceDb db, CancellationToken ct) =>
+        id is null || await db.Locations.AnyAsync(l => l.Id == id, ct) ? null : Refuse("Die plek bestaat niet (meer).", "locationId");
 
     private static IResult? Check(CourseInput input, Catalog catalog)
     {

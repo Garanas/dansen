@@ -16,7 +16,7 @@ public sealed class SessionService(HttpClient http, LessonsService lessons, Diar
     {
         try
         {
-            Session = await http.GetFromJsonAsync("api/auth/session", ApiJson.Default.SessionDto) ?? Session;
+            Session = await http.GetFromJsonAsync(ApiRoutes.Auth.Session, ApiJson.Default.SessionDto) ?? Session;
         }
         catch (HttpRequestException)
         {
@@ -28,7 +28,7 @@ public sealed class SessionService(HttpClient http, LessonsService lessons, Diar
     /// <summary>Signs in; returns the problem in Dutch, or null.</summary>
     public async Task<string?> LoginAsync(string password)
     {
-        HttpResponseMessage response = await http.PostAsJsonAsync("api/auth/login", new LoginInput(password), ApiJson.Default.LoginInput);
+        HttpResponseMessage response = await http.PostAsJsonAsync(ApiRoutes.Auth.Login, new LoginInput(password), ApiJson.Default.LoginInput);
         if (response.StatusCode == HttpStatusCode.TooManyRequests)
         {
             return "Te vaak geprobeerd. Wacht een minuut.";
@@ -46,32 +46,35 @@ public sealed class SessionService(HttpClient http, LessonsService lessons, Diar
 
     public async Task LogoutAsync()
     {
-        await http.PostAsync("api/auth/logout", null);
+        await http.PostAsync(ApiRoutes.Auth.Logout, null);
         Session = Session with { IsAdmin = false };
         Changed?.Invoke();
     }
 
     public Task<Result<CourseDto>> SaveCourseAsync(int? id, CourseInput input) =>
-        Send(id is null ? HttpMethod.Post : HttpMethod.Put, id is null ? "api/courses" : $"api/courses/{id}", input, ApiJson.Default.CourseInput, ApiJson.Default.CourseDto);
+        Send(id is null ? HttpMethod.Post : HttpMethod.Put, id is null ? ApiRoutes.Courses.Base : ApiRoutes.Courses.For(id.Value), input, ApiJson.Default.CourseInput, ApiJson.Default.CourseDto);
 
     public Task<Result<LessonDto>> SaveLessonAsync(int? id, LessonInput input) =>
-        Send(id is null ? HttpMethod.Post : HttpMethod.Put, id is null ? "api/lessons" : $"api/lessons/{id}", input, ApiJson.Default.LessonInput, ApiJson.Default.LessonDto);
+        Send(id is null ? HttpMethod.Post : HttpMethod.Put, id is null ? ApiRoutes.Lessons.Base : ApiRoutes.Lessons.For(id.Value), input, ApiJson.Default.LessonInput, ApiJson.Default.LessonDto);
 
     public Task<Result<TipDto>> SaveTipAsync(int? id, TipInput input) =>
-        Send(id is null ? HttpMethod.Post : HttpMethod.Put, id is null ? "api/tips" : $"api/tips/{id}", input, ApiJson.Default.TipInput, ApiJson.Default.TipDto);
+        Send(id is null ? HttpMethod.Post : HttpMethod.Put, id is null ? ApiRoutes.Tips.Base : ApiRoutes.Tips.For(id.Value), input, ApiJson.Default.TipInput, ApiJson.Default.TipDto);
 
     public Task<Result<MomentDto>> SaveMomentAsync(int? id, MomentInput input) =>
-        Send(id is null ? HttpMethod.Post : HttpMethod.Put, id is null ? "api/moments" : $"api/moments/{id}", input, ApiJson.Default.MomentInput, ApiJson.Default.MomentDto);
+        Send(id is null ? HttpMethod.Post : HttpMethod.Put, id is null ? ApiRoutes.Moments.Base : ApiRoutes.Moments.For(id.Value), input, ApiJson.Default.MomentInput, ApiJson.Default.MomentDto);
+
+    public Task<Result<LocationDto>> SaveLocationAsync(int? id, LocationInput input) =>
+        Send(id is null ? HttpMethod.Post : HttpMethod.Put, id is null ? ApiRoutes.Locations.Base : ApiRoutes.Locations.For(id.Value), input, ApiJson.Default.LocationInput, ApiJson.Default.LocationDto);
 
     public Task<Result<ProfileDto>> SaveProfileAsync(ProfileDto input) =>
-        Send(HttpMethod.Put, "api/profile", input, ApiJson.Default.ProfileDto, ApiJson.Default.ProfileDto);
+        Send(HttpMethod.Put, ApiRoutes.Profile.Base, input, ApiJson.Default.ProfileDto, ApiJson.Default.ProfileDto);
 
     /// <summary>Uploads a photo the browser has already made small (a JPEG); returns its name.</summary>
     public async Task<Result<PhotoDto>> UploadPhotoAsync(Stream jpeg)
     {
         using StreamContent content = new(jpeg);
         content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/jpeg");
-        HttpResponseMessage response = await http.PostAsync("api/photos", content);
+        HttpResponseMessage response = await http.PostAsync(ApiRoutes.Photos.Base, content);
         if (!response.IsSuccessStatusCode)
         {
             return new Result<PhotoDto>(null, await Failure(response));

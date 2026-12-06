@@ -17,6 +17,8 @@ public sealed class DanceDb(DbContextOptions<DanceDb> options) : DbContext(optio
 
     public DbSet<Profile> Profiles => Set<Profile>();
 
+    public DbSet<Location> Locations => Set<Location>();
+
     protected override void OnModelCreating(ModelBuilder model)
     {
         model.Entity<Course>(e =>
@@ -26,6 +28,7 @@ public sealed class DanceDb(DbContextOptions<DanceDb> options) : DbContext(optio
             e.Property(c => c.School).HasMaxLength(Limits.Name);
             e.Property(c => c.Description).HasMaxLength(Limits.Text);
             e.HasMany(c => c.Lessons).WithOne(l => l.Course).HasForeignKey(l => l.CourseId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Location>().WithMany().HasForeignKey(c => c.LocationId).OnDelete(DeleteBehavior.SetNull);
         });
         model.Entity<Lesson>(e =>
         {
@@ -52,6 +55,12 @@ public sealed class DanceDb(DbContextOptions<DanceDb> options) : DbContext(optio
             e.Property(m => m.Text).HasMaxLength(Limits.Story);
             e.Property(m => m.Dance).HasMaxLength(Limits.Id);
             e.Property(m => m.Photo).HasMaxLength(Limits.Id);
+            e.HasOne<Location>().WithMany().HasForeignKey(m => m.LocationId).OnDelete(DeleteBehavior.SetNull);
+        });
+        model.Entity<Location>(e =>
+        {
+            e.Property(l => l.Name).HasMaxLength(Limits.Name);
+            e.Property(l => l.City).HasMaxLength(Limits.Name);
         });
         model.Entity<Profile>(e =>
         {
@@ -86,10 +95,12 @@ public sealed class Course
     public required string Dance { get; set; }
     public string School { get; set; } = "";
     public string Description { get; set; } = "";
+    /// <summary>Where the course is taught, or none.</summary>
+    public int? LocationId { get; set; }
     public List<Lesson> Lessons { get; set; } = [];
 
     public CourseDto ToDto() => new(Id, Name, Dance, School, Description,
-        Lessons.OrderBy(l => l.Number).Select(l => l.ToDto()).ToList());
+        Lessons.OrderBy(l => l.Number).Select(l => l.ToDto()).ToList(), LocationId);
 }
 
 public sealed class Lesson
@@ -145,9 +156,23 @@ public sealed class Moment
     public List<string> Figures { get; set; } = [];
     /// <summary>A photo in the data folder (<see cref="PhotoStore"/>), or none.</summary>
     public string? Photo { get; set; }
+    /// <summary>A place on the map, or none; <see cref="Place"/> stays as free text.</summary>
+    public int? LocationId { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
 
-    public MomentDto ToDto() => new(Id, Slug, Date, Kind, Place, Title, Text, Dance, Figures, Photo);
+    public MomentDto ToDto() => new(Id, Slug, Date, Kind, Place, Title, Text, Dance, Figures, Photo, LocationId);
+}
+
+/// <summary>A place where I dance, shown on the map (Leaflet, OpenStreetMap).</summary>
+public sealed class Location
+{
+    public int Id { get; set; }
+    public required string Name { get; set; }
+    public string City { get; set; } = "";
+    public double Latitude { get; set; }
+    public double Longitude { get; set; }
+
+    public LocationDto ToDto() => new(Id, Name, City, Latitude, Longitude);
 }
 
 /// <summary>Who the site is about: one row at most.</summary>

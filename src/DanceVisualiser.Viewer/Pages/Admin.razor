@@ -3,6 +3,7 @@
 @inject CatalogService Catalogs
 @inject LessonsService LessonData
 @inject SessionService Sessions
+@inject DiaryService DiaryData
 
 <PageTitle>Beheer · Dansen</PageTitle>
 
@@ -42,13 +43,14 @@ else
         <div class="row between">
             <div>
                 <p class="eyebrow">Beheer</p>
-                <h1>@(Deel switch { "dagboek" => "Dagboek", "over-mij" => "Over mij", _ => "Lessen" })</h1>
+                <h1>@(Deel switch { "dagboek" => "Dagboek", "plekken" => "Plekken", "over-mij" => "Over mij", _ => "Lessen" })</h1>
             </div>
             <button type="button" class="btn-secondary" @onclick="LogoutAsync">Uitloggen</button>
         </div>
         <nav class="tabs" aria-label="Onderdeel">
             <a class="tab @(Deel == "dagboek" ? "on" : "")" href="beheer?deel=dagboek">Dagboek</a>
             <a class="tab @(Deel is null or "lessen" ? "on" : "")" href="beheer">Lessen</a>
+            <a class="tab @(Deel == "plekken" ? "on" : "")" href="beheer?deel=plekken">Plekken</a>
             <a class="tab @(Deel == "over-mij" ? "on" : "")" href="beheer?deel=over-mij">Over mij</a>
         </nav>
     </section>
@@ -56,6 +58,10 @@ else
     @if (Deel == "dagboek")
     {
         <section class="page"><DiaryAdmin Catalog="catalog" /></section>
+    }
+    else if (Deel == "plekken")
+    {
+        <section class="page"><PlacesAdmin /></section>
     }
     else if (Deel == "over-mij")
     {
@@ -83,6 +89,16 @@ else
                     </select>
                 </label>
                 <label class="field"><span>Dansschool</span><input class="input" @bind="courseForm.School" maxlength="120" /></label>
+                <label class="field">
+                    <span>Plek op de kaart</span>
+                    <select class="input" @bind="courseForm.LocationId">
+                        <option value="0">geen</option>
+                        @foreach (LocationDto place in locations)
+                        {
+                            <option value="@place.Id">@place.Name@(place.City.Length > 0 ? $" ({place.City})" : "")</option>
+                        }
+                    </select>
+                </label>
                 <label class="field wide"><span>Omschrijving</span><textarea class="input" rows="2" @bind="courseForm.Description" maxlength="2000"></textarea></label>
             </div>
             <div class="row">
@@ -101,7 +117,7 @@ else
                     <h2 class="section-title">@course.Name <span class="faint">· @catalog.FindDance(course.Dance)?.Name</span></h2>
                     <div class="row">
                         <button type="button" class="btn-secondary small" @onclick="() => EditCourse(course)">Aanpassen</button>
-                        <button type="button" class="btn-secondary small danger" @onclick='() => DeleteAsync($"api/courses/{course.Id}", $"de cursus {course.Name} met alle lessen en tips")'>Verwijderen</button>
+                        <button type="button" class="btn-secondary small danger" @onclick='() => DeleteAsync(ApiRoutes.Courses.For(course.Id), $"de cursus {course.Name} met alle lessen en tips")'>Verwijderen</button>
                     </div>
                 </div>
 
@@ -112,7 +128,7 @@ else
                             <h3>Les @lesson.Number: @lesson.Title @(lesson.Date is DateOnly d ? $"({Dutch.Date(d)})" : "")</h3>
                             <div class="row">
                                 <button type="button" class="btn-secondary small" @onclick="() => EditLesson(course, lesson)">Aanpassen</button>
-                                <button type="button" class="btn-secondary small danger" @onclick='() => DeleteAsync($"api/lessons/{lesson.Id}", $"les {lesson.Number} met de tips")'>Verwijderen</button>
+                                <button type="button" class="btn-secondary small danger" @onclick='() => DeleteAsync(ApiRoutes.Lessons.For(lesson.Id), $"les {lesson.Number} met de tips")'>Verwijderen</button>
                             </div>
                         </div>
                         <p class="faint small">@string.Join(", ", lesson.Figures.Select(f => catalog.FindFigure(course.Dance, f)?.Name ?? f))</p>
@@ -131,7 +147,7 @@ else
                                     <span class="faint small block">@(tip.Figure is null ? "algemeen" : catalog.FindFigure(course.Dance, tip.Figure)?.Name ?? tip.Figure)@(string.IsNullOrEmpty(tip.Category) ? "" : $" · {tip.Category}")</span>
                                     <span class="row">
                                         <button type="button" class="link small" @onclick="() => EditTip(course, lesson, tip)">aanpassen</button>
-                                        <button type="button" class="link small" @onclick='() => DeleteAsync($"api/tips/{tip.Id}", "deze tip")'>verwijderen</button>
+                                        <button type="button" class="link small" @onclick='() => DeleteAsync(ApiRoutes.Tips.For(tip.Id), "deze tip")'>verwijderen</button>
                                     </span>
                                 </li>
                             }
@@ -223,6 +239,7 @@ else
 
     private Catalog? catalog;
     private IReadOnlyList<CourseDto> courses = [];
+    private IReadOnlyList<LocationDto> locations = [];
     private string? error, message;
     private string password = "";
     private bool busy;
@@ -234,6 +251,7 @@ else
     {
         public int? Id;
         public string Name = "", Dance = "salsa-la", School = "", Description = "";
+        public int LocationId;
     }
 
     private sealed class LessonForm
@@ -274,6 +292,7 @@ else
     {
         LessonData.Invalidate();
         courses = await LessonData.GetAsync();
+        locations = await DiaryData.LocationsAsync();
     }
 
     private async Task LoginAsync()
@@ -291,7 +310,7 @@ else
     }
 
     private void EditCourse(CourseDto course) =>
-        courseForm = new CourseForm { Id = course.Id, Name = course.Name, Dance = course.Dance, School = course.School, Description = course.Description };
+        courseForm = new CourseForm { Id = course.Id, Name = course.Name, Dance = course.Dance, School = course.School, Description = course.Description, LocationId = course.LocationId ?? 0 };
 
     private void NewLesson(CourseDto course) =>
         lessonForm = new LessonForm { CourseId = course.Id, Number = course.Lessons.Count == 0 ? 1 : course.Lessons.Max(l => l.Number) + 1, Date = DateOnly.FromDateTime(DateTime.Today) };
@@ -315,7 +334,7 @@ else
     {
         await RunAsync(async () =>
         {
-            Result<CourseDto> result = await Sessions.SaveCourseAsync(courseForm.Id, new CourseInput(courseForm.Name, courseForm.Dance, courseForm.School, courseForm.Description));
+            Result<CourseDto> result = await Sessions.SaveCourseAsync(courseForm.Id, new CourseInput(courseForm.Name, courseForm.Dance, courseForm.School, courseForm.Description, courseForm.LocationId == 0 ? null : courseForm.LocationId));
             if (result.Ok)
             {
                 courseForm = new();

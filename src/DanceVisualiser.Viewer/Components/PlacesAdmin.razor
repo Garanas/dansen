@@ -1,0 +1,119 @@
+@inject DiaryService DiaryData
+@inject SessionService Sessions
+@inject IJSRuntime JS
+
+@* /beheer?deel=plekken: the places on the map. Moments and courses choose one in their own form. *@
+
+@if (message is not null)
+{
+    <p class="error" role="alert">@message</p>
+}
+
+<div class="card">
+    <h2 class="card-title">@(form.Id is null ? "Nieuwe plek" : "Plek aanpassen")</h2>
+    <MapPicker Latitude="form.Latitude" Longitude="form.Longitude" Changed="Placed" />
+    <div class="form-grid">
+        <label class="field"><span>Naam</span><input class="input" @bind="form.Name" placeholder="Dansschool, café, zaal…" maxlength="120" /></label>
+        <label class="field"><span>Plaats</span><input class="input" @bind="form.City" maxlength="120" /></label>
+    </div>
+    <div class="row">
+        <button type="button" class="btn-primary" disabled="@busy" @onclick="SaveAsync">Opslaan</button>
+        @if (form.Id is not null)
+        {
+            <button type="button" class="btn-secondary" @onclick="() => form = new()">Annuleren</button>
+        }
+    </div>
+</div>
+
+@if (locations.Count == 0)
+{
+    <p class="muted">Nog geen plekken. Zoek hierboven een adres of klik op de kaart.</p>
+}
+<ul class="admin-moments">
+    @foreach (LocationDto place in locations)
+    {
+        <li class="card">
+            <div class="row between">
+                <span class="row"><b>@place.Name</b><span class="faint small">@place.City</span></span>
+                <span class="row">
+                    <a class="btn-secondary small" href="@Links.Places(place.Id)">Bekijken</a>
+                    <button type="button" class="btn-secondary small" @onclick="() => Edit(place)">Aanpassen</button>
+                    <button type="button" class="btn-secondary small danger" @onclick="() => DeleteAsync(place)">Verwijderen</button>
+                </span>
+            </div>
+        </li>
+    }
+</ul>
+
+@code {
+    private IReadOnlyList<LocationDto> locations = [];
+    private PlaceForm form = new();
+    private string? message;
+    private bool busy;
+
+    private sealed class PlaceForm
+    {
+        public int? Id;
+        public string Name = "", City = "";
+        public double? Latitude, Longitude;
+    }
+
+    protected override async Task OnInitializedAsync() => await ReloadAsync();
+
+    private async Task ReloadAsync()
+    {
+        DiaryData.Invalidate();
+        locations = await DiaryData.LocationsAsync();
+    }
+
+    private void Edit(LocationDto place) =>
+        form = new PlaceForm { Id = place.Id, Name = place.Name, City = place.City, Latitude = place.Latitude, Longitude = place.Longitude };
+
+    /// <summary>A click keeps what is typed; a search result fills in name and town where they are empty.</summary>
+    private void Placed((double Lat, double Lng, string Name, string City) p)
+    {
+        (form.Latitude, form.Longitude) = (p.Lat, p.Lng);
+        if (form.Name.Length == 0)
+        {
+            form.Name = p.Name;
+        }
+
+        if (form.City.Length == 0)
+        {
+            form.City = p.City;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (form.Latitude is not double lat || form.Longitude is not double lng)
+        {
+            message = "Zet de plek op de kaart: klik erop of zoek een adres.";
+            return;
+        }
+
+        busy = true;
+        Result<LocationDto> result = await Sessions.SaveLocationAsync(form.Id, new LocationInput(form.Name, form.City, lat, lng));
+        message = result.Error;
+        if (result.Ok)
+        {
+            form = new();
+        }
+
+        await ReloadAsync();
+        busy = false;
+    }
+
+    private async Task DeleteAsync(LocationDto place)
+    {
+        if (!await JS.InvokeAsync<bool>("confirm", $"Weet je zeker dat je de plek '{place.Name}' wilt verwijderen? Momenten en cursussen daar blijven staan, zonder plek."))
+        {
+            return;
+        }
+
+        busy = true;
+        message = await Sessions.DeleteAsync(ApiRoutes.Locations.For(place.Id));
+        await ReloadAsync();
+        busy = false;
+    }
+}

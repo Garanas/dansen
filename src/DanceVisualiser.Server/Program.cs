@@ -100,7 +100,7 @@ app.UseStaticFiles(new StaticFileOptions
     },
 });
 
-app.MapGet("/api/catalog", (HttpContext context) =>
+app.MapGet(ApiRoutes.Catalog.Base, (HttpContext context) =>
 {
     context.Response.Headers.CacheControl = "no-cache";
     context.Response.Headers.ETag = catalogTag;
@@ -115,10 +115,10 @@ app.MapGet("/api/catalog", (HttpContext context) =>
 app.MapAuthEndpoints();
 app.MapLessonEndpoints();
 app.MapDiaryEndpoints();
-app.MapGet("/healthz", () => Results.Text("ok"));
+app.MapGet(ApiRoutes.Health, () => Results.Text("ok"));
 
 // Unknown API paths are a 404; every other path is a page of the app.
-app.Map("/api/{**rest}", () => Results.NotFound());
+app.Map(ApiRoutes.Unknown, () => Results.NotFound());
 app.MapFallbackToFile("index.html", new StaticFileOptions
 {
     OnPrepareResponse = context => context.Context.Response.Headers.CacheControl = "no-cache",

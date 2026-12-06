@@ -12,8 +12,8 @@ github.com/Garanas/jipwijnia-vps (Traefik, compose, the deploy key).
 
 | Path | What |
 |---|---|
-| `src/DanceVisualiser.Choreography` | The model (`Model/`), the YAML reader, writer and validator (`Yaml/`), the engine that turns counts into foot movements (`Engine/`), and the DTOs shared with the browser (`Api/`). Runs in the browser **and** on the server; trimmable. |
-| `src/DanceVisualiser.Viewer` | Blazor WebAssembly app. Pages in `Pages/`, the stage in `Components/Stage.razor` + `wwwroot/js/stage.js`, styles in `Styles/app.css` (Tailwind v4), services in `Services/`. |
+| `src/DanceVisualiser.Choreography` | The model (`Model/`), the YAML reader, writer and validator (`Yaml/`), the engine that turns counts into foot movements (`Engine/`), and the DTOs and API routes (`ApiRoutes`) shared with the browser (`Api/`). Runs in the browser **and** on the server; trimmable. |
+| `src/DanceVisualiser.Viewer` | Blazor WebAssembly app. Pages in `Pages/`, the stage in `Components/Stage.razor` + `wwwroot/js/stage.js`, the maps in `Components/MapView.razor`/`MapPicker.razor` + `wwwroot/js/map.js` (Leaflet 1.9.4 vendored in `wwwroot/lib/leaflet`, loaded on demand), styles in `Styles/app.css` (Tailwind v4), services in `Services/`. |
 | `src/DanceVisualiser.Server` | Serves the app, `GET /api/catalog` (the figures, precomputed with an ETag), the lessons and diary APIs, the photos, the admin sign-in, `/healthz`. EF Core + SQLite in `Data/`, migrations in `Data/Migrations/`. |
 | `content/` | The figures (`figures/<dance>/<id>.yaml`), the dance styles (`dances.yaml`) and the routines (`routines.yaml`). Format: [`content/README.md`](content/README.md). |
 | `tests/DanceVisualiser.Choreography.Tests` | Engine invariants over every figure and routine, YAML round trips, validator messages. |
@@ -33,6 +33,9 @@ github.com/Garanas/jipwijnia-vps (Traefik, compose, the deploy key).
   diary page also lists every dated lesson, as `les`. The profile is the head of the home page (one
   row; empty until filled in under `/beheer?deel=over-mij`). A tip marked `featured` is quoted on the
   home page.
+- **Places:** SQLite as well: a name, a town and a latitude/longitude (rounded to 6 decimals). A
+  course and a moment can each point at one (`LocationId`); deleting a place sets those to null
+  (the moment keeps its free-text `Place`). `/plekken` shows them all on a map.
 - **Photos:** `photos/` in the data folder, random names, served at `/api/photos/{name}` and cached
   for good. The browser makes them at most 1600 px and a JPEG before uploading; the server only
   checks the bytes. A photo nobody uses any more is deleted with its moment or when replaced.
@@ -104,11 +107,17 @@ generated file is committed (CI and Docker have no Tailwind CLI): after changing
   `Components/EditFloor.razor` + `wwwroot/js/editfloor.js` when a new field is a place or an angle)
   and `content/README.md`.
 - **Lessons and diary APIs.** Reads are public (`GET /api/courses`, `/api/moments`, `/api/profile`,
-  `/api/photos/{name}`); every change is an admin-only JSON endpoint (a photo upload sends the image
+  `/api/locations`, `/api/photos/{name}`); every change is an admin-only JSON endpoint (a photo upload sends the image
   itself as the body, `image/jpeg|png|webp`)
   (the default authorization policy requires the admin role) behind a `SameSite=Strict`, HttpOnly
   cookie. Validate input server-side with Dutch `ProblemDto` messages; respect the limits in
   `Data/DanceDb.cs`. Sign-in is rate limited (10/min per address).
+- **API routes** come from `ApiRoutes` (`Choreography/Api/ApiRoutes.cs`), never a string literal:
+  one nested class per resource with `const` route patterns (`Base`, `ById` = `{id:int}`) for the
+  server's `Map…` calls, and `For(id)` for the address of one item, used by `Results.Created`, the
+  Viewer's `HttpClient` calls and the server tests. A new endpoint gets its route there first.
+  Admin groups are `MapGroup("")` so they can take those full routes. Only tests that probe an
+  invalid path on purpose keep a literal.
 - **Styling: variant A ("Licht en rustig").** Warm neutrals, one red accent, leader blue
   (`--viz-1`), follower pink (`--viz-5`), Bricolage Grotesque for headings and counts, Inter for text,
   rounded cards, pill navigation, light/dark/auto toggle and no other theme choice. Use the `--th-*`
@@ -125,7 +134,7 @@ and **Microsoft Learn** (official .NET, Blazor, EF Core and ASP.NET Core documen
 memory for API details).
 
 1. Start the server: `dotnet run --project src/DanceVisualiser.Server` (Development).
-2. Visit `/`, `/dagboek`, a moment (`/dagboek/2026-12-05-mijn-eerste-salsafeest`), `/pasjes`, `/oefenen`, `/lessen`, `/uitleg`, `/editor` and `/beheer`; check the console for
+2. Visit `/`, `/dagboek`, a moment (`/dagboek/2026-12-05-mijn-eerste-salsafeest`), `/pasjes`, `/oefenen`, `/lessen`, `/plekken`, `/uitleg`, `/editor` and `/beheer`; check the console for
    errors, take a screenshot, and look at both light and dark mode (the round toggle in the header).
 3. For the stage: the counts row and the two text rows under the floor must not jump in height
    while playing; the camera should follow calmly.
@@ -134,7 +143,9 @@ memory for API details).
    the validation box and the YAML update. `editfloor.js` draws with `stage.js`'s exported helpers
    (`anchor`, `drawer`, …): keep those exports when changing `stage.js`.
 5. For `/beheer`: sign in with `oefenen-thuis`, add and delete a tip; under Dagboek add a moment
-   with a photo; under Over mij change the head of the home page.
+   with a photo; under Plekken search an address (Nominatim, from the browser), click the map and
+   save; under Over mij change the head of the home page. Map tiles come from OpenStreetMap; in dark
+   mode they are inverted by CSS (`.map` in `Styles/app.css`), markers read `--th-primary`.
 
 Headless browsers may not advance `requestAnimationFrame`; judge animation by stepping counts
 (→ key) rather than by waiting.

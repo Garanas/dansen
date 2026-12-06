@@ -13,7 +13,7 @@ public sealed class CatalogService(HttpClient http)
 
     private async Task<Catalog> LoadAsync()
     {
-        CatalogDto dto = await http.GetFromJsonAsync("api/catalog", ApiJson.Default.CatalogDto)
+        CatalogDto dto = await http.GetFromJsonAsync(ApiRoutes.Catalog.Base, ApiJson.Default.CatalogDto)
             ?? throw new InvalidOperationException("The catalog is empty.");
         return dto.ToCatalog();
     }
@@ -41,5 +41,7 @@ public static class Links
 
     public static string Diary(string? kind = null) => kind is null ? "dagboek" : $"dagboek?soort={Uri.EscapeDataString(kind)}";
 
-    public static string Photo(string name) => $"api/photos/{Uri.EscapeDataString(name)}";
+    public static string Places(int? id = null) => id is null ? "plekken" : $"plekken#plek-{id}";
+
+    public static string Photo(string name) => ApiRoutes.Photos.For(name);
 }

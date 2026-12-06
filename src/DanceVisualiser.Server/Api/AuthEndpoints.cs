@@ -13,12 +13,12 @@ internal static class AuthEndpoints
 
     public static void MapAuthEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapGet("/api/auth/session", (HttpContext context, IConfiguration configuration) =>
+        app.MapGet(ApiRoutes.Auth.Session, (HttpContext context, IConfiguration configuration) =>
             Results.Ok(new SessionDto(
                 context.User.IsInRole(AdminRole),
                 AdminPassword.IsConfigured(configuration["Admin:PasswordHash"]))));
 
-        app.MapPost("/api/auth/login", async (LoginInput input, HttpContext context, IConfiguration configuration, ILogger<Program> logger) =>
+        app.MapPost(ApiRoutes.Auth.Login, async (LoginInput input, HttpContext context, IConfiguration configuration, ILogger<Program> logger) =>
         {
             string? hash = configuration["Admin:PasswordHash"];
             if (!AdminPassword.IsConfigured(hash))
@@ -39,7 +39,7 @@ internal static class AuthEndpoints
             return Results.Ok(new SessionDto(true, true));
         }).WithMetadata(new RequestSizeLimitAttribute(4 * 1024)).RequireRateLimiting("login");
 
-        app.MapPost("/api/auth/logout", async (HttpContext context) =>
+        app.MapPost(ApiRoutes.Auth.Logout, async (HttpContext context) =>
         {
             await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
             return Results.Ok(new SessionDto(false, true));

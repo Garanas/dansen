@@ -1,0 +1,126 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@* Puts one place on the map: search an address (OpenStreetMap's Nominatim, from the browser) or click
+   in the map. Picking a search result also offers its name and town. *@
+<div class="map-picker">
+    <form class="row nowrap" @onsubmit="SearchAsync" @onsubmit:preventDefault>
+        <input class="input" @bind="query" placeholder="Zoek een adres of plek, bv. Oudegracht 1 Utrecht" aria-label="Adres zoeken" />
+        <button type="submit" class="btn-secondary" disabled="@searching">Zoek</button>
+    </form>
+    @if (results is not null)
+    {
+        @if (results.Count == 0)
+        {
+            <p class="muted small">Niets gevonden. Klik anders zelf op de kaart.</p>
+        }
+        else
+        {
+            <ul class="found">
+                @foreach (FoundPlace found in results)
+                {
+                    <li><button type="button" class="link small" @onclick="() => ChooseAsync(found)">@found.Label</button></li>
+                }
+            </ul>
+        }
+    }
+    <div class="map small-map" @ref="element" aria-label="Klik op de kaart om de plek te zetten"></div>
+    <p class="faint small">@(Latitude is double la && Longitude is double ln ? $"{la:0.00000}, {ln:0.00000}" : "Nog niet op de kaart: zoek een adres of klik op de kaart.")</p>
+</div>
+
+@code {
+    [Parameter] public double? Latitude { get; set; }
+    [Parameter] public double? Longitude { get; set; }
+
+    /// <summary>The new point, and the name and town of a search result (empty after a click).</summary>
+    [Parameter] public EventCallback<(double Lat, double Lng, string Name, string City)> Changed { get; set; }
+
+    private ElementReference element;
+    private IJSObjectReference? module, map;
+    private DotNetObjectReference<MapPicker>? self;
+    private (double?, double?) shown;
+    private string query = "";
+    private bool searching;
+    private IReadOnlyList<FoundPlace>? results;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        try
+        {
+            if (firstRender)
+            {
+                self = DotNetObjectReference.Create(this);
+                module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/map.js");
+                map = await module.InvokeAsync<IJSObjectReference>("pick", element, Latitude, Longitude, self);
+                shown = (Latitude, Longitude);
+            }
+            else if (map is not null && shown != (Latitude, Longitude))
+            {
+                shown = (Latitude, Longitude);
+                await map.InvokeVoidAsync("set", Latitude, Longitude);
+            }
+        }
+        catch (JSException)
+        {
+        }
+    }
+
+    [JSInvokable]
+    public Task Picked(double lat, double lng)
+    {
+        (Latitude, Longitude) = (lat, lng);
+        shown = (lat, lng);
+        return Changed.InvokeAsync((lat, lng, "", ""));
+    }
+
+    private async Task SearchAsync()
+    {
+        if (module is null || string.IsNullOrWhiteSpace(query))
+        {
+            return;
+        }
+
+        searching = true;
+        try
+        {
+            results = FoundPlace.Parse(await module.InvokeAsync<string>("search", query.Trim()));
+        }
+        catch (JSException)
+        {
+            results = [];
+        }
+        finally
+        {
+            searching = false;
+        }
+    }
+
+    private async Task ChooseAsync(FoundPlace found)
+    {
+        results = null;
+        (Latitude, Longitude) = (found.Lat, found.Lng);
+        await Changed.InvokeAsync((found.Lat, found.Lng, found.Name, found.City));
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (map is not null)
+            {
+                await map.InvokeVoidAsync("dispose");
+                await map.DisposeAsync();
+            }
+
+            if (module is not null)
+            {
+                await module.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+
+        self?.Dispose();
+    }
+}

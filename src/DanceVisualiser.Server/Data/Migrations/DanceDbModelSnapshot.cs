@@ -33,6 +33,9 @@ namespace DanceVisualiser.Server.Data.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("LocationId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(120)
@@ -44,6 +47,8 @@ namespace DanceVisualiser.Server.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("LocationId");
 
                     b.ToTable("Courses");
                 });
@@ -84,6 +89,33 @@ namespace DanceVisualiser.Server.Data.Migrations
                     b.ToTable("Lessons");
                 });
 
+            modelBuilder.Entity("DanceVisualiser.Server.Data.Location", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("City")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("TEXT");
+
+                    b.Property<double>("Latitude")
+                        .HasColumnType("REAL");
+
+                    b.Property<double>("Longitude")
+                        .HasColumnType("REAL");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Locations");
+                });
+
             modelBuilder.Entity("DanceVisualiser.Server.Data.Moment", b =>
                 {
                     b.Property<int>("Id")
@@ -108,6 +140,9 @@ namespace DanceVisualiser.Server.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(16)
                         .HasColumnType("TEXT");
+
+                    b.Property<int?>("LocationId")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Photo")
                         .HasMaxLength(64)
@@ -136,6 +171,8 @@ namespace DanceVisualiser.Server.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("Date");
+
+                    b.HasIndex("LocationId");
 
                     b.HasIndex("Slug")
                         .IsUnique();
@@ -221,6 +258,14 @@ namespace DanceVisualiser.Server.Data.Migrations
                     b.ToTable("Tips");
                 });
 
+            modelBuilder.Entity("DanceVisualiser.Server.Data.Course", b =>
+                {
+                    b.HasOne("DanceVisualiser.Server.Data.Location", null)
+                        .WithMany()
+                        .HasForeignKey("LocationId")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
             modelBuilder.Entity("DanceVisualiser.Server.Data.Lesson", b =>
                 {
                     b.HasOne("DanceVisualiser.Server.Data.Course", "Course")
@@ -230,6 +275,14 @@ namespace DanceVisualiser.Server.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Course");
+                });
+
+            modelBuilder.Entity("DanceVisualiser.Server.Data.Moment", b =>
+                {
+                    b.HasOne("DanceVisualiser.Server.Data.Location", null)
+                        .WithMany()
+                        .HasForeignKey("LocationId")
+                        .OnDelete(DeleteBehavior.SetNull);
                 });
 
             modelBuilder.Entity("DanceVisualiser.Server.Data.Tip", b =>

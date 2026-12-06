@@ -26,7 +26,15 @@ else
         <p class="crumb"><a href="">Voorpagina</a> / <a href="@Links.Diary()">Dagboek</a></p>
         <span class="row">
             <KindBadge Kind="@moment.Kind" />
-            <span class="faint small">@Dutch.LongDate(moment.Date)@(moment.Place.Length > 0 ? $" · {moment.Place}" : "")</span>
+            <span class="faint small">@Dutch.LongDate(moment.Date)</span>
+            @if (location is not null)
+            {
+                <a class="faint small" href="@Links.Places(location.Id)">· @location.Name</a>
+            }
+            else if (moment.Place.Length > 0)
+            {
+                <span class="faint small">· @moment.Place</span>
+            }
         </span>
         <h1>@moment.Title</h1>
         @if (moment.Photo is not null)
@@ -63,6 +71,14 @@ else
             </section>
         }
 
+        @if (location is not null)
+        {
+            <section class="where" aria-label="Waar">
+                <MapView Points="[MapPoint.From(location)]" Label="@($"Kaart: {location.Name}")" Class="small-map" />
+                <p class="small"><b>@location.Name</b>@(location.City.Length > 0 ? $", {location.City}" : "") · <a class="link" href="@Links.Places(location.Id)">alles wat ik hier meemaakte</a></p>
+            </section>
+        }
+
         <nav class="pager" aria-label="Andere momenten">
             @if (older is not null)
             {
@@ -85,6 +101,7 @@ else
 
     private Catalog? catalog;
     private MomentDto? moment, older, newer;
+    private LocationDto? location;
     private List<(Figure, (TipDto, CourseDto, LessonDto)?)> figures = [];
     private string? error;
 
@@ -99,6 +116,7 @@ else
             newer = index > 0 ? moments[index - 1] : null;
             older = index >= 0 && index + 1 < moments.Count ? moments[index + 1] : null;
 
+            location = (await DiaryData.LocationsAsync()).FirstOrDefault(l => l.Id == moment?.LocationId);
             figures = [];
             if (moment?.Dance is string dance)
             {

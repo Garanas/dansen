@@ -25,7 +25,7 @@ public sealed class LessonsService(HttpClient http)
     {
         try
         {
-            return await http.GetFromJsonAsync("api/courses", ApiJson.Default.ListCourseDto) ?? [];
+            return await http.GetFromJsonAsync(ApiRoutes.Courses.Base, ApiJson.Default.ListCourseDto) ?? [];
         }
         catch (HttpRequestException)
         {

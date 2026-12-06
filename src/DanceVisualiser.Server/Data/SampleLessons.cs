@@ -13,6 +13,32 @@ internal static class SampleLessons
         AddDiary(db);
         AddProfile(db);
         db.SaveChanges();
+        AddLocations(db);
+        db.SaveChanges();
+    }
+
+    /// <summary>Two made-up places in Utrecht, linked to the sample courses and moments that have none.</summary>
+    private static void AddLocations(DanceDb db)
+    {
+        if (db.Locations.Any())
+        {
+            return;
+        }
+
+        Location school = new() { Name = "Voorbeeldschool", City = "Utrecht", Latitude = 52.0894, Longitude = 5.1100 };
+        Location cafe = new() { Name = "Salsacafé (voorbeeld)", City = "Utrecht", Latitude = 52.0928, Longitude = 5.1210 };
+        db.Locations.AddRange(school, cafe);
+        db.SaveChanges();
+
+        foreach (Course course in db.Courses.Where(c => c.School == "Voorbeeldschool" && c.LocationId == null))
+        {
+            course.LocationId = school.Id;
+        }
+
+        foreach (Moment moment in db.Moments.Where(m => m.LocationId == null && m.Place == "Utrecht"))
+        {
+            moment.LocationId = moment.Kind == MomentKinds.Party ? cafe.Id : school.Id;
+        }
     }
 
     private static void AddCourses(DanceDb db)

@@ -47,7 +47,7 @@ else
                         <a class="card entry @(entry.Moment?.Photo is null ? "" : "with-photo")" href="@entry.Href">
                             <span class="row">
                                 <KindBadge Kind="@entry.Kind" Text="@(entry.Lesson is null ? null : entry.Where(catalog))" />
-                                <span class="faint small">@Dutch.Date(entry.Date)@(entry.Moment is { Place.Length: > 0 } m ? $" · {m.Place}" : "")</span>
+                                <span class="faint small">@Dutch.Date(entry.Date)@(entry.PlaceName(locations) is { Length: > 0 } place ? $" · {place}" : "")</span>
                             </span>
                             <h3>@entry.Title</h3>
                             @if (entry.Lesson?.Tips.FirstOrDefault() is TipDto tip)
@@ -84,6 +84,7 @@ else
 
     private Catalog? catalog;
     private IReadOnlyList<DiaryEntry> entries = [];
+    private IReadOnlyList<LocationDto> locations = [];
     private string? error;
 
     /// <summary>The kinds that occur, lessons first: only those get a filter.</summary>
@@ -99,6 +100,7 @@ else
             Task<IReadOnlyList<MomentDto>> moments = DiaryData.MomentsAsync();
             IReadOnlyList<CourseDto> courses = await Lessons.GetAsync();
             entries = DiaryEntry.Build(await moments, courses);
+            locations = await DiaryData.LocationsAsync();
             catalog = await Catalogs.GetAsync();
         }
         catch (HttpRequestException)
