@@ -85,6 +85,11 @@ public static class ApiRoutes
         public const string Base = Root + "/photos";
         public const string ByName = Base + "/{name}";
 
+        /// <summary>The small version (at most 640 pixels) for lists; the photo itself while it has none.</summary>
+        public const string SmallByName = ByName + "/small";
+
         public static string For(string name) => $"{Base}/{Uri.EscapeDataString(name)}";
+
+        public static string SmallFor(string name) => $"{For(name)}/small";
     }
 }

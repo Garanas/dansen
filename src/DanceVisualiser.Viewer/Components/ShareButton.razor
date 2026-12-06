@@ -1,0 +1,44 @@
+@inject IJSRuntime JS
+
+@* Shares the page: the phone's own share sheet where the browser has one (Web Share), else the link on
+   the clipboard. The label says which, once the browser is known. *@
+<button type="button" class="btn-secondary small share" @onclick="ShareAsync">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" /></svg>
+    @(state switch
+    {
+        "copied" => "Link gekopieerd",
+        "failed" => "Kopiëren lukte niet",
+        _ => canShare ? "Delen" : "Kopieer link",
+    })
+</button>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string Text { get; set; } = "";
+    /// <summary>The address to share, relative to the site; the current page when empty.</summary>
+    [Parameter] public string? Url { get; set; }
+
+    [Inject] private NavigationManager Navigation { get; set; } = default!;
+
+    private bool canShare;
+    private string? state;
+
+    protected override void OnParametersSet() => state = null;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            canShare = await JS.InvokeAsync<bool>("dansen.canShare");
+            if (canShare)
+            {
+                StateHasChanged();
+            }
+        }
+    }
+
+    private async Task ShareAsync()
+    {
+        state = await JS.InvokeAsync<string>("dansen.share", Title, Text, Url ?? Navigation.Uri);
+    }
+}

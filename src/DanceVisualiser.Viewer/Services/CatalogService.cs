@@ -53,6 +53,10 @@ public static class Links
 
     public static string Photo(string name) => ApiRoutes.Photos.For(name);
 
+    /// <summary>The small version of a photo (at most 640 pixels), for lists and thumbnails; the server
+    /// gives the photo itself while it has none.</summary>
+    public static string SmallPhoto(string name) => ApiRoutes.Photos.SmallFor(name);
+
     /// <summary>The music page, filtered by dance and label (muziek?dans=bachata&amp;label=feest).</summary>
     public static string Music(string? dance = null, string? tag = null)
     {

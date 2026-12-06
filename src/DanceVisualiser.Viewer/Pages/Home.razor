@@ -18,7 +18,7 @@ else
     <section class="home-hero">
         @if (profile.Photo is not null)
         {
-            <img class="portrait" src="@Links.Photo(profile.Photo)" alt="@($"Foto van {profile.Name}")" />
+            <img class="portrait" src="@Links.SmallPhoto(profile.Photo)" decoding="async" alt="@($"Foto van {profile.Name}")" />
         }
         else
         {

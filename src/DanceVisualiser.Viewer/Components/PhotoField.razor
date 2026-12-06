@@ -1,13 +1,16 @@
 @inject SessionService Sessions
 
 @* A photo for a moment or the profile: the browser makes it at most 1600 pixels wide or high and a JPEG
-   (RequestImageFileAsync), then it is uploaded on its own; the form saves only its name. *@
+   (RequestImageFileAsync), then it is uploaded on its own; the form saves only its name. Then a small
+   version for lists (640 pixels, WebP where the browser can make one, else JPEG); when that fails the
+   server shows the photo itself instead, so it never stops a save. Drawing on a canvas leaves out the
+   camera's metadata, so where a photo was taken is never uploaded. *@
 <div class="field photo-field">
     <span>@Label</span>
     <div class="row">
         @if (Value is not null)
         {
-            <img class="photo-thumb" src="@Links.Photo(Value)" alt="" />
+            <img class="photo-thumb" src="@Links.SmallPhoto(Value)" alt="" decoding="async" />
         }
         <label class="btn-secondary small file-pick">
             @(busy ? "Uploaden…" : Value is null ? "Kies een foto" : "Andere foto")
@@ -43,6 +46,7 @@
             Result<PhotoDto> result = await Sessions.UploadPhotoAsync(stream);
             if (result.Value is PhotoDto photo)
             {
+                await UploadSmallAsync(e.File, photo.Name);
                 await SetAsync(photo.Name);
             }
             else
@@ -59,6 +63,38 @@
             busy = false;
         }
     }
+
+    private async Task UploadSmallAsync(IBrowserFile original, string name)
+    {
+        try
+        {
+            byte[] image = await ShrinkAsync(original, "image/webp");
+            string type = IsWebP(image) ? "image/webp" : "image/jpeg";
+            if (type != "image/webp")
+            {
+                // Safari draws no WebP: it hands back a PNG, which is much larger than a JPEG.
+                image = await ShrinkAsync(original, "image/jpeg");
+            }
+
+            await Sessions.UploadSmallPhotoAsync(name, image, type);
+        }
+        catch (Exception exception) when (exception is IOException or JSException or InvalidOperationException or HttpRequestException)
+        {
+            // The photo itself is shown instead.
+        }
+    }
+
+    private static async Task<byte[]> ShrinkAsync(IBrowserFile original, string format)
+    {
+        IBrowserFile small = await original.RequestImageFileAsync(format, 640, 640);
+        await using Stream stream = small.OpenReadStream(1024 * 1024);
+        using MemoryStream buffer = new();
+        await stream.CopyToAsync(buffer);
+        return buffer.ToArray();
+    }
+
+    private static bool IsWebP(byte[] b) =>
+        b is [(byte)'R', (byte)'I', (byte)'F', (byte)'F', _, _, _, _, (byte)'W', (byte)'E', (byte)'B', (byte)'P', ..];
 
     private Task SetAsync(string? name)
     {

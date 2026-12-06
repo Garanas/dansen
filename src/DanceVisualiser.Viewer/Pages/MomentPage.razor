@@ -35,11 +35,13 @@ else
             {
                 <span class="faint small">· @moment.Place</span>
             }
+            <ShareButton Title="@moment.Title" Text="@($"{moment.Title}, {Dutch.LongDate(moment.Date)}")" />
         </span>
         <h1>@moment.Title</h1>
         @if (moment.Photo is not null)
         {
-            <img class="moment-photo" src="@Links.Photo(moment.Photo)" alt="" />
+            <img class="moment-photo" src="@Links.Photo(moment.Photo)" alt="" decoding="async"
+                 style="background-image: url('@Links.SmallPhoto(moment.Photo)')" />
         }
         @if (moment.Text.Length > 0)
         {

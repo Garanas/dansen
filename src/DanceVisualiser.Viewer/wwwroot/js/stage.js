@@ -10,6 +10,30 @@ const D2R = Math.PI / 180;
 const SOLE = [[-.014, .132], [.008, .13], [.03, .118], [.044, .094], [.048, .058], [.044, .018], [.037, -.03], [.036, -.075], [.03, -.112], [.012, -.13], [-.01, -.13], [-.028, -.114], [-.033, -.078], [-.028, -.04], [-.03, 0], [-.038, .05], [-.04, .09], [-.032, .118]];
 const stages = new Set();
 
+// ---- Keeping the screen on ---------------------------------------------------------------------
+// While a floor plays the screen stays on (Screen Wake Lock), so a phone on the floor beside you does
+// not go dark halfway through a figure. The browser lets go of the lock when the tab is hidden; it is
+// asked for again when the tab comes back and a floor still plays. Without the API nothing changes.
+
+let wakeLock = null, wakeAsking = false;
+async function keepAwake() {
+  const want = document.visibilityState === 'visible' && [...stages].some(s => s.playing);
+  if (!('wakeLock' in navigator)) return;
+  if (want && !wakeLock && !wakeAsking) {
+    wakeAsking = true;
+    try {
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => { wakeLock = null; });
+    } catch { /* refused (battery saver, no permission): the screen behaves as usual */ }
+    wakeAsking = false;
+    if (![...stages].some(s => s.playing)) keepAwake();
+  } else if (!want && wakeLock) {
+    const lock = wakeLock; wakeLock = null;
+    lock.release().catch(() => { });
+  }
+}
+document.addEventListener('visibilitychange', () => keepAwake());
+
 // ---- Geometry and sampling ---------------------------------------------------------------------
 
 export function rot(x, y, h) { const c = Math.cos(h * D2R), s = Math.sin(h * D2R); return [x * c + y * s, -x * s + y * c]; }
@@ -296,7 +320,7 @@ class Stage {
   restart() { this.seek(.001); }
   isPlaying() { return this.playing; }
 
-  notifyPlaying() { this.dotnet.invokeMethodAsync('OnPlaying', this.playing).catch(() => { }); }
+  notifyPlaying() { keepAwake(); this.dotnet.invokeMethodAsync('OnPlaying', this.playing).catch(() => { }); }
 
   key(e) {
     if (!this.visible || this.o.pick || this.disposed) return;
@@ -362,6 +386,7 @@ class Stage {
     this.ro.disconnect(); this.io.disconnect();
     document.removeEventListener('keydown', this.onKey); this.canvas.removeEventListener('click', this.onClick);
     stages.delete(this);
+    keepAwake();
   }
 }
 

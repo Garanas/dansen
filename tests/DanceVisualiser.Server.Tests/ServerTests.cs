@@ -168,12 +168,29 @@ public sealed class ServerTests
         CollectionAssert.AreEqual(png, await served.Content.ReadAsByteArrayAsync());
         Assert.AreEqual(HttpStatusCode.NotFound, (await Client().GetAsync("/api/photos/..%2Fdansen.db")).StatusCode);
 
+        // Without a small version the small address gives the photo itself, for a day.
+        HttpResponseMessage noSmall = await Client().GetAsync(ApiRoutes.Photos.SmallFor(photo.Name));
+        CollectionAssert.AreEqual(png, await noSmall.Content.ReadAsByteArrayAsync());
+        Assert.AreEqual(TimeSpan.FromDays(1), noSmall.Headers.CacheControl?.MaxAge);
+
+        byte[] webp = [(byte)'R', (byte)'I', (byte)'F', (byte)'F', 0, 0, 0, 0, (byte)'W', (byte)'E', (byte)'B', (byte)'P', 9];
+        Assert.AreEqual(HttpStatusCode.Unauthorized, (await Client().PostAsync(ApiRoutes.Photos.SmallFor(photo.Name), Image(webp, "image/webp"))).StatusCode);
+        Assert.AreEqual(HttpStatusCode.NotFound, (await client.PostAsync(ApiRoutes.Photos.SmallFor("0123456789abcdef0123456789abcdef.jpg"), Image(webp, "image/webp"))).StatusCode);
+        Assert.AreEqual(HttpStatusCode.BadRequest, (await client.PostAsync(ApiRoutes.Photos.SmallFor(photo.Name), Image(new byte[2 * 1024 * 1024], "image/jpeg"))).StatusCode);
+        Assert.AreEqual(HttpStatusCode.Created, (await client.PostAsync(ApiRoutes.Photos.SmallFor(photo.Name), Image(png, "image/png"))).StatusCode);
+        Assert.AreEqual(HttpStatusCode.Created, (await client.PostAsync(ApiRoutes.Photos.SmallFor(photo.Name), Image(webp, "image/webp"))).StatusCode);
+        HttpResponseMessage small = await Client().GetAsync(ApiRoutes.Photos.SmallFor(photo.Name));
+        Assert.AreEqual("image/webp", small.Content.Headers.ContentType?.MediaType);
+        CollectionAssert.AreEqual(webp, await small.Content.ReadAsByteArrayAsync());
+        Assert.IsTrue(small.Headers.CacheControl?.NoCache is false && small.Headers.CacheControl.MaxAge > TimeSpan.FromDays(300));
+
         MomentInput withPhoto = new(new DateOnly(2026, 12, 5), MomentKinds.Party, "", "Feest", "", null, [], photo.Name);
         MomentDto moment = await Read(await client.PostAsJsonAsync(ApiRoutes.Moments.Base, withPhoto, ApiJson.Default.MomentInput), ApiJson.Default.MomentDto);
         Assert.AreEqual(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync(ApiRoutes.Moments.Base, withPhoto with { Photo = "0123456789abcdef0123456789abcdef.jpg" }, ApiJson.Default.MomentInput)).StatusCode);
 
         Assert.AreEqual(HttpStatusCode.NoContent, (await client.DeleteAsync(ApiRoutes.Moments.For(moment.Id))).StatusCode);
         Assert.AreEqual(HttpStatusCode.NotFound, (await Client().GetAsync(ApiRoutes.Photos.For(photo.Name))).StatusCode);
+        Assert.AreEqual(HttpStatusCode.NotFound, (await Client().GetAsync(ApiRoutes.Photos.SmallFor(photo.Name))).StatusCode);
     }
 
     [TestMethod]

@@ -46,8 +46,9 @@ github.com/Garanas/jipwijnia-vps (Traefik, compose, the deploy key).
   cover into `photos/`; Tidal tells nothing, so its title is typed. `/muziek` shows the services' own
   player only after a click, so a visit loads nothing from them. Tests fake the services.
 - **Photos:** `photos/` in the data folder, random names, served at `/api/photos/{name}` and cached
-  for good. The browser makes them at most 1600 px and a JPEG before uploading; the server only
-  checks the bytes. A photo nobody uses any more is deleted with its moment or music, or when replaced.
+  for good. The browser makes them at most 1600 px and a JPEG before uploading, then a small version
+  (640 px, WebP or JPEG) at `/api/photos/{name}/small` for lists and thumbnails (`Links.SmallPhoto`);
+  a photo without one is served there itself, cached a day. The server only checks the bytes. A photo nobody uses any more is deleted with its moment or music, or when replaced.
 - **Data folder:** `/data` in the container (the `dance-data` volume on the VPS), also holding the
   DataProtection keys of the sign-in cookie and `backups/`: a daily copy of the database (`VACUUM INTO`,
   `Data/DatabaseBackup.cs`, the last 7), which the VPS packs with the photos (jipwijnia-vps). In Development: `src/DanceVisualiser.Server/dev-data/`

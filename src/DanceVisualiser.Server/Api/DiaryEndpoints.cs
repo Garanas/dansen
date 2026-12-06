@@ -39,6 +39,25 @@ internal static class DiaryEndpoints
             return Results.File(path, PhotoStore.ContentType(name));
         });
 
+        // Older photos have no small version: then the photo itself, kept only a day so a small version
+        // made later is still picked up.
+        app.MapGet(ApiRoutes.Photos.SmallByName, (string name, PhotoStore photos, HttpContext context) =>
+        {
+            if (photos.FindSmall(name) is string small)
+            {
+                context.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
+                return Results.File(small, PhotoStore.ContentType(small));
+            }
+
+            if (photos.Find(name) is not string path)
+            {
+                return Results.NotFound();
+            }
+
+            context.Response.Headers.CacheControl = "public, max-age=86400";
+            return Results.File(path, PhotoStore.ContentType(name));
+        });
+
         RouteGroupBuilder admin = app.MapGroup("").RequireAuthorization();
 
         admin.MapPost(ApiRoutes.Moments.Base, async (MomentInput input, DanceDb db, Catalog catalog, PhotoStore photos, CancellationToken ct) =>
@@ -177,6 +196,24 @@ internal static class DiaryEndpoints
             return name is null
                 ? LessonEndpoints.Refuse(problem!, "photo")
                 : Results.Created(ApiRoutes.Photos.For(name), new PhotoDto(name));
+        });
+
+        admin.MapPost(ApiRoutes.Photos.SmallByName, async (string name, HttpRequest request, PhotoStore photos, CancellationToken ct) =>
+        {
+            if (photos.Find(name) is null)
+            {
+                return Results.NotFound();
+            }
+
+            if (request.ContentType is not ("image/jpeg" or "image/png" or "image/webp"))
+            {
+                return LessonEndpoints.Refuse("Stuur de foto als JPEG, PNG of WebP.", "photo");
+            }
+
+            string? problem = await photos.SaveSmallAsync(name, request.Body, ct);
+            return problem is null
+                ? Results.Created(ApiRoutes.Photos.SmallFor(name), new PhotoDto(name))
+                : LessonEndpoints.Refuse(problem, "photo");
         });
     }
 

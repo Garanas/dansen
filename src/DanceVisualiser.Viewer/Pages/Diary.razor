@@ -69,7 +69,7 @@ else
                             }
                             @if (entry.Moment?.Photo is string photo)
                             {
-                                <img class="entry-photo" src="@Links.Photo(photo)" alt="" loading="lazy" />
+                                <img class="entry-photo" src="@Links.SmallPhoto(photo)" alt="" loading="lazy" decoding="async" />
                             }
                         </a>
                     </li>

@@ -40,6 +40,18 @@ window.dansen = {
     try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
   },
 
+  // The phone's own share sheet (Web Share) where there is one, else the link on the clipboard.
+  // Answers 'shared', 'cancelled', 'copied' or 'failed'.
+  async share(title, text, url) {
+    const data = { title, text, url: new URL(url, document.baseURI).href };
+    if (navigator.share && (!navigator.canShare || navigator.canShare(data))) {
+      try { await navigator.share(data); return 'shared'; }
+      catch (e) { if (e && e.name === 'AbortError') return 'cancelled'; }
+    }
+    return await window.dansen.copy(data.url) ? 'copied' : 'failed';
+  },
+  canShare() { return !!navigator.share; },
+
   async readFile(input) {
     const file = input.files && input.files[0];
     if (!file) return null;

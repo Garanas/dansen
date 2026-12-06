@@ -90,6 +90,16 @@ public sealed class SessionService(HttpClient http, LessonsService lessons, Diar
         return new Result<PhotoDto>(await response.Content.ReadFromJsonAsync(ApiJson.Default.PhotoDto), null);
     }
 
+    /// <summary>Uploads the small version (at most 640 pixels) of a photo already uploaded; returns the
+    /// problem in Dutch, or null.</summary>
+    public async Task<string?> UploadSmallPhotoAsync(string name, byte[] image, string contentType)
+    {
+        using ByteArrayContent content = new(image);
+        content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(contentType);
+        HttpResponseMessage response = await http.PostAsync(ApiRoutes.Photos.SmallFor(name), content);
+        return response.IsSuccessStatusCode ? null : await Failure(response);
+    }
+
     public async Task<string?> DeleteAsync(string path)
     {
         HttpResponseMessage response = await http.DeleteAsync(path);
