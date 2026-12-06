@@ -16,3 +16,6 @@ src/DanceVisualiser.Server/dev-data/
 # Tailwind standalone CLI (download via tools/install-tailwind.ps1)
 tools/tailwindcss
 tools/tailwindcss.exe
+
+# Playwright MCP screenshots and snapshots
+.playwright-mcp/
