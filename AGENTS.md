@@ -118,6 +118,11 @@ generated file is committed (CI and Docker have no Tailwind CLI): after changing
   Viewer's `HttpClient` calls and the server tests. A new endpoint gets its route there first.
   Admin groups are `MapGroup("")` so they can take those full routes. Only tests that probe an
   invalid path on purpose keep a literal.
+- **Security headers** come from `SecurityHeaders.cs`: a Content-Security-Policy (enforced outside
+  Development, report-only in it), `X-Frame-Options: DENY`, Referrer- and Permissions-Policy. No inline
+  scripts (the CSP refuses them: put code in `wwwroot/js/`), and every outside host the browser talks
+  to (now only OpenStreetMap's tiles and Nominatim) is named in the policy. Check a change for CSP
+  violations in the console of a Production run.
 - **Styling: variant A ("Licht en rustig").** Warm neutrals, one red accent, leader blue
   (`--viz-1`), follower pink (`--viz-5`), Bricolage Grotesque for headings and counts, Inter for text,
   rounded cards, pill navigation, light/dark/auto toggle and no other theme choice. Use the `--th-*`

@@ -4,7 +4,7 @@ window.dansen = {
   setItem(key, value) { try { localStorage.setItem(key, value); } catch { } },
   removeItem(key) { try { localStorage.removeItem(key); } catch { } },
 
-  // Keep in step with the pre-boot script in index.html. "auto" follows the system setting.
+  // Keep in step with js/mode.js, which runs before the first paint. "auto" follows the system setting.
   applyMode(mode) {
     const media = window.matchMedia('(prefers-color-scheme: dark)');
     const resolved = mode === 'light' || mode === 'dark' ? mode : (media.matches ? 'dark' : 'light');

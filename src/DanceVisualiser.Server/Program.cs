@@ -18,6 +18,9 @@ if (args is ["hash-password", ..])
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
+// No "Server: Kestrel": nothing for a visitor to look up vulnerabilities by.
+builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
+
 // The figures, dances and routines from content/: read and checked once. A broken figure stops the
 // server here, with every problem listed, rather than showing up in the app.
 string contentPath = ServerPaths.Content(builder.Configuration["Content:Path"] ?? "content", builder.Environment.ContentRootPath);
@@ -81,6 +84,7 @@ if (!AdminPassword.IsConfigured(app.Configuration["Admin:PasswordHash"]))
     app.Logger.LogWarning("Admin:PasswordHash is not set: nobody can sign in to change lessons and tips.");
 }
 
+app.UseSecurityHeaders(reportOnly: app.Environment.IsDevelopment());
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();

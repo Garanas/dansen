@@ -7,15 +7,7 @@
     <meta name="theme-color" content="#fbf8f4" />
     <title>Dansen</title>
     <base href="/" />
-    <script>
-        // Light or dark before the first paint, from the saved setting (see wwwroot/js/app.js).
-        (function () {
-            var mode = 'auto';
-            try { mode = JSON.parse(localStorage.getItem('dansen.instellingen.v1') || '{}').mode || 'auto'; } catch (e) { }
-            if (mode !== 'light' && mode !== 'dark') mode = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-            document.documentElement.setAttribute('data-mode', mode);
-        })();
-    </script>
+    <script src="js/mode.js"></script>
     <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="css/fonts.css" />
