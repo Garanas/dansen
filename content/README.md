@@ -14,7 +14,10 @@ content/
 ## Een pasje toevoegen
 
 1. Open **/editor** op de site (of `dotnet watch --project src/DanceVisualiser.Server` lokaal).
-2. Begin met een nieuw pasje of met een bestaand pasje. Vul de tellen in en kijk mee op de vloer.
+2. Begin met een nieuw pasje of met een bestaand pasje. Kies een tel en de leider of de volger, en
+   zet de voeten op de vloer: sleep een voet naar waar hij landt, het rondje ervoor om hem te
+   draaien en het ruitje voor het evenwichtspunt. Wat de voet doet (stap, tik, op de bal, …) kies je
+   ernaast. De teksten vul je eronder in.
 3. Staat er "Het pasje klopt", download dan het bestand.
 4. Zet het in `content/figures/<dans>/<id>.yaml`, draai `dotnet test` en open een pull request.
 

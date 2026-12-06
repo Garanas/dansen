@@ -273,39 +273,52 @@
   .lg-ring.faint { opacity: .4; }
   .lg-slot { fill: var(--th-band); stroke: var(--th-edge); }
 
-  /* Editor */
-  .editor-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 460px); gap: 20px; align-items: start; }
-  .editor-form { display: grid; gap: 16px; }
-  .editor-side .sticky { position: sticky; top: 88px; display: grid; gap: 12px; }
+  /* Editor: a floor to drag feet on, a panel for the chosen count beside it */
+  .editor-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 400px); gap: 20px; align-items: start; }
+  .editor-main, .editor-side { display: grid; gap: 16px; }
+  .texts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; align-items: start; }
   .paragraph { display: grid; gap: 6px; padding-top: 8px; border-top: 1px dashed var(--th-edge); }
-  .mode { gap: 4px 16px; }
-  .count-rows { display: grid; gap: 8px; }
-  .count-row { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 4px 10px; border: 1px solid var(--th-edge); border-radius: 14px; padding: 10px; }
-  .count-row.empty { background: var(--th-raised); }
-  .count-row.empty .count-number { color: var(--th-ink-faint); }
-  .count-number { font: 800 24px/1 var(--font-display); text-align: center; padding-top: 4px; }
-  .count-number small { display: block; font: 500 10px var(--font-sans); color: var(--th-ink-faint); margin-top: 2px; }
-  .feet { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .foot-editor { display: grid; gap: 4px; align-content: start; }
-  .xy { display: flex; align-items: center; gap: 6px; }
+  .floor-card { padding: 12px; gap: 8px; }
+  .floor-card .say { padding: 0; }
+  .floor-help { padding: 0 4px; line-height: 1.5; }
+  .who-pick button { display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; }
+  .who-pick .chip { margin-top: 0; }
+  .count-pick { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
+  .count-pick button { display: grid; justify-items: center; gap: 2px; border: 1px solid transparent; border-radius: 10px; background: var(--th-raised); color: var(--th-ink-muted); padding: 6px 0 5px; cursor: pointer; }
+  .count-pick button:hover { border-color: var(--th-primary); }
+  .count-pick button.on { background: var(--th-primary); color: var(--th-on-primary); }
+  .count-pick b { font: 800 clamp(18px, 2.4vw, 24px)/1.05 var(--font-display); }
+  .count-pick small { height: 14px; font-size: 11px; line-height: 14px; }
+  .count-pick .acts { display: flex; gap: 3px; }
+  .count-pick .acts i { width: 6px; height: 6px; border-radius: 50%; }
+  .count-pick .acts i.lead { background: var(--viz-1); }
+  .count-pick .acts i.follow { background: var(--viz-5); }
+  .count-pick .acts i.off { background: transparent; box-shadow: inset 0 0 0 1px var(--th-edge); }
+  .count-pick button.on .acts i { box-shadow: 0 0 0 1.5px var(--th-on-primary); }
+  .edit-floor { position: relative; height: clamp(340px, 62vh, 640px); border-radius: 12px; overflow: hidden; background: var(--th-base); }
+  .edit-floor canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; outline: none; }
+  .edit-floor:has(canvas:focus-visible) { box-shadow: 0 0 0 2px var(--th-primary); }
+  .inspector { gap: 14px; }
+  .inspect-group { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--th-edge); }
+  .group-title { font-size: 12px; font-weight: 600; color: var(--th-ink-faint); }
+  .ink-lead { color: var(--viz-1); }
+  .ink-follow { color: var(--viz-5); }
+  .choices { display: flex; flex-wrap: wrap; gap: 6px; }
+  .choices button { min-height: 34px; border: 1px solid var(--th-edge); border-radius: 999px; background: var(--th-raised); color: var(--th-ink-muted); font: 500 13px var(--font-sans); padding: 4px 12px; cursor: pointer; }
+  .choices button:hover { border-color: var(--th-primary); color: var(--th-ink); }
+  .choices button.on { border-color: var(--th-primary); background: var(--th-soft); color: var(--th-soft-ink); font-weight: 600; }
+  .small-choices button { min-height: 30px; font-size: 12px; padding: 2px 10px; }
+  .xy { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
   .xy label:not(.check) { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--th-ink-faint); }
-  .input.num { width: 76px; }
-  .pin { flex: none; width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--th-edge); background: var(--th-surface); color: var(--th-ink-muted); cursor: pointer; font-size: 16px; }
-  .pin:hover, .pin.on { border-color: var(--th-primary); color: var(--th-primary); background: var(--th-soft); }
-  .pin-sample { color: var(--th-primary); }
-  .count-extra { grid-column: 2; font-size: 13px; }
-  .count-extra summary { cursor: pointer; color: var(--th-ink-faint); }
-  .extra-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; margin-top: 6px; align-items: end; }
-  .extra-grid .wide { grid-column: 1 / -1; }
+  .xy-label { width: 40px; font-size: 12px; font-weight: 600; color: var(--th-ink-faint); }
+  .angle-same { min-width: 76px; text-align: center; }
+  .input.num { width: 76px; min-height: 36px; padding: 4px 8px; font-size: 14px; }
   .error-title { font-weight: 600; color: var(--th-primary); }
   .errors { margin: 0; padding-left: 18px; font-size: 13px; color: var(--th-ink-muted); display: grid; gap: 2px; }
   .yaml pre { margin: 0; max-height: 360px; overflow: auto; border-radius: 12px; background: var(--th-raised); padding: 12px; line-height: 1.45; }
   .yaml pre code { background: none; padding: 0; }
   .import textarea { min-height: 140px; }
-  @media (max-width: 1100px) {
-    .editor-grid { grid-template-columns: minmax(0, 1fr); }
-    .editor-side { order: -1; }
-    .editor-side .sticky { position: static; }
-  }
-  @media (max-width: 640px) { .feet { grid-template-columns: 1fr; } .count-row { grid-template-columns: 32px minmax(0, 1fr); } }
+  .yaml details summary { cursor: pointer; }
+  .yaml details pre { margin-top: 8px; }
+  @media (max-width: 1100px) { .editor-grid { grid-template-columns: minmax(0, 1fr); } }
 }

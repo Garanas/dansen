@@ -1,0 +1,101 @@
+@using System.Text.Json
+@using DanceVisualiser.Choreography.Engine
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@* The editor's floor: one count of a figure, standing still, with handles to drag (wwwroot/js/editfloor.js).
+   It reports in floor metres; the page turns that into the dancer's own frame. *@
+<div class="edit-floor" style="@(Height is null ? null : $"height:{Height}")">
+    <canvas @ref="canvas" tabindex="0" aria-label="Bovenaanzicht van de dansvloer om de tel te bewerken: sleep een voet, het rondje ervoor om te draaien, het ruitje voor het evenwichtspunt"></canvas>
+</div>
+
+@code {
+    /// <summary>A catalog that holds the figure being edited.</summary>
+    [Parameter, EditorRequired] public Catalog Catalog { get; set; } = null!;
+    [Parameter, EditorRequired] public string FigureKey { get; set; } = "";
+    [Parameter, EditorRequired] public FloorScene Scene { get; set; } = null!;
+    [Parameter] public string? Height { get; set; }
+    /// <summary>A foot was clicked: its dancer and foot.</summary>
+    [Parameter] public EventCallback<(Role Role, Foot Foot)> Selected { get; set; }
+    /// <summary>A handle was dragged: what ("to", "angle", "via", "balance" or "hip") and where, on the floor
+    /// (an angle in X; a hip accent as an offset).</summary>
+    [Parameter] public EventCallback<(string What, Vec2 At)> Edited { get; set; }
+    /// <summary>A key on the floor that the page handles: "1" to "8", "Delete", "Backspace".</summary>
+    [Parameter] public EventCallback<string> KeyPressed { get; set; }
+
+    private ElementReference canvas;
+    private IJSObjectReference? module, floor;
+    private DotNetObjectReference<EditFloor>? self;
+    private Catalog? shownCatalog;
+    private string shownScene = "";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/editfloor.js");
+            self = DotNetObjectReference.Create(this);
+            floor = await module.InvokeAsync<IJSObjectReference>("create", canvas, self);
+        }
+
+        await SyncAsync();
+    }
+
+    /// <summary>Sends a new timeline when the figure changed and the scene when it changed.</summary>
+    private async Task SyncAsync()
+    {
+        if (floor is null)
+        {
+            return;
+        }
+
+        string scene = JsonSerializer.Serialize(Scene, FloorJson.Default.FloorScene);
+        string? start = null, chunk = null;
+        if (!ReferenceEquals(Catalog, shownCatalog))
+        {
+            TimelineStream stream = new(new TimelineBuilder(Catalog, [new RoutineItem(FigureKey, 1)], variation: 0));
+            start = JsonSerializer.Serialize(stream.Start(), ApiJson.Default.TimelineStart);
+            chunk = JsonSerializer.Serialize(stream.Next(9), ApiJson.Default.TimelineChunk);
+        }
+        else if (scene == shownScene)
+        {
+            return;
+        }
+
+        shownCatalog = Catalog;
+        shownScene = scene;
+        await floor.InvokeVoidAsync("show", start, chunk, scene);
+    }
+
+    [JSInvokable]
+    public Task OnSelect(string role, string foot) =>
+        Selected.InvokeAsync((role == "follow" ? Role.Follow : Role.Lead, foot == "R" ? Foot.Right : Foot.Left));
+
+    [JSInvokable]
+    public Task OnFloorEdit(string what, double x, double y) => Edited.InvokeAsync((what, new Vec2(x, y)));
+
+    [JSInvokable]
+    public Task OnFloorKey(string key) => KeyPressed.InvokeAsync(key);
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (floor is not null)
+            {
+                await floor.InvokeVoidAsync("dispose");
+                await floor.DisposeAsync();
+            }
+
+            if (module is not null)
+            {
+                await module.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+
+        self?.Dispose();
+    }
+}

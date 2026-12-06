@@ -1,4 +1,5 @@
 @page "/editor"
+@using DanceVisualiser.Choreography.Engine
 @using DanceVisualiser.Choreography.Yaml
 @inject CatalogService Catalogs
 @inject DraftStore Drafts
@@ -12,12 +13,14 @@
 }
 else
 {
+    PartDraft part = draft.Part(role);
+    bool editable = part.Mode == "steps";
     <section class="page editor">
         <div class="practice-head">
             <div>
                 <p class="eyebrow">Editor</p>
                 <h1>Een pasje maken</h1>
-                <p class="lead">Zet het pasje tel voor tel in elkaar en kijk meteen mee op de vloer. Klaar? Download het bestand en zet het in <code>@PathHint</code>.</p>
+                <p class="lead">Kies een tel en zet de voeten op de vloer neer. Klaar? Download het bestand en zet het in <code>@PathHint</code>.</p>
             </div>
             <div class="row">
                 <label class="field compact">
@@ -61,87 +64,133 @@ else
         }
 
         <div class="editor-grid">
-            <div class="editor-form">
-                <div class="card">
-                    <h2 class="card-title">Over het pasje</h2>
-                    <div class="form-grid">
-                        <label class="field">
-                            <span>Naam</span>
-                            <input class="input" @bind="draft.Name" @bind:after="ChangedAsync" maxlength="80" />
-                        </label>
-                        <label class="field">
-                            <span>Id (bestandsnaam)</span>
-                            <div class="row nowrap">
-                                <input class="input mono" @bind="draft.Id" @bind:after="ChangedAsync" maxlength="60" />
-                                <button type="button" class="btn-secondary small" title="Maak het id uit de naam" @onclick="IdFromNameAsync">Uit naam</button>
-                            </div>
-                        </label>
-                        <label class="field">
-                            <span>Dans</span>
-                            <select class="input" @bind="draft.Dance" @bind:after="ChangedAsync">
-                                @foreach (DanceStyle d in catalog.Dances.OrderBy(d => d.Name))
-                                {
-                                    <option value="@d.Id">@d.Name</option>
-                                }
-                            </select>
-                        </label>
-                        <label class="field">
-                            <span>Niveau</span>
-                            <select class="input" @bind="draft.Level" @bind:after="ChangedAsync">
-                                @foreach (string level in FigureValidator.Levels)
-                                {
-                                    <option value="@level">@Dutch.Level(level)</option>
-                                }
-                            </select>
-                        </label>
-                        <label class="field">
-                            <span>Variatie (meter)</span>
-                            <input class="input" type="number" min="0" max="0.2" step="0.005" @bind="draft.Spread" @bind:after="ChangedAsync" />
-                        </label>
-                        <label class="check self-end"><input type="checkbox" @bind="draft.Sketch" @bind:after="ChangedAsync" /> Schets (nog niet nagekeken)</label>
-                        <label class="field wide">
-                            <span>Samenvatting (een of twee zinnen voor het overzicht)</span>
-                            <textarea class="input" rows="2" @bind="draft.Summary" @bind:after="ChangedAsync" maxlength="400"></textarea>
-                        </label>
-                    </div>
-                </div>
-
-                <div class="card">
+            <div class="editor-main">
+                <div class="card floor-card">
                     <div class="row between">
-                        <h2 class="card-title">Uitleg</h2>
-                        <button type="button" class="btn-secondary small" @onclick="AddParagraphAsync">Alinea toevoegen</button>
+                        <div class="segmented who-pick" role="group" aria-label="Wie bewerk je">
+                            <button type="button" class="@(role == Role.Lead ? "on" : "")" aria-pressed="@(role == Role.Lead)" @onclick="() => SwitchRole(Role.Lead)"><span class="chip lead"></span>Leider</button>
+                            <button type="button" class="@(role == Role.Follow ? "on" : "")" aria-pressed="@(role == Role.Follow)" @onclick="() => SwitchRole(Role.Follow)"><span class="chip follow"></span>Volger</button>
+                        </div>
+                        <div class="row nowrap">
+                            <button type="button" class="round small" title="Vorige tel" aria-label="Vorige tel" @onclick="() => SelectCount(count == 1 ? 8 : count - 1)">‹</button>
+                            <button type="button" class="round small" title="Volgende tel" aria-label="Volgende tel" @onclick="() => SelectCount(count == 8 ? 1 : count + 1)">›</button>
+                        </div>
                     </div>
-                    @for (int i = 0; i < draft.Transcript.Count; i++)
+                    <div class="count-pick" role="group" aria-label="Tel">
+                        @for (int i = 1; i <= 8; i++)
+                        {
+                            int c = i;
+                            <button type="button" class="@(c == count ? "on" : "")" aria-pressed="@(c == count)" title="@CountTitle(c)" @onclick="() => SelectCount(c)">
+                                <b>@c</b>
+                                <span class="acts">
+                                    <i class="lead @(Acts(Role.Lead, c) ? "" : "off")"></i><i class="follow @(Acts(Role.Follow, c) ? "" : "off")"></i>
+                                </span>
+                                <small>@Marks.GetValueOrDefault(c)</small>
+                            </button>
+                        }
+                    </div>
+                    @if (preview is not null)
                     {
-                        ParagraphDraft paragraph = draft.Transcript[i];
-                        int index = i;
-                        <div class="paragraph">
-                            <div class="row nowrap">
-                                <input class="input" placeholder="Kopje, bijvoorbeeld: Tel 1 en 2" @bind="paragraph.Heading" @bind:after="ChangedAsync" maxlength="80" />
-                                <button type="button" class="x" title="Alinea weghalen" aria-label="Alinea weghalen" @onclick="() => RemoveParagraphAsync(index)">×</button>
-                            </div>
-                            <textarea class="input" rows="3" placeholder="Wat gebeurt er, voor leider en volger?" @bind="paragraph.Text" @bind:after="ChangedAsync"></textarea>
-                        </div>
+                        <EditFloor Catalog="preview" FigureKey="@previewItems[0].Figure" Scene="Scene()" Height="clamp(340px, 62vh, 640px)"
+                                   Selected="SelectAsync" Edited="OnFloorEditAsync" KeyPressed="OnFloorKeyAsync" />
                     }
+                    <div class="say">
+                        <div class="say-row"><span class="chip lead"></span><span class="who">Leider</span><span class="what">@Said(Role.Lead)</span></div>
+                        <div class="say-row"><span class="chip follow"></span><span class="who">Volger</span><span class="what">@Said(Role.Follow)</span></div>
+                    </div>
+                    <p class="faint small floor-help">
+                        Je ziet de stand aan het eind van tel @count; gestippeld staat waar een voet vandaan kwam. Sleep een voet naar waar hij landt,
+                        het rondje voor de voet om hem te draaien (met Shift per graad) en het ruitje om het evenwichtspunt vast te zetten.
+                        Klik op de vloer en gebruik de pijltjes om een centimeter te schuiven (met Shift vijf), Q en E om te draaien, Delete om de voet niets te laten doen en 1 tot 8 voor een tel.
+                    </p>
                 </div>
 
-                <div class="card">
-                    <div class="row between">
-                        <h2 class="card-title">De tellen</h2>
-                        <div class="segmented" role="group" aria-label="Rol">
-                            <button type="button" class="@(role == Role.Lead ? "on" : "")" aria-pressed="@(role == Role.Lead)" @onclick="() => role = Role.Lead">Leider</button>
-                            <button type="button" class="@(role == Role.Follow ? "on" : "")" aria-pressed="@(role == Role.Follow)" @onclick="() => role = Role.Follow">Volger</button>
+                <div class="texts-grid">
+                    <div class="card">
+                        <h2 class="card-title">Over het pasje</h2>
+                        <div class="form-grid">
+                            <label class="field">
+                                <span>Naam</span>
+                                <input class="input" @bind="draft.Name" @bind:after="ChangedAsync" maxlength="80" />
+                            </label>
+                            <label class="field">
+                                <span>Id (bestandsnaam)</span>
+                                <div class="row nowrap">
+                                    <input class="input mono" @bind="draft.Id" @bind:after="ChangedAsync" maxlength="60" />
+                                    <button type="button" class="btn-secondary small" title="Maak het id uit de naam" @onclick="IdFromNameAsync">Uit naam</button>
+                                </div>
+                            </label>
+                            <label class="field">
+                                <span>Dans</span>
+                                <select class="input" @bind="draft.Dance" @bind:after="ChangedAsync">
+                                    @foreach (DanceStyle d in catalog.Dances.OrderBy(d => d.Name))
+                                    {
+                                        <option value="@d.Id">@d.Name</option>
+                                    }
+                                </select>
+                            </label>
+                            <label class="field">
+                                <span>Niveau</span>
+                                <select class="input" @bind="draft.Level" @bind:after="ChangedAsync">
+                                    @foreach (string level in FigureValidator.Levels)
+                                    {
+                                        <option value="@level">@Dutch.Level(level)</option>
+                                    }
+                                </select>
+                            </label>
+                            <label class="field">
+                                <span>Variatie (meter)</span>
+                                <input class="input" type="number" min="0" max="0.2" step="0.005" @bind="draft.Spread" @bind:after="ChangedAsync" />
+                            </label>
+                            <label class="check self-end"><input type="checkbox" @bind="draft.Sketch" @bind:after="ChangedAsync" /> Schets (nog niet nagekeken)</label>
+                            <label class="field wide">
+                                <span>Samenvatting (een of twee zinnen voor het overzicht)</span>
+                                <textarea class="input" rows="2" @bind="draft.Summary" @bind:after="ChangedAsync" maxlength="400"></textarea>
+                            </label>
                         </div>
                     </div>
 
-                    @{ PartDraft part = draft.Part(role); }
-                    <div class="row mode">
+                    <div class="card">
+                        <div class="row between">
+                            <h2 class="card-title">Uitleg</h2>
+                            <button type="button" class="btn-secondary small" @onclick="AddParagraphAsync">Alinea toevoegen</button>
+                        </div>
+                        @for (int i = 0; i < draft.Transcript.Count; i++)
+                        {
+                            ParagraphDraft paragraph = draft.Transcript[i];
+                            int index = i;
+                            <div class="paragraph">
+                                <div class="row nowrap">
+                                    <input class="input" placeholder="Kopje, bijvoorbeeld: Tel 1 en 2" @bind="paragraph.Heading" @bind:after="ChangedAsync" maxlength="80" />
+                                    <button type="button" class="x" title="Alinea weghalen" aria-label="Alinea weghalen" @onclick="() => RemoveParagraphAsync(index)">×</button>
+                                </div>
+                                <textarea class="input" rows="3" placeholder="Wat gebeurt er, voor leider en volger?" @bind="paragraph.Text" @bind:after="ChangedAsync"></textarea>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="editor-side">
+                <div class="card inspector">
+                    <div class="row between">
+                        <h2 class="card-title">Tel @count · <span class="@(role == Role.Lead ? "ink-lead" : "ink-follow")">@(role == Role.Lead ? "leider" : "volger")</span></h2>
+                        @if (editable)
+                        {
+                            <div class="segmented" role="group" aria-label="Voet">
+                                <button type="button" class="@(foot == Foot.Left ? "on" : "")" aria-pressed="@(foot == Foot.Left)" @onclick="() => SelectAsync((role, Foot.Left))">Links</button>
+                                <button type="button" class="@(foot == Foot.Right ? "on" : "")" aria-pressed="@(foot == Foot.Right)" @onclick="() => SelectAsync((role, Foot.Right))">Rechts</button>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="choices small-choices" role="radiogroup" aria-label="Tellen van de @(role == Role.Lead ? "leider" : "volger")">
                         @if (role == Role.Follow)
                         {
-                            <label class="check"><input type="radio" name="mode" checked="@(part.Mode == "opposite")" @onchange='() => SetModeAsync(part, "opposite")' /> Spiegelbeeld van de leider</label>
+                            <button type="button" role="radio" class="@(part.Mode == "opposite" ? "on" : "")" aria-checked="@(part.Mode == "opposite")" @onclick='() => SetModeAsync(part, "opposite")'>Spiegelbeeld van de leider</button>
                         }
-                        <label class="check"><input type="radio" name="mode" checked="@(part.Mode == "same")" @onchange='() => SetModeAsync(part, "same")' /> Zelfde als een ander pasje</label>
-                        <label class="check"><input type="radio" name="mode" checked="@(part.Mode == "steps")" @onchange='() => SetModeAsync(part, "steps")' /> Eigen tellen</label>
+                        <button type="button" role="radio" class="@(part.Mode == "same" ? "on" : "")" aria-checked="@(part.Mode == "same")" @onclick='() => SetModeAsync(part, "same")'>Zelfde als een ander pasje</button>
+                        <button type="button" role="radio" class="@(part.Mode == "steps" ? "on" : "")" aria-checked="@(part.Mode == "steps")" @onclick='() => SetModeAsync(part, "steps")'>Eigen tellen</button>
                     </div>
 
                     @if (part.Mode == "same")
@@ -156,155 +205,118 @@ else
                                 }
                             </select>
                         </label>
-                        <p class="faint small">De @(role == Role.Lead ? "leider" : "volger") doet hetzelfde als in dat pasje. <button type="button" class="link" @onclick="() => WriteOutAsync(part)">Schrijf de tellen uit</button> om ze aan te passen.</p>
+                        <p class="faint small">De @(role == Role.Lead ? "leider" : "volger") doet hetzelfde als in dat pasje. Wil je iets veranderen? <button type="button" class="link" @onclick="() => WriteOutAsync(part)">Neem de tellen over</button> en pas ze aan op de vloer.</p>
                     }
                     else if (part.Mode == "opposite")
                     {
-                        <p class="faint small">De volger doet het spiegelbeeld: de andere voet, voor wordt achter en links wordt rechts. <button type="button" class="link" @onclick="() => WriteOutAsync(part)">Schrijf de tellen uit</button> om ze aan te passen.</p>
+                        <p class="faint small">De volger doet het spiegelbeeld: de andere voet, voor wordt achter en links wordt rechts. Wil je iets veranderen? <button type="button" class="link" @onclick="() => WriteOutAsync(part)">Neem de tellen over</button> en pas ze aan op de vloer.</p>
                     }
                     else
                     {
-                        <p class="faint small">
-                            Afstanden in meters vanuit je beginhouding: x naar rechts, y naar voren. Hoeken in graden, met de klok mee (−90 is een kwart linksom).
-                            Klik op <span class="pin-sample" aria-hidden="true">⌖</span> en dan op de vloer om een plek te kiezen.
-                        </p>
-                        <div class="count-rows">
-                            @foreach (CountDraft c in part.Counts)
+                        CountDraft row = Row(part);
+                        FootDraft f = row.Foot(foot);
+                        <div class="inspect-group">
+                            <p class="group-title">@(foot == Foot.Left ? "Linkervoet" : "Rechtervoet")</p>
+                            <div class="choices" role="radiogroup" aria-label="Wat doet de voet">
+                                @foreach ((string kind, string label, string hint) in Kinds)
+                                {
+                                    string k = kind;
+                                    <button type="button" role="radio" class="@(f.Kind == k ? "on" : "")" aria-checked="@(f.Kind == k)" title="@hint" @onclick="() => SetKindAsync(k)">@label</button>
+                                }
+                            </div>
+                            @if (f.Moves)
                             {
-                                CountDraft row = c;
-                                <div class="count-row @(row.IsEmpty ? "empty" : "")">
-                                    <div class="count-number">@row.Count<small>@(catalog.FindDance(draft.Dance)?.Marks.GetValueOrDefault(row.Count))</small></div>
-                                    <div class="feet">
-                                        @foreach (Foot foot in new[] { Foot.Left, Foot.Right })
-                                        {
-                                            FootDraft f = row.Foot(foot);
-                                            Foot which = foot;
-                                            <div class="foot-editor">
-                                                <label class="field compact">
-                                                    <span>@(which == Foot.Left ? "Links" : "Rechts")</span>
-                                                    <select class="input" @bind="f.Kind" @bind:after="ChangedAsync">
-                                                        <option value="">niets</option>
-                                                        <option value="step">stap</option>
-                                                        <option value="replace">gewicht terug</option>
-                                                        <option value="tap">tik</option>
-                                                        <option value="half">op de bal</option>
-                                                        <option value="pivot">draai op de plek</option>
-                                                    </select>
-                                                </label>
-                                                @if (f.Moves)
-                                                {
-                                                    <div class="xy">
-                                                        <label><span>x</span><input class="input num" type="number" step="0.01" @bind="f.X" @bind:after="ChangedAsync" /></label>
-                                                        <label><span>y</span><input class="input num" type="number" step="0.01" @bind="f.Y" @bind:after="ChangedAsync" /></label>
-                                                        <button type="button" class="pin @(IsTarget(row, which, "to") ? "on" : "")" title="Kies de plek op de vloer" aria-label="Kies de plek op de vloer" @onclick="() => Target(row, which, 't')">⌖</button>
-                                                    </div>
-                                                    <div class="xy">
-                                                        <label class="check small"><input type="checkbox" @bind="f.HasAngle" @bind:after="ChangedAsync" /> hoek</label>
-                                                        @if (f.HasAngle)
-                                                        {
-                                                            <input class="input num" type="number" step="15" @bind="f.Angle" @bind:after="ChangedAsync" aria-label="Hoek in graden" />
-                                                        }
-                                                    </div>
-                                                    <div class="xy">
-                                                        <label class="check small"><input type="checkbox" @bind="f.HasVia" @bind:after="ChangedAsync" /> via</label>
-                                                        @if (f.HasVia)
-                                                        {
-                                                            <input class="input num" type="number" step="0.01" @bind="f.ViaX" @bind:after="ChangedAsync" aria-label="Via x" />
-                                                            <input class="input num" type="number" step="0.01" @bind="f.ViaY" @bind:after="ChangedAsync" aria-label="Via y" />
-                                                            <button type="button" class="pin @(IsTarget(row, which, "via") ? "on" : "")" title="Kies het bochtpunt op de vloer" aria-label="Kies het bochtpunt op de vloer" @onclick="() => Target(row, which, 'v')">⌖</button>
-                                                        }
-                                                    </div>
-                                                    <label class="check small"><input type="checkbox" @bind="f.Half" @bind:after="ChangedAsync" /> op de bal (geen gewicht)</label>
-                                                }
-                                                else if (f.Kind == "pivot")
-                                                {
-                                                    <div class="xy">
-                                                        <label><span>hoek</span><input class="input num" type="number" step="15" @bind="f.Angle" @bind:after="ChangedAsync" /></label>
-                                                    </div>
-                                                }
-                                            </div>
-                                        }
-                                    </div>
-                                    <details class="count-extra" open="@(row.Balance != "" || row.Hip || row.Say != "")">
-                                        <summary>Evenwicht, heupen en tekst</summary>
-                                        <div class="extra-grid">
-                                            <label class="field compact">
-                                                <span>Evenwichtspunt</span>
-                                                <select class="input" @bind="row.Balance" @bind:after="ChangedAsync">
-                                                    <option value="">zoals het was</option>
-                                                    <option value="auto">volgt het gewicht</option>
-                                                    <option value="point">vast punt</option>
-                                                </select>
-                                            </label>
-                                            @if (row.Balance == "point")
-                                            {
-                                                <div class="xy">
-                                                    <label><span>x</span><input class="input num" type="number" step="0.01" @bind="row.BalanceX" @bind:after="ChangedAsync" /></label>
-                                                    <label><span>y</span><input class="input num" type="number" step="0.01" @bind="row.BalanceY" @bind:after="ChangedAsync" /></label>
-                                                    <button type="button" class="pin @(IsTarget(row, Foot.Left, "balance") ? "on" : "")" title="Kies het punt op de vloer" aria-label="Kies het evenwichtspunt op de vloer" @onclick="() => Target(row, Foot.Left, 'b')">⌖</button>
-                                                </div>
-                                            }
-                                            <div class="xy">
-                                                <label class="check small"><input type="checkbox" @bind="row.Hip" @bind:after="ChangedAsync" /> heupaccent</label>
-                                                @if (row.Hip)
-                                                {
-                                                    <input class="input num" type="number" step="0.01" @bind="row.HipX" @bind:after="ChangedAsync" aria-label="Heup x" />
-                                                    <input class="input num" type="number" step="0.01" @bind="row.HipY" @bind:after="ChangedAsync" aria-label="Heup y" />
-                                                }
-                                            </div>
-                                            <label class="field compact wide">
-                                                <span>Eigen tekst (anders: @(AutoText(row) is { Length: > 0 } t ? t : "geen"))</span>
-                                                <input class="input" @bind="row.Say" @bind:after="ChangedAsync" maxlength="120" />
-                                            </label>
-                                        </div>
-                                    </details>
+                                <div class="row">
+                                    <label class="check small"><input type="checkbox" checked="@f.Half" @onchange="e => SetHalfAsync(e.Value is true)" /> op de bal (geen gewicht)</label>
+                                    <label class="check small"><input type="checkbox" checked="@f.HasVia" @onchange="e => SetViaAsync(e.Value is true)" /> in een bocht</label>
                                 </div>
+                                <div class="xy">
+                                    <span class="xy-label">Plek</span>
+                                    <label><span>x</span><input class="input num" type="number" step="0.01" @bind="f.X" @bind:after="ChangedAsync" /></label>
+                                    <label><span>y</span><input class="input num" type="number" step="0.01" @bind="f.Y" @bind:after="ChangedAsync" /></label>
+                                </div>
+                            }
+                            @if (f.Moves || f.Kind is "pivot" or "")
+                            {
+                                <div class="xy">
+                                    <span class="xy-label">Hoek</span>
+                                    <button type="button" class="btn-secondary small" title="Een kwart van een kwart linksom" @onclick="() => TurnByAsync(-15)">↺ 15°</button>
+                                    @if (f.Kind == "pivot" || f.HasAngle)
+                                    {
+                                        <input class="input num" type="number" step="15" @bind="f.Angle" @bind:after="ChangedAsync" aria-label="Hoek in graden" />
+                                    }
+                                    else
+                                    {
+                                        <span class="faint small angle-same">@Degrees(Before(part, foot).Angle)</span>
+                                    }
+                                    <button type="button" class="btn-secondary small" title="Een kwart van een kwart rechtsom" @onclick="() => TurnByAsync(15)">↻ 15°</button>
+                                    @if (f.Moves && f.HasAngle)
+                                    {
+                                        <button type="button" class="x" title="Geen eigen hoek: de voet houdt zijn richting" aria-label="Geen eigen hoek" @onclick="ClearAngleAsync">×</button>
+                                    }
+                                </div>
+                            }
+                        </div>
+
+                        <div class="inspect-group">
+                            <p class="group-title">Evenwichtspunt</p>
+                            <div class="choices" role="radiogroup" aria-label="Evenwichtspunt">
+                                <button type="button" role="radio" class="@(row.Balance == "" ? "on" : "")" aria-checked="@(row.Balance == "")" @onclick='() => SetBalanceAsync("")'>Zoals het was</button>
+                                <button type="button" role="radio" class="@(row.Balance == "auto" ? "on" : "")" aria-checked="@(row.Balance == "auto")" @onclick='() => SetBalanceAsync("auto")'>Boven het gewicht</button>
+                                <button type="button" role="radio" class="@(row.Balance == "point" ? "on" : "")" aria-checked="@(row.Balance == "point")" @onclick='() => SetBalanceAsync("point")'>Vast punt</button>
+                            </div>
+                            <label class="check small"><input type="checkbox" checked="@row.Hip" @onchange="e => SetHipAsync(e.Value is true)" /> heupaccent (sleep het stipje bij het ruitje)</label>
+                        </div>
+
+                        <div class="inspect-group">
+                            <label class="field compact">
+                                <span>Eigen tekst bij deze tel (leeg: de tekst van de site)</span>
+                                <input class="input" @bind="row.Say" @bind:after="ChangedAsync" maxlength="120" placeholder="@AutoText(part, row)" />
+                            </label>
+                            @if (!row.IsEmpty)
+                            {
+                                <button type="button" class="link small justify-self-start" @onclick="ClearCountAsync">Tel @count leegmaken</button>
                             }
                         </div>
                     }
                 </div>
-            </div>
 
-            <div class="editor-side">
-                <div class="sticky">
-                    @if (preview is not null)
+                @if (preview is not null)
+                {
+                    <Stage Items="previewItems" Catalog="preview" Settings="previewSettings" ShowSegments="false" ShowOverlay="false" Height="clamp(220px, 30vh, 300px)" />
+                }
+
+                <div class="card">
+                    @if (errors.Count == 0)
                     {
-                        <Stage @ref="stage" Items="previewItems" Catalog="preview" Settings="previewSettings" Pick="true" ShowSegments="false" Height="clamp(260px, 42vh, 420px)" Picked="OnPickedAsync" />
+                        <p class="ok">Het pasje klopt.</p>
                     }
-                    @if (target is not null)
+                    else
                     {
-                        <p class="note">Klik op de vloer om de plek te kiezen voor tel @target.Value.Row.Count (@TargetText). <button type="button" class="link" @onclick="() => target = null">Annuleren</button></p>
+                        <p class="error-title">Nog @(errors.Count == 1 ? "1 punt" : $"{errors.Count} punten") om naar te kijken:</p>
+                        <ul class="errors">
+                            @foreach (string e in errors)
+                            {
+                                <li>@e</li>
+                            }
+                        </ul>
                     }
+                </div>
 
-                    <div class="card">
-                        @if (errors.Count == 0)
-                        {
-                            <p class="ok">Het pasje klopt.</p>
-                        }
-                        else
-                        {
-                            <p class="error-title">Nog @(errors.Count == 1 ? "1 punt" : $"{errors.Count} punten") om naar te kijken:</p>
-                            <ul class="errors">
-                                @foreach (string e in errors)
-                                {
-                                    <li>@e</li>
-                                }
-                            </ul>
-                        }
-                    </div>
-
-                    <div class="card yaml">
-                        <div class="row between">
-                            <h2 class="card-title">Bestand</h2>
-                            <div class="row">
-                                <button type="button" class="btn-secondary small" @onclick="CopyAsync">@(copied ? "Gekopieerd" : "Kopiëren")</button>
-                                <button type="button" class="btn-primary small" @onclick="DownloadAsync" disabled="@(errors.Count > 0)">Download @FileName</button>
-                            </div>
+                <div class="card yaml">
+                    <div class="row between">
+                        <h2 class="card-title">Bestand</h2>
+                        <div class="row">
+                            <button type="button" class="btn-secondary small" @onclick="CopyAsync">@(copied ? "Gekopieerd" : "Kopiëren")</button>
+                            <button type="button" class="btn-primary small" @onclick="DownloadAsync" disabled="@(errors.Count > 0)">Download @FileName</button>
                         </div>
-                        <p class="faint small">Zet het bestand in <code>@PathHint</code> en stuur het in via een pull request. De server controleert het bij het starten.</p>
-                        <pre class="mono"><code>@yaml</code></pre>
-                        <button type="button" class="link small" @onclick="ResetAsync">Concept weggooien en opnieuw beginnen</button>
                     </div>
+                    <p class="faint small">Zet het bestand in <code>@PathHint</code> en stuur het in via een pull request. De server controleert het bij het starten.</p>
+                    <details>
+                        <summary class="faint small">Bekijk de YAML</summary>
+                        <pre class="mono"><code>@yaml</code></pre>
+                    </details>
+                    <button type="button" class="link small justify-self-start" @onclick="ResetAsync">Concept weggooien en opnieuw beginnen</button>
                 </div>
             </div>
         </div>
@@ -314,9 +326,21 @@ else
 @code {
     [SupplyParameterFromQuery(Name = "pasje")] public string? FigureKey { get; set; }
 
+    private static readonly (string Kind, string Label, string Hint)[] Kinds =
+    [
+        ("", "Niets", "De voet blijft staan zoals hij stond"),
+        ("step", "Stap", "De voet landt op de tel en neemt het gewicht"),
+        ("tap", "Tik", "De voet raakt de vloer zonder gewicht"),
+        ("replace", "Gewicht terug", "De voet blijft staan en het gewicht gaat er weer op"),
+        ("half", "Op de bal", "De hiel gaat omhoog; het gewicht gaat naar de andere voet"),
+        ("pivot", "Draai", "Draai op de voet; het gewicht blijft waar het is"),
+    ];
+
     private Catalog? catalog;
     private FigureDraft? draft;
     private Role role = Role.Lead;
+    private Foot foot = Foot.Left;
+    private int count = 1, fit;
     private string? error, importError;
     private bool importing, copied;
     private string importText = "";
@@ -326,8 +350,8 @@ else
     private string previewYaml = "";
     private Catalog? preview;
     private IReadOnlyList<RoutineItem> previewItems = [];
-    private Stage? stage;
-    private (CountDraft Row, Foot Foot, string What, Role Role)? target;
+    /// <summary>What each dancer does on each count, as the engine resolves the figure (also when mirrored or borrowed).</summary>
+    private Dictionary<(Role, int), string> said = [];
 
     private readonly PlayerSettings previewSettings = new() { Variation = 0, Camera = "fixed", Ahead = 1, Speed = 0.5, Trail = true, Balance = true };
 
@@ -335,12 +359,9 @@ else
 
     private string PathHint => $"content/figures/{draft?.Dance}/{FileName}";
 
-    private string TargetText => target is null ? "" : target.Value.What switch
-    {
-        "balance" => $"evenwichtspunt, {Dutch.Role(target.Value.Role == Role.Lead ? "leider" : "volger").ToLowerInvariant()}",
-        "via" => $"bochtpunt {(target.Value.Foot == Foot.Left ? "links" : "rechts")}",
-        _ => $"{(target.Value.Foot == Foot.Left ? "links" : "rechts")}, {Dutch.Role(target.Value.Role == Role.Lead ? "leider" : "volger").ToLowerInvariant()}",
-    };
+    private double Separation => catalog!.FindDance(draft!.Dance)?.Separation ?? 0.6;
+
+    private IReadOnlyDictionary<int, string> Marks => catalog!.FindDance(draft!.Dance)?.Marks ?? new Dictionary<int, string>();
 
     protected override async Task OnInitializedAsync()
     {
@@ -363,12 +384,12 @@ else
             draft = await Drafts.LoadAsync() ?? FigureDraft.New("salsa-la");
         }
 
-        Prepare();
+        Begin();
         Refresh();
     }
 
-    /// <summary>Written-out parts get a row for each count.</summary>
-    private void Prepare()
+    /// <summary>A figure was loaded: written-out parts get a row for each count, and the floor starts at count 1.</summary>
+    private void Begin()
     {
         foreach (PartDraft part in new[] { draft!.Lead, draft.Follow })
         {
@@ -383,6 +404,10 @@ else
             draft.Lead.Mode = "steps";
             draft.Lead.EnsureCounts();
         }
+
+        role = Role.Lead;
+        fit++;
+        SelectCount(1);
     }
 
     /// <summary>Checks the figure, writes its YAML and, when it holds together, shows it on the floor.</summary>
@@ -406,6 +431,15 @@ else
             previewYaml = yaml;
             preview = with;
             previewItems = [new RoutineItem(figure.Key, 1)];
+            said = [];
+            foreach (Role r in new[] { Role.Lead, Role.Follow })
+            {
+                StepText text = new();
+                foreach (CountStep step in with.Steps(figure, r).OrderBy(s => s.Count))
+                {
+                    said[(r, step.Count)] = text.DescribeCount(step);
+                }
+            }
         }
     }
 
@@ -413,7 +447,7 @@ else
     {
         try
         {
-            Choreography.Engine.TimelineBuilder.Build(with, [new RoutineItem(figure.Key, 1)], until: 9, variation: 0);
+            TimelineBuilder.Build(with, [new RoutineItem(figure.Key, 1)], until: 9, variation: 0);
             return true;
         }
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or KeyNotFoundException or ContentException)
@@ -428,6 +462,313 @@ else
         Refresh();
         await Drafts.SaveAsync(draft!);
     }
+
+    // ---- The floor -------------------------------------------------------------------------------
+
+    private static CountDraft Row(PartDraft part, int count)
+    {
+        if (part.Counts.FirstOrDefault(c => c.Count == count) is { } row)
+        {
+            return row;
+        }
+
+        part.EnsureCounts();
+        return part.Counts.First(c => c.Count == count);
+    }
+
+    private CountDraft Row(PartDraft part) => Row(part, count);
+
+    private bool Acts(Role r, int c) => said.ContainsKey((r, c));
+
+    private string Said(Role r) => said.GetValueOrDefault((r, count)) is { Length: > 0 } text ? text : Marks.GetValueOrDefault(count) ?? "blijft staan";
+
+    private string CountTitle(int c) =>
+        $"Tel {c}. Leider: {said.GetValueOrDefault((Role.Lead, c)) ?? "niets"}. Volger: {said.GetValueOrDefault((Role.Follow, c)) ?? "niets"}.";
+
+    private static string Degrees(double angle) => $"{Math.Round(angle):0}°".Replace('-', '−');
+
+    /// <summary>Where a foot was written last before the chosen count, in the dancer's own frame.</summary>
+    private (Vec2 Position, double Angle) Before(PartDraft part, Foot which) => Written(part, which, count - 1);
+
+    private static (Vec2 Position, double Angle) Written(PartDraft part, Foot which, int until)
+    {
+        StepText text = new();
+        foreach (CountDraft c in part.Counts.Where(c => !c.IsEmpty && c.Count <= until).OrderBy(c => c.Count))
+        {
+            text.DescribeCount(c.ToStep() with { Say = null });
+        }
+
+        return text.Written(which);
+    }
+
+    private static double[] Point(Vec2 v) => [v.X, v.Y];
+
+    private static double Round(double v) => Math.Round(v, 2);
+
+    private FloorScene Scene()
+    {
+        PartDraft part = draft!.Part(role);
+        bool editable = part.Mode == "steps";
+        CountDraft? row = editable ? Row(part) : null;
+
+        FloorFoot Info(Foot which)
+        {
+            FootDraft f = row?.Foot(which) ?? new FootDraft();
+            double[]? via = f.Moves && f.HasVia ? Point(DancerFrame.ToFloor(role, new Vec2(f.ViaX, f.ViaY), Separation)) : null;
+            return new FloorFoot(editable && f.Kind is "" or "step" or "tap" or "pivot", via);
+        }
+
+        return new FloorScene(
+            count,
+            role == Role.Lead ? "lead" : "follow",
+            foot == Foot.Left ? "L" : "R",
+            editable,
+            row?.Balance == "point",
+            row is { Hip: true } ? Point(DancerFrame.OffsetToFloor(role, new Vec2(row.HipX, row.HipY))) : null,
+            fit,
+            new Dictionary<string, FloorFoot> { ["L"] = Info(Foot.Left), ["R"] = Info(Foot.Right) });
+    }
+
+    /// <summary>Picks a count and, for the dancer being edited, the foot that does something on it.</summary>
+    private void SelectCount(int c)
+    {
+        count = c;
+        PartDraft part = draft!.Part(role);
+        if (part.Mode != "steps")
+        {
+            return;
+        }
+
+        CountDraft row = Row(part);
+        Foot other = foot == Foot.Left ? Foot.Right : Foot.Left;
+        FootDraft mine = row.Foot(foot), theirs = row.Foot(other);
+        if ((theirs.Moves && !mine.Moves) || (mine.Kind == "" && theirs.Kind != ""))
+        {
+            foot = other;
+        }
+    }
+
+    /// <summary>A foot clicked on the floor or picked in the panel.</summary>
+    private Task SelectAsync((Role Role, Foot Foot) pick)
+    {
+        role = pick.Role;
+        foot = pick.Foot;
+        return Task.CompletedTask;
+    }
+
+    private void SwitchRole(Role r)
+    {
+        role = r;
+        SelectCount(count);
+    }
+
+    private async Task OnFloorEditAsync((string What, Vec2 At) edit)
+    {
+        PartDraft part = draft!.Part(role);
+        if (part.Mode != "steps")
+        {
+            return;
+        }
+
+        CountDraft row = Row(part);
+        FootDraft f = row.Foot(foot);
+        Vec2 local = DancerFrame.ToLocal(role, edit.At, Separation);
+        double x = Round(local.X), y = Round(local.Y);
+        switch (edit.What)
+        {
+            case "to":
+                if (!f.Moves)
+                {
+                    // A foot that did nothing, or only turned or shifted weight, now steps here.
+                    f.HasAngle = f.Kind == "pivot";
+                    f.Kind = "step";
+                    f.Half = false;
+                    f.HasVia = false;
+                }
+
+                f.X = x;
+                f.Y = y;
+                break;
+            case "angle":
+                SetAngle(part, f, Math.Round(DancerFrame.HeadingToLocal(role, edit.At.X)));
+                break;
+            case "via":
+                f.HasVia = true;
+                f.ViaX = x;
+                f.ViaY = y;
+                break;
+            case "balance":
+                row.Balance = "point";
+                row.BalanceX = x;
+                row.BalanceY = y;
+                break;
+            case "hip":
+                Vec2 offset = DancerFrame.OffsetToLocal(role, edit.At);
+                row.Hip = true;
+                row.HipX = Round(offset.X);
+                row.HipY = Round(offset.Y);
+                break;
+            default:
+                return;
+        }
+
+        await ChangedAsync();
+    }
+
+    private void SetAngle(PartDraft part, FootDraft f, double angle)
+    {
+        if (f.Moves)
+        {
+            f.HasAngle = true;
+            f.Angle = angle;
+        }
+        else if (f.Kind is "" or "pivot")
+        {
+            f.Kind = "pivot";
+            f.Angle = angle;
+        }
+    }
+
+    private async Task OnFloorKeyAsync(string key)
+    {
+        if (key.Length == 1 && key[0] is >= '1' and <= '8')
+        {
+            SelectCount(key[0] - '0');
+        }
+        else if (key is "Delete" or "Backspace" && draft!.Part(role).Mode == "steps")
+        {
+            await SetKindAsync("");
+        }
+    }
+
+    // ---- The panel next to the floor ---------------------------------------------------------------
+
+    private FootDraft SelectedFoot => Row(draft!.Part(role)).Foot(foot);
+
+    private async Task SetKindAsync(string kind)
+    {
+        PartDraft part = draft!.Part(role);
+        FootDraft f = SelectedFoot;
+        (Vec2 position, double angle) = Before(part, foot);
+        if (kind is "step" or "tap" && !f.Moves)
+        {
+            // It starts where it stands; drag it to where it goes.
+            f.X = Round(position.X);
+            f.Y = Round(position.Y);
+            f.HasAngle = f.Kind == "pivot";
+            f.HasVia = false;
+        }
+
+        if (kind == "pivot" && f.Kind != "pivot")
+        {
+            f.Angle = f.Moves && f.HasAngle ? f.Angle : angle;
+        }
+
+        if (kind is "step" or "tap" && kind != f.Kind)
+        {
+            // A tap is on the ball unless written otherwise; a step takes the weight.
+            f.Half = kind == "tap";
+        }
+
+        if (kind == "")
+        {
+            f.HasAngle = false;
+            f.HasVia = false;
+            f.Half = false;
+        }
+
+        f.Kind = kind;
+        await ChangedAsync();
+    }
+
+    private async Task SetHalfAsync(bool half)
+    {
+        SelectedFoot.Half = half;
+        await ChangedAsync();
+    }
+
+    /// <summary>A curve: the bend starts beside the middle of the path, on the outside of the foot.</summary>
+    private async Task SetViaAsync(bool on)
+    {
+        FootDraft f = SelectedFoot;
+        if (on && !f.HasVia)
+        {
+            Vec2 from = Before(draft!.Part(role), foot).Position;
+            double dx = f.X - from.X, dy = f.Y - from.Y, length = Math.Sqrt(dx * dx + dy * dy), side = foot == Foot.Left ? 1 : -1;
+            (double nx, double ny) = length > 0.02 ? (-dy / length * side, dx / length * side) : (-side, 0.0);
+            f.ViaX = Round((from.X + f.X) / 2 + 0.12 * nx);
+            f.ViaY = Round((from.Y + f.Y) / 2 + 0.12 * ny);
+        }
+
+        f.HasVia = on;
+        await ChangedAsync();
+    }
+
+    private async Task TurnByAsync(double degrees)
+    {
+        PartDraft part = draft!.Part(role);
+        FootDraft f = SelectedFoot;
+        double current = f.Kind == "pivot" || (f.Moves && f.HasAngle) ? f.Angle : Before(part, foot).Angle;
+        SetAngle(part, f, current + degrees);
+        await ChangedAsync();
+    }
+
+    private async Task ClearAngleAsync()
+    {
+        SelectedFoot.HasAngle = false;
+        await ChangedAsync();
+    }
+
+    private async Task SetBalanceAsync(string balance)
+    {
+        PartDraft part = draft!.Part(role);
+        CountDraft row = Row(part);
+        if (balance == "point" && row.Balance != "point")
+        {
+            // Between the feet as they stand after this count; drag the diamond from there.
+            Vec2 l = Written(part, Foot.Left, count).Position, r = Written(part, Foot.Right, count).Position;
+            row.BalanceX = Round((l.X + r.X) / 2);
+            row.BalanceY = Round((l.Y + r.Y) / 2);
+        }
+
+        row.Balance = balance;
+        await ChangedAsync();
+    }
+
+    private async Task SetHipAsync(bool on)
+    {
+        CountDraft row = Row(draft!.Part(role));
+        if (on && !row.Hip && row.HipX == 0 && row.HipY == 0)
+        {
+            row.HipX = foot == Foot.Left ? -0.06 : 0.06;
+        }
+
+        row.Hip = on;
+        await ChangedAsync();
+    }
+
+    private async Task ClearCountAsync()
+    {
+        PartDraft part = draft!.Part(role);
+        int index = part.Counts.FindIndex(c => c.Count == count);
+        part.Counts[index] = new CountDraft { Count = count };
+        await ChangedAsync();
+    }
+
+    private string AutoText(PartDraft part, CountDraft row)
+    {
+        // The engine's own wording for this count, given the counts before it.
+        StepText text = new();
+        string result = "";
+        foreach (CountDraft c in part.Counts.Where(c => !c.IsEmpty && c.Count <= row.Count).OrderBy(c => c.Count))
+        {
+            result = text.DescribeCount(c.ToStep() with { Say = null });
+        }
+
+        return row.IsEmpty ? "" : result;
+    }
+
+    // ---- Starting, importing, the file -------------------------------------------------------------
 
     private async Task StartFromAsync(ChangeEventArgs e)
     {
@@ -445,9 +786,7 @@ else
             return;
         }
 
-        role = Role.Lead;
-        target = null;
-        Prepare();
+        Begin();
         await ChangedAsync();
     }
 
@@ -493,14 +832,18 @@ else
 
     private async Task SetModeAsync(PartDraft part, string mode)
     {
-        if (mode == "steps" && part.Mode != "steps")
+        if (mode == part.Mode)
+        {
+            return;
+        }
+
+        if (mode == "steps")
         {
             await WriteOutAsync(part);
             return;
         }
 
         part.Mode = mode;
-        target = null;
         await ChangedAsync();
     }
 
@@ -522,62 +865,8 @@ else
         part.Mode = "steps";
         part.Counts = written.Counts;
         part.EnsureCounts();
+        SelectCount(count);
         await ChangedAsync();
-    }
-
-    private string AutoText(CountDraft row)
-    {
-        // The engine's own wording for this count, given the counts before it.
-        Choreography.Engine.StepText text = new();
-        string result = "";
-        foreach (CountDraft c in draft!.Part(role).Counts.Where(c => !c.IsEmpty && c.Count <= row.Count).OrderBy(c => c.Count))
-        {
-            result = text.DescribeCount(c.ToStep() with { Say = null });
-        }
-
-        return row.IsEmpty ? "" : result;
-    }
-
-    private bool IsTarget(CountDraft row, Foot foot, string what) =>
-        target is { } t && ReferenceEquals(t.Row, row) && t.What == what && (what == "balance" || t.Foot == foot);
-
-    private void Target(CountDraft row, Foot foot, char what)
-    {
-        string kind = what switch { 'v' => "via", 'b' => "balance", _ => "to" };
-        target = IsTarget(row, foot, kind) ? null : (row, foot, kind, role);
-    }
-
-    /// <summary>A click on the floor: from floor metres to the dancer's own start frame. The leader starts at
-    /// the origin facing up; the follower stands at the dance's separation, turned around.</summary>
-    private async Task OnPickedAsync(Vec2 floor)
-    {
-        if (target is not { } t)
-        {
-            return;
-        }
-
-        double separation = catalog!.FindDance(draft!.Dance)?.Separation ?? 0.6;
-        Vec2 local = t.Role == Role.Lead ? floor : new Vec2(-floor.X, separation - floor.Y);
-        double x = Math.Round(local.X, 2), y = Math.Round(local.Y, 2);
-        switch (t.What)
-        {
-            case "balance":
-                t.Row.BalanceX = x;
-                t.Row.BalanceY = y;
-                break;
-            case "via":
-                t.Row.Foot(t.Foot).ViaX = x;
-                t.Row.Foot(t.Foot).ViaY = y;
-                break;
-            default:
-                t.Row.Foot(t.Foot).X = x;
-                t.Row.Foot(t.Foot).Y = y;
-                break;
-        }
-
-        target = null;
-        await ChangedAsync();
-        StateHasChanged();
     }
 
     private async Task ReadFileAsync()
@@ -602,9 +891,7 @@ else
             importError = null;
             importing = false;
             importText = "";
-            role = Role.Lead;
-            target = null;
-            Prepare();
+            Begin();
             await ChangedAsync();
         }
         catch (ContentException exception)
@@ -621,9 +908,7 @@ else
     {
         await Drafts.ClearAsync();
         draft = FigureDraft.New(draft?.Dance ?? "salsa-la");
-        role = Role.Lead;
-        target = null;
-        Prepare();
+        Begin();
         await ChangedAsync();
     }
 }

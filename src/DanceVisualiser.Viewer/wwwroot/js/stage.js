@@ -12,7 +12,7 @@ const stages = new Set();
 
 // ---- Geometry and sampling ---------------------------------------------------------------------
 
-function rot(x, y, h) { const c = Math.cos(h * D2R), s = Math.sin(h * D2R); return [x * c + y * s, -x * s + y * c]; }
+export function rot(x, y, h) { const c = Math.cos(h * D2R), s = Math.sin(h * D2R); return [x * c + y * s, -x * s + y * c]; }
 const ease = u => u * u * (3 - 2 * u);
 
 function idx(m, t) { let lo = 0, hi = m.length - 1, i = -1; while (lo <= hi) { const k = (lo + hi) >> 1; if (m[k].t0 <= t) { i = k; lo = k + 1; } else hi = k - 1; } return i; }
@@ -33,7 +33,8 @@ function at(ft, t) {
 
 function atW(W, t) { const i = idx(W.m, t); if (i < 0) return W.i; const q = W.m[i]; if (t >= q.t1) return q.w1; return q.w0 + (q.w1 - q.w0) * ease((t - q.t0) / (q.t1 - q.t0)); }
 
-function pose(tl, role, t) {
+/// Feet, weight and the balance point without the hip accents: where the balance point is held.
+export function anchor(tl, role, t) {
   const D = tl.D[role], L = at(D.L, t), R = at(D.R, t), w = atW(D.W, t), ax = R.x + (L.x - R.x) * w, ay = R.y + (L.y - R.y) * w;
   // The balance point is its own track: following the weight (null), or held at a point (leaning on the partner).
   const val = v => v ? [v.x, v.y] : [ax, ay], i = idx(D.B, t);
@@ -43,11 +44,17 @@ function pose(tl, role, t) {
     if (t >= q.t1) { hx = b[0]; hy = b[1]; }
     else { const a = val(q.from), e = ease((t - q.t0) / (q.t1 - q.t0)); hx = a[0] + (b[0] - a[0]) * e; hy = a[1] + (b[1] - a[1]) * e; }
   }
+  return { L, R, w, hx, hy, h: (L.a + R.a) / 2 };
+}
+
+export function pose(tl, role, t) {
+  const D = tl.D[role], P = anchor(tl, role, t);
+  let hx = P.hx, hy = P.hy;
   for (let k = Math.max(0, idxT(D.hips, t - .6)); k < D.hips.length; k++) {
     const p = D.hips[k], s = t - p.t; if (s <= -.6) break;
     if (s < .6) { const b = .5 + .5 * Math.cos(Math.PI * s / .6); hx += p.x * b; hy += p.y * b; }
   }
-  return { L, R, w, hx, hy, h: (L.a + R.a) / 2 };
+  return { ...P, hx, hy };
 }
 
 // ---- Timeline data from .NET -------------------------------------------------------------------
@@ -56,7 +63,7 @@ function dancer(left, right, weight) {
   return { L: { i: left, m: [] }, R: { i: right, m: [] }, W: { i: weight, m: [] }, B: [], taps: [], hips: [] };
 }
 
-function newTimeline(start) {
+export function newTimeline(start) {
   return {
     sep: start.separation, slot: start.slot, marks: start.marks || {},
     D: { lead: dancer(start.leadLeft, start.leadRight, start.leadWeight), follow: dancer(start.followLeft, start.followRight, start.followWeight) },
@@ -64,7 +71,7 @@ function newTimeline(start) {
   };
 }
 
-function append(tl, chunk) {
+export function append(tl, chunk) {
   for (const role of ['lead', 'follow']) {
     const D = tl.D[role], c = chunk[role];
     D.L.m.push(...c.left); D.R.m.push(...c.right); D.W.m.push(...c.weight);
@@ -107,13 +114,15 @@ function camera(tl, t, o) {
 // ---- Drawing -----------------------------------------------------------------------------------
 
 let C = {};
-function readColors() {
+/// The theme's colours, as stage.js draws with them (the background, the grid, leader and follower).
+export function colors() { if (!C.lead) readColors(); return C; }
+export function readColors() {
   const s = getComputedStyle(document.documentElement), v = n => s.getPropertyValue(n).trim();
-  C = { lead: v('--viz-1'), follow: v('--viz-5'), grid: v('--th-ink-faint'), bg: v('--th-base'), edge: v('--th-edge') };
+  C = { lead: v('--viz-1'), follow: v('--viz-5'), grid: v('--th-ink-faint'), bg: v('--th-base'), edge: v('--th-edge'), accent: v('--th-primary'), surface: v('--th-surface'), ink: v('--th-ink') };
 }
 new MutationObserver(() => { readColors(); for (const s of stages) s.redraw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-mode'] });
 
-function drawer(ctx, S, K) {
+export function drawer(ctx, S, K) {
   const FS = Math.round(Math.max(10, Math.min(15, K * .05)));
   function sole(x, y, a, side, sc, oy) {
     const n = SOLE.length, p = SOLE.map(q => { const r = rot((side === 'L' ? -q[0] : q[0]) * sc, q[1] * sc, a), s = S(x + r[0], y + r[1]); return [s[0], s[1] + (oy || 0)]; });
@@ -197,7 +206,7 @@ function drawer(ctx, S, K) {
       const p = S(tp.x, tp.y); ctx.globalAlpha = al * (1 - u); ctx.lineWidth = 2; ctx.strokeStyle = col; ctx.beginPath(); ctx.arc(p[0], p[1], K * (.07 + .12 * u), 0, 2 * Math.PI); ctx.stroke();
     }
   }
-  return { grid, trail, ghost, person };
+  return { grid, trail, ghost, person, sole, label, line };
 }
 
 /// Draws one moment. Returns the transform, so a click can be turned back into floor coordinates.
@@ -219,7 +228,7 @@ function render(canvas, dpr, tl, t, o) {
   return { W, H, K, cam, c, s };
 }
 
-function fit(canvas, dpr) {
+export function fit(canvas, dpr) {
   const w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
   if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
 }
