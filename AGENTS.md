@@ -111,7 +111,8 @@ generated file is committed (CI and Docker have no Tailwind CLI): after changing
   itself as the body, `image/jpeg|png|webp`)
   (the default authorization policy requires the admin role) behind a `SameSite=Strict`, HttpOnly
   cookie. Validate input server-side with Dutch `ProblemDto` messages; respect the limits in
-  `Data/DanceDb.cs`. Sign-in is rate limited (10/min per address).
+  `Data/DanceDb.cs`. Sign-in is rate limited (10/min per address, per /64 for IPv6); the cookie carries a stamp of the
+  password hash, so a new `ADMIN__PASSWORDHASH` signs out every session.
 - **API routes** come from `ApiRoutes` (`Choreography/Api/ApiRoutes.cs`), never a string literal:
   one nested class per resource with `const` route patterns (`Base`, `ById` = `{id:int}`) for the
   server's `Map…` calls, and `For(id)` for the address of one item, used by `Results.Created`, the

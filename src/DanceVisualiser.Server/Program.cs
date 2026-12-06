@@ -43,13 +43,17 @@ builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.T
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>
 {
-    options.Cookie.Name = "dansen.beheer";
+    // __Host-: only ever set by this host itself, over HTTPS, for the whole site; a sibling such as
+    // vault.jipwijnia.nl cannot plant one for .jipwijnia.nl. Plain HTTP in Development cannot hold it.
+    options.Cookie.Name = builder.Environment.IsDevelopment() ? "dansen.beheer" : "__Host-dansen.beheer";
     options.Cookie.HttpOnly = true;
     // Strict, and every change is a JSON request: another site cannot make a signed-in browser change lessons.
     options.Cookie.SameSite = SameSiteMode.Strict;
     options.Cookie.SecurePolicy = builder.Environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
     options.ExpireTimeSpan = TimeSpan.FromDays(14);
     options.SlidingExpiration = true;
+    // A new password signs out every session made with the old one.
+    options.Events.OnValidatePrincipal = AuthEndpoints.RejectOldPasswordSessions;
     // An API answers 401 and 403; there is no sign-in page to redirect to.
     options.Events.OnRedirectToLogin = context => { context.Response.StatusCode = StatusCodes.Status401Unauthorized; return Task.CompletedTask; };
     options.Events.OnRedirectToAccessDenied = context => { context.Response.StatusCode = StatusCodes.Status403Forbidden; return Task.CompletedTask; };
@@ -57,13 +61,13 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 builder.Services.AddAuthorizationBuilder()
     .SetDefaultPolicy(new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder().RequireRole(AuthEndpoints.AdminRole).Build());
 
-// Guessing the password: ten tries a minute per address. Behind Traefik the address comes from
-// X-Forwarded-For (ASPNETCORE_FORWARDEDHEADERS_ENABLED=true, as compose.yaml sets).
+// Guessing the password: ten tries a minute per address (per /64 network for IPv6). Behind Traefik the
+// address comes from X-Forwarded-For (ASPNETCORE_FORWARDEDHEADERS_ENABLED=true, as compose.yaml sets).
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     options.AddPolicy("login", context => RateLimitPartition.GetFixedWindowLimiter(
-        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        ClientAddress.PartitionKey(context.Connection.RemoteIpAddress),
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
 });
 

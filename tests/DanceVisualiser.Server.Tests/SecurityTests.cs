@@ -1,31 +1,45 @@
+using System.Net;
+using System.Net.Http.Json;
 using DanceVisualiser.Choreography.Api;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace DanceVisualiser.Server.Tests;
 
-/// <summary>The browser's defences the server sends along, outside Development.</summary>
+/// <summary>The browser's defences the server sends along, and the sign-in's, outside Development.</summary>
 [TestClass]
 public sealed class SecurityTests
 {
+    private const string Password = "een-test-wachtwoord";
+
     private string dataPath = "";
     private WebApplicationFactory<Program> factory = null!;
+    private readonly List<WebApplicationFactory<Program>> others = [];
 
     [TestInitialize]
     public void Start()
     {
         dataPath = Path.Combine(Path.GetTempPath(), "dansen-tests", Guid.NewGuid().ToString("N"));
-        factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        factory = Server(AdminPassword.Hash(Password));
+    }
+
+    /// <summary>A server on this test's data folder (database and cookie keys) with the given password.</summary>
+    private WebApplicationFactory<Program> Server(string hash)
+    {
+        WebApplicationFactory<Program> server = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Testing");
             builder.UseSetting("Data:Path", dataPath);
+            builder.UseSetting("Admin:PasswordHash", hash);
         });
+        others.Add(server);
+        return server;
     }
 
     [TestCleanup]
     public void Stop()
     {
-        factory.Dispose();
+        others.ForEach(f => f.Dispose());
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         try
         {
@@ -63,6 +77,55 @@ public sealed class SecurityTests
         StringAssert.Contains(SecurityHeaders.ContentSecurityPolicy, "frame-ancestors 'none'");
         StringAssert.Contains(SecurityHeaders.ContentSecurityPolicy, "object-src 'none'");
     }
+
+    [TestMethod]
+    public async Task TheSignInCookieIsHostOnlySecureAndStrict()
+    {
+        HttpResponseMessage response = await Client().PostAsJsonAsync(ApiRoutes.Auth.Login, new LoginInput(Password), ApiJson.Default.LoginInput);
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
+
+        string cookie = response.Headers.GetValues("Set-Cookie").Single();
+        StringAssert.StartsWith(cookie, "__Host-dansen.beheer=");
+        StringAssert.Contains(cookie, "path=/");
+        StringAssert.Contains(cookie, "secure");
+        StringAssert.Contains(cookie, "samesite=strict");
+        StringAssert.Contains(cookie, "httponly");
+        Assert.IsFalse(cookie.Contains("domain=", StringComparison.OrdinalIgnoreCase), cookie);
+    }
+
+    [TestMethod]
+    public async Task ANewPasswordSignsOutOldSessions()
+    {
+        HttpClient before = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost"), HandleCookies = false });
+        HttpResponseMessage login = await before.PostAsJsonAsync(ApiRoutes.Auth.Login, new LoginInput(Password), ApiJson.Default.LoginInput);
+        string cookie = login.Headers.GetValues("Set-Cookie").Single().Split(';')[0];
+
+        Assert.IsTrue((await Session(before, cookie)).IsAdmin, "the cookie works with the password it was made with");
+
+        // The same data folder (and so the same cookie keys), another password: the old cookie no longer counts.
+        HttpClient after = Server(AdminPassword.Hash("een-ander-wachtwoord")).CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost"), HandleCookies = false });
+        Assert.IsFalse((await Session(after, cookie)).IsAdmin);
+
+        using HttpRequestMessage change = new(HttpMethod.Delete, ApiRoutes.Tips.For(1));
+        change.Headers.Add("Cookie", cookie);
+        Assert.AreEqual(HttpStatusCode.Unauthorized, (await after.SendAsync(change)).StatusCode);
+    }
+
+    private static async Task<SessionDto> Session(HttpClient client, string cookie)
+    {
+        using HttpRequestMessage request = new(HttpMethod.Get, ApiRoutes.Auth.Session);
+        request.Headers.Add("Cookie", cookie);
+        HttpResponseMessage response = await client.SendAsync(request);
+        return (await response.Content.ReadFromJsonAsync(ApiJson.Default.SessionDto))!;
+    }
+
+    [TestMethod]
+    [DataRow("203.0.113.7", "203.0.113.7")]
+    [DataRow("::ffff:203.0.113.7", "203.0.113.7")]
+    [DataRow("2001:db8:1:2:aaaa:bbbb:cccc:dddd", "2001:db8:1:2::/64")]
+    [DataRow("2001:db8:1:2::1", "2001:db8:1:2::/64")]
+    public void TheRateLimitCountsIPv6PerNetwork(string address, string key) =>
+        Assert.AreEqual(key, ClientAddress.PartitionKey(IPAddress.Parse(address)));
 
     private static string? Header(HttpResponseMessage response, string name) =>
         response.Headers.TryGetValues(name, out IEnumerable<string>? values) || response.Content.Headers.TryGetValues(name, out values)

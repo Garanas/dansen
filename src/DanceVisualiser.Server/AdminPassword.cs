@@ -39,6 +39,11 @@ public static class AdminPassword
         }
     }
 
+    /// <summary>A short fingerprint of the stored hash, kept in the sign-in cookie: when the password
+    /// changes, so does the stamp, and older cookies stop working. Reveals nothing of the password.</summary>
+    public static string Stamp(string? stored) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(stored ?? "")))[..16];
+
     public static bool IsConfigured(string? stored) => (stored ?? "").StartsWith(Scheme + "$", StringComparison.Ordinal);
 
     /// <summary>The hash-password command: asks for a password twice and prints its hash.</summary>
