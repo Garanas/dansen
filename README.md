@@ -1,13 +1,30 @@
 # Dansen
 
-Salsa en bachata leren, tel voor tel: een bovenaanzicht van de dansvloer dat laat zien waar de
-voeten van de leider en de volger op elke tel heen gaan. Draait op
-[dansen.jipwijnia.nl](https://dansen.jipwijnia.nl).
+Mijn ervaringen met dansen. Ik leer salsa en bachata, en houd hier bij wat ik leer en meemaak: de
+lessen, de feesten, de workshops en de avonden oefenen thuis. Elk pasje staat erbij als
+bovenaanzicht van de dansvloer, tel voor tel, zodat ik (en wie meeleest) kan zien waar de voeten van
+de leider en de volger heen gaan. Draait op [dansen.jipwijnia.nl](https://dansen.jipwijnia.nl).
 
-- **Pasjes** staan als YAML in [`content/`](content/README.md) en gaan via source control. Nieuwe
-  pasjes maak je in de editor op de site (`/editor`), die het bestand voor je schrijft.
-- **Lessen en tips** staan in een SQLite-database op de server. Iedereen kan ze lezen; de
-  beheerder past ze aan op `/beheer`.
+Het is geen lesmethode voor iedereen, maar een persoonlijk dansdagboek met de pasjes als bewijs.
+
+## Wat er op de site staat
+
+| Pagina | Wat |
+|---|---|
+| `/` | De voorpagina: wie ik ben, drie deuren (dagboek, pasjes, lessen), mijn laatste momenten en de tip die het langst bleef hangen. |
+| `/dagboek` | Alles op een tijdlijn: lessen, feesten, workshops en oefenen. Elk moment heeft een eigen pagina (`/dagboek/{slug}`) met het verhaal, een foto en de pasjes van die dag. |
+| `/pasjes`, `/oefenen` | De pasjes die ik ken, en de vloer om ze af te spelen en mee te oefenen. |
+| `/lessen` | Per cursus wat er in elke les aan bod kwam, met de tips van de docent. |
+| `/uitleg`, `/editor` | Zo lees je de voetjes, en zo zet ik een pasje in elkaar. |
+| `/beheer` | Waar ik het dagboek, de lessen en de kop van de voorpagina bijhoud (achter een wachtwoord). |
+
+## Waar de inhoud staat
+
+- **Pasjes, dansstijlen en combinaties** staan als YAML in [`content/`](content/README.md) en gaan
+  via source control. Nieuwe pasjes maak ik in de editor op de site, die het bestand schrijft.
+- **Het dagboek, de lessen, de tips en de kop van de voorpagina** staan in een SQLite-database op
+  de server, de **foto's** in de map `photos/` ernaast. Iedereen kan ze lezen; alleen de beheerder
+  past ze aan.
 
 ## Opbouw
 
@@ -15,7 +32,7 @@ voeten van de leider en de volger op elke tel heen gaan. Draait op
 |---|---|
 | `src/DanceVisualiser.Choreography` | Het model, de YAML-lezer en -schrijver, de controle van pasjes en de engine die tellen omzet in bewegingen. Draait in de browser en op de server. |
 | `src/DanceVisualiser.Viewer` | De Blazor WebAssembly-app. `wwwroot/js/stage.js` tekent en speelt af; Tailwind CSS v4. |
-| `src/DanceVisualiser.Server` | ASP.NET Core: serveert de app, `/api/catalog` (de pasjes), de lessen-API en het inloggen. |
+| `src/DanceVisualiser.Server` | ASP.NET Core: serveert de app, `/api/catalog` (de pasjes), de API's voor lessen, dagboek, profiel en foto's, en het inloggen. |
 | `tests/…` | MSTest: de engine en elk pasje, en de server van begin tot eind. |
 
 ## Lokaal draaien
@@ -25,8 +42,10 @@ dotnet tool restore
 dotnet watch --project src/DanceVisualiser.Server
 ```
 
-In Development staan de database en sleutels in `src/DanceVisualiser.Server/dev-data/`, komen er
-voorbeeldlessen bij, en is het beheerderswachtwoord `oefenen-thuis`.
+In Development staan de database, de foto's en de sleutels in `src/DanceVisualiser.Server/dev-data/`,
+komen er voorbeeldlessen, verzonnen dagboekmomenten en een verzonnen profiel bij (alleen in een lege
+tabel), en is het beheerderswachtwoord `oefenen-thuis`. Op productie begint alles leeg: daar vul ik
+de echte inhoud in op `/beheer`.
 
 De CSS bouw je opnieuw met de Tailwind CLI: eenmalig `tools/install-tailwind.ps1`, daarna doet de
 build van de Viewer het zelf. Het gegenereerde `wwwroot/css/app.css` staat in git, zodat CI en
@@ -59,5 +78,6 @@ deploy-sleutel die alleen `dance-deploy` mag draaien. De serverkant staat in
 [jipwijnia-vps](https://github.com/Garanas/jipwijnia-vps). Het environment `production` heeft de
 secrets `DEPLOY_SSH_KEY`, `DEPLOY_HOST` en `DEPLOY_KNOWN_HOSTS` nodig.
 
-De database staat op het volume `/data` in de container; een nieuwe image laat hem staan en voert
-bij het starten de migraties uit.
+De database en de foto's staan op het volume `/data` in de container; een nieuwe image laat ze
+staan en voert bij het starten de migraties uit. Neem bij een back-up dus de hele map mee, niet
+alleen `dansen.db`.

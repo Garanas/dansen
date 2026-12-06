@@ -18,7 +18,7 @@ github.com/Garanas/jipwijnia-vps (Traefik, compose, the deploy key).
 | `content/` | The figures (`figures/<dance>/<id>.yaml`), the dance styles (`dances.yaml`) and the routines (`routines.yaml`). Format: [`content/README.md`](content/README.md). |
 | `tests/DanceVisualiser.Choreography.Tests` | Engine invariants over every figure and routine, YAML round trips, validator messages. |
 | `tests/DanceVisualiser.Server.Tests` | The server in memory (WebApplicationFactory): catalog, auth, CRUD, 404s. |
-| `docs/design`, `docs/poc` | The design document and the HTML proof of concept the app grew from. Reference only. |
+| `docs/design` | `index.html`: the technical design from before the site became personal (engine, API, deploy still hold). `hoofdscherm-d.html`: the chosen home page, diary and moment. Reference only. |
 | `tools/` | `install-tailwind.ps1`; the Tailwind CLI itself is downloaded there and gitignored. |
 
 ## Where data lives
@@ -73,6 +73,11 @@ generated file is committed (CI and Docker have no Tailwind CLI): after changing
   belong in jipwijnia-vps and are rolled out by hand; an agent cannot SSH there.
 
 ## Rules
+
+- **It is a personal site.** It is about the owner's own dancing: a diary of lessons, parties and
+  workshops, with the figures as illustration, not a course for everyone. Text about the owner is in
+  the first person ("Mijn pasjes", "Mijn lessen"); text that explains the floor may address the
+  visitor ("Zo lees je de voetjes"). Never invent personal facts outside the development seed.
 
 - **Dutch UI.** Every text a visitor sees, every validation and API error message and every step
   description is Dutch ("links voor", "gewicht terug op rechts"). Code, comments and identifiers are

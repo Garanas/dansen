@@ -1,6 +1,6 @@
 # Pasjes, dansstijlen en combinaties
 
-Alles wat de site over dansen weet staat in deze map, als YAML. De server leest en controleert het
+De pasjes die ik leer, de dansstijlen en de combinaties staan in deze map, als YAML. (Mijn dagboek, lessen en tips staan niet hier maar in de database op de server.) De server leest en controleert het
 bij het starten: een fout in een pasje houdt de server tegen, met elk probleem en het regelnummer.
 De tests (`dotnet test`) doen dezelfde controle, dus een pull request met een kapot pasje valt op.
 

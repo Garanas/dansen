@@ -1,4 +1,4 @@
-/* Dansen: friendly and calm, a place to learn steps (variant A of the header study, docs/design).
+/* Dansen: friendly and calm, a personal dance diary (variant A of the header study, docs/design).
    Warm neutrals with one red accent; blue and pink for leader and follower; a warm dark mode.
    Bricolage Grotesque for headings, the logo and the counts, Inter for everything else.
    Build: tools/tailwindcss.exe -i Styles/app.css -o wwwroot/css/app.css --minify (the Viewer build does this). */
