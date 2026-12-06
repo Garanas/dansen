@@ -16,8 +16,10 @@ builder.Services.AddScoped<LessonsService>();
 builder.Services.AddScoped<DiaryService>();
 builder.Services.AddScoped<SessionService>();
 builder.Services.AddScoped<DraftStore>();
+builder.Services.AddScoped<AnalyticsService>();
 
 WebAssemblyHost host = builder.Build();
 await host.Services.GetRequiredService<Settings>().LoadAsync();
 await host.Services.GetRequiredService<ThemeService>().InitializeAsync();
+await host.Services.GetRequiredService<AnalyticsService>().InitializeAsync();
 await host.RunAsync();

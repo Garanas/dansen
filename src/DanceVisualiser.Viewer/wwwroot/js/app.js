@@ -52,6 +52,24 @@ window.dansen = {
   },
   canShare() { return !!navigator.share; },
 
+  // One page view for GoatCounter (Services/AnalyticsService.cs), sent the way its count.js does, without
+  // loading that script. Waits a moment so the page has set its own title; skips what count.js skips
+  // (local addresses, frames, prerendering, the skipgc flag) and marks headless browsers as bots.
+  count(endpoint, path, withReferrer) {
+    let skip = false;
+    try { skip = localStorage.getItem('skipgc') === 't'; } catch { }
+    if (skip || window.top !== window || document.visibilityState === 'prerender'
+      || /(^localhost$|^127\.|^10\.|^192\.168\.|^\[?::1\]?$)/.test(location.hostname)) return;
+    const referrer = withReferrer ? document.referrer : '';
+    setTimeout(() => {
+      const data = { p: path, t: document.title, r: referrer, s: screen.width, b: navigator.webdriver ? 153 : 0,
+        rnd: Math.random().toString(36).slice(2, 7) };
+      const query = Object.entries(data).filter(([, v]) => v !== '' && v !== 0)
+        .map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(v)).join('&');
+      try { navigator.sendBeacon(endpoint + '?' + query); } catch { }
+    }, 800);
+  },
+
   async readFile(input) {
     const file = input.files && input.files[0];
     if (!file) return null;

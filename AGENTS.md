@@ -138,7 +138,7 @@ generated file is committed (CI and Docker have no Tailwind CLI): after changing
   Development, report-only in it), `X-Frame-Options: DENY`, Referrer- and Permissions-Policy. No inline
   scripts (the CSP refuses them: put code in `wwwroot/js/`), and every outside host the browser talks
   to (OpenStreetMap's tiles and Nominatim; the music players of YouTube, Spotify and Tidal as
-  frames) is named in the policy. Check a change for CSP
+  frames; GoatCounter on `stats.jipwijnia.nl`) is named in the policy. Check a change for CSP
   violations in the console of a Production run.
 - **Styling: variant A ("Licht en rustig").** Warm neutrals, one red accent, leader blue
   (`--viz-1`), follower pink (`--viz-5`), Bricolage Grotesque for headings and counts, Inter for text,
@@ -149,6 +149,13 @@ generated file is committed (CI and Docker have no Tailwind CLI): after changing
   deploy; files without a hash in their name are revalidated, no offline cache and no manifest (the
   site is not meant to be installed). Without a network a page gets a Dutch notice. Don't turn it
   into a cache-first PWA worker: that serves the previous version after a deploy.
+- **Visitor statistics:** the GoatCounter on the VPS (https://stats.jipwijnia.nl, no cookies, no
+  personal data), shared with the replay vault, so every path is prefixed `/dansen`.
+  `Services/AnalyticsService.cs` counts a page view per path change (query left out) through
+  `dansen.count` in `js/app.js` (a beacon like GoatCounter's `count.js`, without loading it), only when
+  `Analytics:GoatCounter` is set, which only `wwwroot/appsettings.Production.json` does, and never
+  from a local address. `/beheer` is not counted, nor any browser that signed in as admin (it gets
+  GoatCounter's `skipgc` flag in localStorage).
 - **Player settings** live in localStorage (`dansen.instellingen.v1`, `Services/Settings.cs`); the
   editor's draft in `dansen.editor.concept.v1`. Bump the key's version when the shape changes
   incompatibly.
