@@ -1,0 +1,9 @@
+@* The kind of a diary entry as a small coloured label: feest, workshop, oefenen, les. *@
+<span class="kind @Kind">@(Text ?? Dutch.Kind(Kind))</span>
+
+@code {
+    [Parameter, EditorRequired] public string Kind { get; set; } = "";
+
+    /// <summary>Instead of the kind's name, e.g. "Les 3 · Salsa LA".</summary>
+    [Parameter] public string? Text { get; set; }
+}

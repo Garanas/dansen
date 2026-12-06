@@ -1,0 +1,161 @@
+@inject DiaryService DiaryData
+@inject SessionService Sessions
+@inject IJSRuntime JS
+
+@* /beheer?deel=dagboek: the moments of the diary. Lessons are entered under Lessen and show up in the
+   diary by themselves. *@
+
+@if (message is not null)
+{
+    <p class="error" role="alert">@message</p>
+}
+
+<div class="card">
+    <h2 class="card-title">@(form.Id is null ? "Nieuw moment" : "Moment aanpassen")</h2>
+    <div class="form-grid">
+        <label class="field">
+            <span>Soort</span>
+            <select class="input" @bind="form.Kind">
+                @foreach (string kind in MomentKinds.All)
+                {
+                    <option value="@kind">@Dutch.Kind(kind)</option>
+                }
+            </select>
+        </label>
+        <label class="field"><span>Datum</span><input class="input" type="date" @bind="form.Date" /></label>
+        <label class="field"><span>Plaats</span><input class="input" @bind="form.Place" placeholder="Utrecht, thuis…" maxlength="120" /></label>
+        <label class="field wide"><span>Titel</span><input class="input" @bind="form.Title" maxlength="120" /></label>
+        <label class="field wide">
+            <span>Verhaal (een lege regel begint een nieuwe alinea)</span>
+            <textarea class="input" rows="8" @bind="form.Text" maxlength="8000"></textarea>
+        </label>
+        <div class="wide"><PhotoField @bind-Value="form.Photo" /></div>
+        <label class="field">
+            <span>Dans van de pasjes</span>
+            <select class="input" value="@form.Dance" @onchange="ChooseDance">
+                <option value="">geen</option>
+                @foreach (DanceStyle d in Catalog.Dances.OrderBy(d => d.Name))
+                {
+                    <option value="@d.Id">@d.Name</option>
+                }
+            </select>
+        </label>
+    </div>
+    @if (form.Dance.Length > 0)
+    {
+        <fieldset class="figure-picks">
+            <legend>Pasjes van deze dag</legend>
+            @foreach (Figure f in Catalog.Figures.Where(f => f.Dance == form.Dance).OrderBy(f => f.Name))
+            {
+                string id = f.Id;
+                <label class="check"><input type="checkbox" checked="@form.Figures.Contains(id)" @onchange="e => Toggle(id, (bool)e.Value!)" /> @f.Name</label>
+            }
+        </fieldset>
+    }
+    <div class="row">
+        <button type="button" class="btn-primary" disabled="@busy" @onclick="SaveAsync">Opslaan</button>
+        @if (form.Id is not null)
+        {
+            <button type="button" class="btn-secondary" @onclick="() => form = new()">Annuleren</button>
+        }
+    </div>
+</div>
+
+@if (moments.Count == 0)
+{
+    <p class="muted">Nog geen momenten. Lessen met een datum staan vanzelf in het dagboek.</p>
+}
+<ul class="admin-moments">
+    @foreach (MomentDto moment in moments)
+    {
+        <li class="card">
+            <div class="row between">
+                <span class="row">
+                    <KindBadge Kind="@moment.Kind" />
+                    <b>@moment.Title</b>
+                    <span class="faint small">@Dutch.Date(moment.Date)@(moment.Place.Length > 0 ? $" · {moment.Place}" : "")</span>
+                </span>
+                <span class="row">
+                    <a class="btn-secondary small" href="@Links.Moment(moment)">Bekijken</a>
+                    <button type="button" class="btn-secondary small" @onclick="() => Edit(moment)">Aanpassen</button>
+                    <button type="button" class="btn-secondary small danger" @onclick="() => DeleteAsync(moment)">Verwijderen</button>
+                </span>
+            </div>
+        </li>
+    }
+</ul>
+
+@code {
+    [Parameter, EditorRequired] public Catalog Catalog { get; set; } = null!;
+
+    private IReadOnlyList<MomentDto> moments = [];
+    private MomentForm form = new();
+    private string? message;
+    private bool busy;
+
+    private sealed class MomentForm
+    {
+        public int? Id;
+        public string Kind = MomentKinds.Party, Place = "", Title = "", Text = "", Dance = "";
+        public DateOnly Date = DateOnly.FromDateTime(DateTime.Today);
+        public string? Photo;
+        public List<string> Figures = [];
+    }
+
+    protected override async Task OnInitializedAsync() => await ReloadAsync();
+
+    private async Task ReloadAsync()
+    {
+        DiaryData.Invalidate();
+        moments = await DiaryData.MomentsAsync();
+    }
+
+    private void Edit(MomentDto m) => form = new MomentForm
+    {
+        Id = m.Id, Kind = m.Kind, Date = m.Date, Place = m.Place, Title = m.Title, Text = m.Text,
+        Dance = m.Dance ?? "", Photo = m.Photo, Figures = [.. m.Figures],
+    };
+
+    private void ChooseDance(ChangeEventArgs e)
+    {
+        form.Dance = e.Value as string ?? "";
+        form.Figures.Clear();
+    }
+
+    private void Toggle(string figure, bool on)
+    {
+        form.Figures.Remove(figure);
+        if (on)
+        {
+            form.Figures.Add(figure);
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        busy = true;
+        MomentInput input = new(form.Date, form.Kind, form.Place, form.Title, form.Text, form.Dance.Length == 0 ? null : form.Dance, form.Figures, form.Photo);
+        Result<MomentDto> result = await Sessions.SaveMomentAsync(form.Id, input);
+        message = result.Error;
+        if (result.Ok)
+        {
+            form = new();
+        }
+
+        await ReloadAsync();
+        busy = false;
+    }
+
+    private async Task DeleteAsync(MomentDto moment)
+    {
+        if (!await JS.InvokeAsync<bool>("confirm", $"Weet je zeker dat je het moment '{moment.Title}' wilt verwijderen?"))
+        {
+            return;
+        }
+
+        busy = true;
+        message = await Sessions.DeleteAsync($"api/moments/{moment.Id}");
+        await ReloadAsync();
+        busy = false;
+    }
+}

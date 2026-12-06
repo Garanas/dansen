@@ -1,0 +1,199 @@
+@page "/"
+@inject CatalogService Catalogs
+@inject LessonsService Lessons
+@inject DiaryService Diary
+
+@* The front door: who the site is about, three doors (diary, figures, lessons), the latest diary entries
+   and the tip that stuck. No buttons but the cards themselves. Until the profile is filled in (in
+   /beheer) the head says what the site is instead of who it is about. *@
+
+<PageTitle>@(profile.Name.Length > 0 ? $"{profile.Name} · Dansen" : "Dansen")</PageTitle>
+
+@if (catalog is null)
+{
+    <Loading Error="@error" />
+}
+else
+{
+    <section class="home-hero">
+        @if (profile.Photo is not null)
+        {
+            <img class="portrait" src="@Links.Photo(profile.Photo)" alt="@($"Foto van {profile.Name}")" />
+        }
+        else
+        {
+            <span class="avatar" aria-hidden="true">
+                @if (profile.Name.Length > 0)
+                {
+                    @profile.Name[..1].ToUpperInvariant()
+                }
+                else
+                {
+                    <Logo />
+                }
+            </span>
+        }
+        <div>
+            @if (profile.Name.Length > 0)
+            {
+                <p class="eyebrow">Hoi, ik ben @profile.Name</p>
+            }
+            <h1>@(profile.Headline.Length > 0 ? profile.Headline : "Dansen, tel voor tel")</h1>
+            <p class="lead">@(profile.Intro.Length > 0 ? profile.Intro : "Pasjes van salsa en bachata van bovenaf gezien: waar je voeten op elke tel heen gaan, als leider of als volger.")</p>
+            @if (profile.Facts.Count > 0)
+            {
+                <ul class="facts">
+                    @foreach (string fact in profile.Facts)
+                    {
+                        <li>@fact</li>
+                    }
+                </ul>
+            }
+        </div>
+    </section>
+
+    <div class="doors">
+        <a class="card door" href="@Links.Diary()">
+            <div class="door-pic">
+                @if (entries.Count == 0)
+                {
+                    <span class="faint small">Nog leeg</span>
+                }
+                else
+                {
+                    <div class="mini-stack">
+                        @foreach (DiaryEntry entry in entries.Take(2))
+                        {
+                            <span class="mini-entry"><span class="faint small">@Dutch.DayMonth(entry.Date)</span><b>@entry.Title</b></span>
+                        }
+                    </div>
+                }
+            </div>
+            <div class="door-body">
+                <span class="door-count">@Dutch.Count(entries.Count, "moment", "momenten")</span>
+                <h2>Dagboek</h2>
+                <p class="muted">Lessen, feesten en workshops: wat ik meemaakte en wat het me leerde.</p>
+                <span class="go">Lees mee</span>
+            </div>
+        </a>
+
+        <a class="card door" href="pasjes">
+            <div class="door-pic">
+                @if (doorFigure is not null)
+                {
+                    <FigurePreview Figure="doorFigure" Catalog="catalog" />
+                }
+            </div>
+            <div class="door-body">
+                <span class="door-count">@Dutch.Count(catalog.Figures.Count, "pasje", "pasjes") · @Dutch.Count(catalog.Dances.Count, "dansstijl", "dansstijlen")</span>
+                <h2>Mijn pasjes</h2>
+                <p class="muted">Wat ik ken, van bovenaf, als leider en als volger. Speel ze af en oefen mee.</p>
+                <span class="go">Bekijk en oefen</span>
+            </div>
+        </a>
+
+        <a class="card door" href="lessen">
+            <div class="door-pic">
+                @if (latestLesson is { } latest)
+                {
+                    <div class="mini-stack">
+                        <span class="mini-entry">
+                            <span class="faint small">Les @latest.Lesson.Number@(latest.Lesson.Date is DateOnly d ? $" · {Dutch.DayMonth(d)}" : "")</span>
+                            <b>@latest.Lesson.Title</b>
+                            @if (latest.Lesson.Tips.Count > 0)
+                            {
+                                <span class="muted small">@Dutch.Tips(latest.Lesson.Tips.Count) van de docent</span>
+                            }
+                        </span>
+                    </div>
+                }
+                else
+                {
+                    <span class="faint small">Nog geen lessen</span>
+                }
+            </div>
+            <div class="door-body">
+                <span class="door-count">@Dutch.Count(courses.Count, "cursus", "cursussen") · @Dutch.Count(courses.Sum(c => c.Lessons.Count), "les", "lessen")</span>
+                <h2>Mijn lessen</h2>
+                <p class="muted">Per cursus wat er aan bod kwam, met de tips van de docent.</p>
+                <span class="go">Naar de lessen</span>
+            </div>
+        </a>
+    </div>
+
+    @if (entries.Count > 0)
+    {
+        <section class="home-latest" aria-labelledby="home-latest">
+            <div class="row between">
+                <h2 id="home-latest" class="section-title">Laatst in mijn dagboek</h2>
+                <a class="go" href="@Links.Diary()">Alles lezen</a>
+            </div>
+            <div class="latest-grid">
+                @foreach (DiaryEntry entry in entries.Take(3))
+                {
+                    <a class="card latest" href="@entry.Href">
+                        <span class="row"><KindBadge Kind="@entry.Kind" Text="@(entry.Lesson is null ? null : entry.Where(catalog))" /><span class="faint small">@Dutch.DayMonth(entry.Date)</span></span>
+                        <h3>@entry.Title</h3>
+                        @if (entry.Summary.Length > 0)
+                        {
+                            <p class="muted small clamp">@entry.Summary</p>
+                        }
+                    </a>
+                }
+            </div>
+        </section>
+    }
+
+    @if (featured is { } tip)
+    {
+        <aside class="held">
+            <span class="held-mark" aria-hidden="true">“</span>
+            <div>
+                <p class="held-quote">@tip.Tip.Text</p>
+                <p class="faint small">De tip die het langst bleef hangen · @(catalog.FindDance(tip.Course.Dance)?.Name ?? tip.Course.Name), les @tip.Lesson.Number</p>
+            </div>
+        </aside>
+    }
+}
+
+@code {
+    private Catalog? catalog;
+    private ProfileDto profile = ProfileDto.Empty;
+    private IReadOnlyList<CourseDto> courses = [];
+    private IReadOnlyList<DiaryEntry> entries = [];
+    private Figure? doorFigure;
+    private (CourseDto Course, LessonDto Lesson)? latestLesson;
+    private (TipDto Tip, CourseDto Course, LessonDto Lesson)? featured;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            Task<Catalog> loadCatalog = Catalogs.GetAsync();
+            Task<ProfileDto> loadProfile = Diary.ProfileAsync();
+            Task<IReadOnlyList<MomentDto>> loadMoments = Diary.MomentsAsync();
+            courses = await Lessons.GetAsync();
+            profile = await loadProfile;
+            entries = DiaryEntry.Build(await loadMoments, courses);
+
+            // The newest lesson, its first figure on the figures' door, and the newest tip marked for the home page.
+            List<(CourseDto Course, LessonDto Lesson)> lessons = courses
+                .SelectMany(c => c.Lessons.Select(l => (c, l)))
+                .OrderByDescending(x => x.l.Date ?? DateOnly.MinValue).ThenByDescending(x => x.l.Number)
+                .ToList();
+            latestLesson = lessons.Count > 0 ? lessons[0] : null;
+            featured = lessons.SelectMany(x => x.Lesson.Tips.Where(t => t.Featured).Select(t => (t, x.Course, x.Lesson)))
+                .Cast<(TipDto, CourseDto, LessonDto)?>().FirstOrDefault();
+
+            Catalog loaded = await loadCatalog;
+            doorFigure = lessons.SelectMany(x => x.Lesson.Figures.Select(f => loaded.FindFigure(x.Course.Dance, f))).FirstOrDefault(f => f is not null)
+                ?? loaded.Figures.FirstOrDefault();
+            catalog = loaded;
+        }
+        catch (HttpRequestException)
+        {
+            error = "De voorpagina kon niet geladen worden.";
+        }
+    }
+}

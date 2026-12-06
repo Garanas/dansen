@@ -1,0 +1,67 @@
+using System.Net.Http.Json;
+using DanceVisualiser.Choreography.Api;
+using DanceVisualiser.Choreography.Model;
+
+namespace DanceVisualiser.Viewer.Services;
+
+/// <summary>The diary's moments (GET /api/moments) and the profile (GET /api/profile). Reloaded after the
+/// administrator changes them.</summary>
+public sealed class DiaryService(HttpClient http)
+{
+    private Task<IReadOnlyList<MomentDto>>? moments;
+    private Task<ProfileDto>? profile;
+
+    public Task<IReadOnlyList<MomentDto>> MomentsAsync() => moments ??= LoadMomentsAsync();
+
+    public Task<ProfileDto> ProfileAsync() => profile ??= LoadProfileAsync();
+
+    public void Invalidate() => (moments, profile) = (null, null);
+
+    private async Task<IReadOnlyList<MomentDto>> LoadMomentsAsync()
+    {
+        try
+        {
+            return await http.GetFromJsonAsync("api/moments", ApiJson.Default.ListMomentDto) ?? [];
+        }
+        catch (HttpRequestException)
+        {
+            moments = null;
+            return [];
+        }
+    }
+
+    private async Task<ProfileDto> LoadProfileAsync()
+    {
+        try
+        {
+            return await http.GetFromJsonAsync("api/profile", ApiJson.Default.ProfileDto) ?? ProfileDto.Empty;
+        }
+        catch (HttpRequestException)
+        {
+            profile = null;
+            return ProfileDto.Empty;
+        }
+    }
+}
+
+/// <summary>One line of the diary: a moment, or a dated lesson of a course.</summary>
+public sealed record DiaryEntry(DateOnly Date, string Kind, string Title, string Href, MomentDto? Moment, CourseDto? Course, LessonDto? Lesson)
+{
+    /// <summary>"Les 3 · Salsa LA" for a lesson, the place for a moment.</summary>
+    public string Where(Catalog catalog) => Lesson is not null && Course is not null
+        ? $"Les {Lesson.Number} · {catalog.FindDance(Course.Dance)?.Name ?? Course.Name}"
+        : Moment?.Place ?? "";
+
+    /// <summary>The first paragraph of a moment, or the first tip or notes of a lesson.</summary>
+    public string Summary => Moment is not null
+        ? Moment.Text.Split("\n\n", 2)[0]
+        : Lesson?.Tips.FirstOrDefault()?.Text ?? Lesson?.Notes ?? "";
+
+    /// <summary>Every moment and every dated lesson, newest first.</summary>
+    public static IReadOnlyList<DiaryEntry> Build(IReadOnlyList<MomentDto> moments, IReadOnlyList<CourseDto> courses) =>
+        moments.Select(m => new DiaryEntry(m.Date, m.Kind, m.Title, Links.Moment(m), m, null, null))
+            .Concat(courses.SelectMany(c => c.Lessons.Where(l => l.Date is not null)
+                .Select(l => new DiaryEntry(l.Date!.Value, MomentKinds.Lesson, l.Title, Links.LessonPage(l), null, c, l))))
+            .OrderByDescending(e => e.Date).ThenBy(e => e.Lesson is null ? 0 : 1).ThenByDescending(e => e.Moment?.Id ?? e.Lesson?.Number ?? 0)
+            .ToList();
+}

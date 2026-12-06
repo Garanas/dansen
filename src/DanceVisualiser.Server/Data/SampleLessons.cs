@@ -2,11 +2,20 @@ using DanceVisualiser.Choreography.Api;
 
 namespace DanceVisualiser.Server.Data;
 
-/// <summary>Example courses for a fresh development database (Data:SampleLessons), so the Lessons page has
-/// something to show. Never added in production: there the administrator enters the real lessons.</summary>
+/// <summary>Example courses, diary moments and a profile for a development database (Data:SampleLessons), so
+/// every page has something to show. Each part is added when its table is empty. The personal texts are
+/// made up. Never added in production: there the administrator enters the real ones.</summary>
 internal static class SampleLessons
 {
     public static void AddTo(DanceDb db)
+    {
+        AddCourses(db);
+        AddDiary(db);
+        AddProfile(db);
+        db.SaveChanges();
+    }
+
+    private static void AddCourses(DanceDb db)
     {
         if (db.Courses.Any())
         {
@@ -49,7 +58,82 @@ internal static class SampleLessons
                     Tip("contrabalans", 2, TipRoles.Both, "houding", "Leun vanuit je enkels, armen lang; het evenwichtspunt komt achter je hielen.", now)),
             ],
         });
+    }
+
+    private static void AddDiary(DanceDb db)
+    {
+        if (db.Moments.Any())
+        {
+            return;
+        }
+
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        db.Moments.AddRange(
+            new Moment
+            {
+                Slug = "2026-11-08-een-middag-alleen-maar-timing",
+                Date = new DateOnly(2026, 11, 8),
+                Kind = MomentKinds.Workshop,
+                Place = "Utrecht",
+                Title = "Een middag alleen maar timing",
+                Text = "Drie uur lang klappen, tellen en stappen, zonder partner. Klappen op de 1, en dan ontdekken dat ik al weken op de 8 begon.\n\n"
+                    + "Het hielp om de pauze op 4 en 8 echt als pauze te voelen: de voeten staan stil, het lichaam niet.",
+                Dance = "salsa-la",
+                Figures = ["basisstap"],
+                CreatedAt = now,
+            },
+            new Moment
+            {
+                Slug = "2026-12-03-de-rechtsdraai-maar-dan-langzaam",
+                Date = new DateOnly(2026, 12, 3),
+                Kind = MomentKinds.Practice,
+                Place = "thuis",
+                Title = "De rechtsdraai, maar dan langzaam",
+                Text = "Op halve snelheid de rechtsdraai afgespeeld op de vloer hier, eerst alleen de leider, toen alleen de volger.\n\n"
+                    + "Na een kwartier ging de 5 vanzelf. Morgen op hele snelheid.",
+                Dance = "salsa-la",
+                Figures = ["rechtsdraai"],
+                CreatedAt = now,
+            },
+            new Moment
+            {
+                Slug = "2026-12-05-mijn-eerste-salsafeest",
+                Date = new DateOnly(2026, 12, 5),
+                Kind = MomentKinds.Party,
+                Place = "Utrecht",
+                Title = "Mijn eerste salsafeest",
+                Text = "Ik stond een half uur aan de kant voordat ik iemand durfde te vragen. Iedereen leek al jaren te dansen, en ik kende drie pasjes.\n\n"
+                    + "De eerste dans was alleen basisstap. Bij de tweede probeerde ik een cross body lead, en die lukte: uit de lijn op 3, precies zoals in les 3.\n\n"
+                    + "De rechtsdraai ging mis. Ik leidde hem op 6 in plaats van 5, dus mijn partner stond al stil toen ik begon. Daar ga ik deze week aan werken.\n\n"
+                    + "Volgende keer durf ik eerder te vragen.",
+                Dance = "salsa-la",
+                Figures = ["cross-body-lead", "rechtsdraai"],
+                CreatedAt = now,
+            });
+
+        // The tip that stuck, on the home page.
         db.SaveChanges();
+        if (!db.Tips.Any(t => t.Featured) && db.Tips.FirstOrDefault(t => t.Text.StartsWith("Op 4 en 8")) is Tip tip)
+        {
+            tip.Featured = true;
+        }
+    }
+
+    private static void AddProfile(DanceDb db)
+    {
+        if (db.Profiles.Any())
+        {
+            return;
+        }
+
+        db.Profiles.Add(new Profile
+        {
+            Name = "Jip",
+            Headline = "Ik leer dansen, en ik schrijf het op",
+            Intro = "In november begon ik met salsa en bachata. Wat in de les verteld wordt, ben ik de volgende dag kwijt, "
+                + "dus zet ik het hier neer: tel voor tel, met waar mijn voeten heen moeten.",
+            Facts = ["Danst sinds november 2026", "Salsa LA en bachata", "Meestal leider"],
+        });
     }
 
     private static Lesson Lesson(int number, DateOnly date, string title, List<string> figures, params Tip[] tips) =>

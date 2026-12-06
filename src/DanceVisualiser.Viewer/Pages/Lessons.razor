@@ -12,7 +12,7 @@ else
 {
     <section class="page">
         <p class="eyebrow">Lessen</p>
-        <h1>Wat we in de les deden</h1>
+        <h1>Mijn lessen</h1>
         <p class="lead">Per les de pasjes om thuis te herhalen, met de tips die de docent gaf.</p>
 
         @if (courses.Count == 0)
@@ -38,7 +38,7 @@ else
                 <ol class="lesson-list">
                     @foreach (LessonDto lesson in course.Lessons.OrderByDescending(l => l.Number))
                     {
-                        <li class="card lesson">
+                        <li class="card lesson" id="les-@lesson.Id">
                             <div class="lesson-head">
                                 <span class="lesson-number">@lesson.Number</span>
                                 <div>

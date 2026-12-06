@@ -1,0 +1,68 @@
+@inject SessionService Sessions
+
+@* A photo for a moment or the profile: the browser makes it at most 1600 pixels wide or high and a JPEG
+   (RequestImageFileAsync), then it is uploaded on its own; the form saves only its name. *@
+<div class="field photo-field">
+    <span>@Label</span>
+    <div class="row">
+        @if (Value is not null)
+        {
+            <img class="photo-thumb" src="@Links.Photo(Value)" alt="" />
+        }
+        <label class="btn-secondary small file-pick">
+            @(busy ? "Uploaden…" : Value is null ? "Kies een foto" : "Andere foto")
+            <InputFile accept="image/*" OnChange="UploadAsync" disabled="@busy" />
+        </label>
+        @if (Value is not null)
+        {
+            <button type="button" class="link small" @onclick="() => SetAsync(null)">foto weghalen</button>
+        }
+    </div>
+    @if (problem is not null)
+    {
+        <p class="error" role="alert">@problem</p>
+    }
+</div>
+
+@code {
+    [Parameter] public string Label { get; set; } = "Foto";
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+
+    private bool busy;
+    private string? problem;
+
+    private async Task UploadAsync(InputFileChangeEventArgs e)
+    {
+        busy = true;
+        problem = null;
+        try
+        {
+            IBrowserFile small = await e.File.RequestImageFileAsync("image/jpeg", 1600, 1600);
+            await using Stream stream = small.OpenReadStream(4 * 1024 * 1024);
+            Result<PhotoDto> result = await Sessions.UploadPhotoAsync(stream);
+            if (result.Value is PhotoDto photo)
+            {
+                await SetAsync(photo.Name);
+            }
+            else
+            {
+                problem = result.Error;
+            }
+        }
+        catch (Exception exception) when (exception is IOException or JSException or InvalidOperationException)
+        {
+            problem = "Deze foto kon de browser niet lezen. Probeer een JPEG of PNG.";
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private Task SetAsync(string? name)
+    {
+        Value = name;
+        return ValueChanged.InvokeAsync(name);
+    }
+}

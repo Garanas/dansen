@@ -1,38 +1,135 @@
-# Agent guide: Dansen (github.com/Garanas/dansen)
+# Agent guide: Dansen
 
-A .NET 10 solution: a Blazor WebAssembly site that shows salsa and bachata figures count by count,
-hosted by ASP.NET Core. Read [README.md](README.md) for the layout and commands and
-[content/README.md](content/README.md) for the figure format.
+A .NET 10 solution for **dansen.jipwijnia.nl**: a personal site about learning to dance. The home
+page is a front door to a diary of lessons, parties and workshops, and to salsa and bachata figures
+count by count, from a top-down view of the floor showing where the leader's and the follower's
+feet go. Blazor WebAssembly, hosted by an ASP.NET Core server, in one Docker image.
+
+Repository: github.com/Garanas/dansen. The server it runs on is configured in
+github.com/Garanas/jipwijnia-vps (Traefik, compose, the deploy key).
+
+## Layout
+
+| Path | What |
+|---|---|
+| `src/DanceVisualiser.Choreography` | The model (`Model/`), the YAML reader, writer and validator (`Yaml/`), the engine that turns counts into foot movements (`Engine/`), and the DTOs shared with the browser (`Api/`). Runs in the browser **and** on the server; trimmable. |
+| `src/DanceVisualiser.Viewer` | Blazor WebAssembly app. Pages in `Pages/`, the stage in `Components/Stage.razor` + `wwwroot/js/stage.js`, styles in `Styles/app.css` (Tailwind v4), services in `Services/`. |
+| `src/DanceVisualiser.Server` | Serves the app, `GET /api/catalog` (the figures, precomputed with an ETag), the lessons and diary APIs, the photos, the admin sign-in, `/healthz`. EF Core + SQLite in `Data/`, migrations in `Data/Migrations/`. |
+| `content/` | The figures (`figures/<dance>/<id>.yaml`), the dance styles (`dances.yaml`) and the routines (`routines.yaml`). Format: [`content/README.md`](content/README.md). |
+| `tests/DanceVisualiser.Choreography.Tests` | Engine invariants over every figure and routine, YAML round trips, validator messages. |
+| `tests/DanceVisualiser.Server.Tests` | The server in memory (WebApplicationFactory): catalog, auth, CRUD, 404s. |
+| `docs/design`, `docs/poc` | The design document and the HTML proof of concept the app grew from. Reference only. |
+| `tools/` | `install-tailwind.ps1`; the Tailwind CLI itself is downloaded there and gitignored. |
+
+## Where data lives
+
+- **Figures, dances, routines:** YAML in `content/`, changed through pull requests. The server
+  loads and validates them at startup and **refuses to start** when one is broken, listing every
+  problem with file and line. They are baked into the image (`/app/content`).
+- **Courses, lessons, tips:** SQLite (`dansen.db`) in the data folder. A lesson refers to figures
+  by id within its course's dance; tips can name a figure and a count.
+- **Diary and profile:** SQLite as well. A moment (`feest`, `workshop`, `oefenen`, `anders`) has a
+  date, a story and figures of one dance; its slug (`dagboek/{slug}`) is fixed when it is made. The
+  diary page also lists every dated lesson, as `les`. The profile is the head of the home page (one
+  row; empty until filled in under `/beheer?deel=over-mij`). A tip marked `featured` is quoted on the
+  home page.
+- **Photos:** `photos/` in the data folder, random names, served at `/api/photos/{name}` and cached
+  for good. The browser makes them at most 1600 px and a JPEG before uploading; the server only
+  checks the bytes. A photo nobody uses any more is deleted with its moment or when replaced.
+- **Data folder:** `/data` in the container (the `dance-data` volume on the VPS), also holding the
+  DataProtection keys of the sign-in cookie. In Development: `src/DanceVisualiser.Server/dev-data/`
+  (not `data/`: on a case-insensitive disk that is the `Data/` source folder).
+
+## Commands
+
+```
+dotnet tool restore                                        # dotnet-ef
+dotnet watch --project src/DanceVisualiser.Server          # http://localhost:5xxx, Development
+dotnet build
+dotnet test                                                # all tests; run before every push
+dotnet ef migrations add <Name> --project src/DanceVisualiser.Server --output-dir Data/Migrations
+dotnet run --project src/DanceVisualiser.Server -- hash-password   # admin password hash
+docker build -t dansen:local .
+```
+
+Development seeds example courses, diary moments and a profile with made-up text (`Data:SampleLessons`,
+each part only into an empty table) and uses the documented admin password
+`oefenen-thuis` (hash in `appsettings.Development.json`). Production gets its hash from
+`ADMIN__PASSWORDHASH`; never commit a production hash.
+
+The Viewer's build regenerates `wwwroot/css/app.css` when `tools/tailwindcss(.exe)` exists. The
+generated file is committed (CI and Docker have no Tailwind CLI): after changing classes in
+`.razor` files or `Styles/app.css`, build locally and commit `app.css` too.
+
+## Releasing
+
+- Push to `main`: the Test workflow runs.
+- `git push origin main:deploy/production`: tests, builds `ghcr.io/garanas/dansen:latest` and
+  `:sha-<commit>`, then SSHes to the VPS with a key forced to `dance-deploy` (pull + restart that one
+  service). The run ends by checking `https://dansen.jipwijnia.nl/healthz`.
+- Database migrations run at startup (`Database.Migrate()`); keep them additive, the volume holds
+  real lessons.
+- Commit or push only when the user asks. Changes to the VPS (compose, `.env`, the deploy script)
+  belong in jipwijnia-vps and are rolled out by hand; an agent cannot SSH there.
 
 ## Rules
 
-- **The UI is Dutch.** Every text a visitor sees, every validation message and every step text is
-  Dutch. Code, comments and identifiers are English. Roles are "leider" and "volger".
-- **Figures live in `content/`, not in the database.** Lessons and tips live in the database. A
-  lesson refers to figures by id within its course's dance.
-- **The engine runs in the browser.** `DanceVisualiser.Choreography` must stay trimmable: no
-  reflection-based JSON (use the `ApiJson` source-generated context), YAML only through
-  YamlDotNet's representation model.
-- **The JavaScript owns the clock and the drawing** (`wwwroot/js/stage.js`); .NET builds the
-  timeline and hands it over in chunks (`TimelineStream`). Keep the chunk contract
-  (`TimelineChunk`, `TimelineStart`) in step on both sides.
-- **Coordinates:** metres in each dancer's own start frame, angles in degrees clockwise and
-  cumulative. The follower's frame is the leader's composed with `(0, separation, 180)`.
-- **Every change to the YAML format** needs the reader (`ContentYaml`), the writer
-  (`FigureYamlWriter`, round trip tested), the validator, the editor (`Services/FigureDraft.cs`,
-  `Pages/Editor.razor`) and `content/README.md`.
-- **Styling:** variant A ("Licht en rustig"): warm neutrals, one red accent, blue leader, pink
-  follower, Bricolage Grotesque headings, Inter body. Tokens are the `--th-*` and `--viz-*`
-  variables in `Styles/app.css`; rebuild `wwwroot/css/app.css` with the Tailwind CLI and commit it.
-- **Security:** every change goes through an admin-only JSON endpoint behind a SameSite=Strict
-  cookie. Never commit a production password hash. The development hash in
-  `appsettings.Development.json` belongs to the documented password `oefenen-thuis`.
-- **Data on Windows:** the development data folder is `dev-data/`, not `data/`; on a
-  case-insensitive disk `data/` would be the `Data/` source folder.
+- **Dutch UI.** Every text a visitor sees, every validation and API error message and every step
+  description is Dutch ("links voor", "gewicht terug op rechts"). Code, comments and identifiers are
+  English. The roles are "leider" and "volger". Dates go through `Services/Dutch.cs` (the app runs
+  with invariant globalization).
+- **The engine runs in the browser.** Keep `DanceVisualiser.Choreography` trimmable: JSON only
+  through the source-generated `ApiJson` context (add new DTOs to it), YAML only through YamlDotNet's
+  representation model (`YamlReader`), no reflection. A Release publish trims the app; check the site
+  from a publish (or the Docker image) when touching serialization or YAML.
+- **JavaScript owns the clock and the drawing.** `stage.js` plays and draws; .NET builds the
+  timeline (`TimelineBuilder`) and streams it in chunks (`TimelineStream` → `More(until)`), and hears
+  back through `OnCount`, `OnPlaying`, `OnPick`. Keep `TimelineChunk`/`TimelineStart` and the
+  camelCase fields `stage.js` reads in step.
+- **Geometry.** Metres, in each dancer's own start frame: x right, y forward; left foot rests at
+  `[-0.09, 0]`, right at `[0.09, 0]`. Angles in degrees, clockwise, cumulative (`-90` is a quarter turn
+  left). The follower's frame is the leader's composed with `(0, separation, 180)`.
+- **Engine invariants** (tested over every figure, several seeds and variations): poses stay finite,
+  a dancer's own feet stay apart, a half foot never carries weight, the same seed gives the same
+  movement, two cross body leads bring the couple back. A new figure that breaks one is a bug in the
+  figure or the engine, not a test to loosen.
+- **Changing the YAML format** means changing, together: `ContentYaml` (reader, refuses unknown
+  keys), `FigureYamlWriter` (round trip tested), `FigureValidator`, the editor
+  (`Services/FigureDraft.cs`, `Pages/Editor.razor`, and the floor's handles in
+  `Components/EditFloor.razor` + `wwwroot/js/editfloor.js` when a new field is a place or an angle)
+  and `content/README.md`.
+- **Lessons and diary APIs.** Reads are public (`GET /api/courses`, `/api/moments`, `/api/profile`,
+  `/api/photos/{name}`); every change is an admin-only JSON endpoint (a photo upload sends the image
+  itself as the body, `image/jpeg|png|webp`)
+  (the default authorization policy requires the admin role) behind a `SameSite=Strict`, HttpOnly
+  cookie. Validate input server-side with Dutch `ProblemDto` messages; respect the limits in
+  `Data/DanceDb.cs`. Sign-in is rate limited (10/min per address).
+- **Styling: variant A ("Licht en rustig").** Warm neutrals, one red accent, leader blue
+  (`--viz-1`), follower pink (`--viz-5`), Bricolage Grotesque for headings and counts, Inter for text,
+  rounded cards, pill navigation, light/dark/auto toggle and no other theme choice. Use the `--th-*`
+  tokens from `Styles/app.css`; `stage.js` reads the same variables. Friendly, not nerdy: no
+  "visualiser" in visible text.
+- **Player settings** live in localStorage (`dansen.instellingen.v1`, `Services/Settings.cs`); the
+  editor's draft in `dansen.editor.concept.v1`. Bump the key's version when the shape changes
+  incompatibly.
 
-## Checking a change
+## Checking a change in the browser
 
-`dotnet test` covers the engine, every figure and the server. For the UI, run the server and look
-at the pages (`/`, `/oefenen`, `/lessen`, `/uitleg`, `/editor`, `/beheer`) in light and dark mode.
-A Release publish trims the WebAssembly app: check the site from a publish when you touch
-serialization or YAML reading.
+`.mcp.json` configures **Playwright** (isolated browser, 1440×900, output in `.playwright-mcp/`)
+and **Microsoft Learn** (official .NET, Blazor, EF Core and ASP.NET Core documentation; prefer it to
+memory for API details).
+
+1. Start the server: `dotnet run --project src/DanceVisualiser.Server` (Development).
+2. Visit `/`, `/dagboek`, a moment (`/dagboek/2026-12-05-mijn-eerste-salsafeest`), `/pasjes`, `/oefenen`, `/lessen`, `/uitleg`, `/editor` and `/beheer`; check the console for
+   errors, take a screenshot, and look at both light and dark mode (the round toggle in the header).
+3. For the stage: the counts row and the two text rows under the floor must not jump in height
+   while playing; the camera should follow calmly.
+4. For the editor: pick a figure under "Begin met", pick a count and a dancer, drag a foot, its turn
+   knob (the circle in front of it) and the balance diamond, and check that the floor, the panel,
+   the validation box and the YAML update. `editfloor.js` draws with `stage.js`'s exported helpers
+   (`anchor`, `drawer`, …): keep those exports when changing `stage.js`.
+5. For `/beheer`: sign in with `oefenen-thuis`, add and delete a tip; under Dagboek add a moment
+   with a photo; under Over mij change the head of the home page.
+
+Headless browsers may not advance `requestAnimationFrame`; judge animation by stepping counts
+(→ key) rather than by waiting.

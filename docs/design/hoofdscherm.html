@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hoofdscherm: vier voorstellen · Dansen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Inter:wght@400..700&display=swap" rel="stylesheet">
+<style>
+/* A study of the home page as a front door: four layouts in the site's own look (variant A,
+   "Licht en rustig"). Tokens copied from src/DanceVisualiser.Viewer/Styles/app.css. The mock site sits
+   in a frame with container queries, so the phone width shows the real wrapping. */
+:root {
+  color-scheme: light;
+  --th-base: #fbf8f4; --th-surface: #ffffff; --th-raised: #f6f2ec; --th-edge: #ece5dc;
+  --th-ink: #1e1b18; --th-ink-muted: #5e5750; --th-ink-faint: #6f675f; --th-band: #f3eee7;
+  --th-primary: #c2362f; --th-primary-strong: #a82c26; --th-on-primary: #fff;
+  --th-soft: #f6e9e4; --th-soft-ink: #a82c26; --th-floor: #f4efe8;
+  --viz-1: #2a6fd0; --viz-5: #d4467e;
+  --display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+}
+:root[data-mode=dark] {
+  color-scheme: dark;
+  --th-base: #171412; --th-surface: #201c19; --th-raised: #2a2521; --th-edge: #3a332d;
+  --th-ink: #f3eee8; --th-ink-muted: #c4bab0; --th-ink-faint: #a1978c; --th-band: #1c1916;
+  --th-primary: #ef7468; --th-primary-strong: #f48d83; --th-on-primary: #2a0d0a;
+  --th-soft: #3a2420; --th-soft-ink: #f6a49b; --th-floor: #1d1916;
+  --viz-1: #5b9bf0; --viz-5: #e8709f;
+}
+* { box-sizing: border-box; min-width: 0; }
+html { background: var(--th-band); color: var(--th-ink); font: 15px/1.5 Inter, ui-sans-serif, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+body { margin: 0; }
+h1, h2, h3 { font-family: var(--display); letter-spacing: -.01em; margin: 0; }
+p { margin: 0; }
+a { color: inherit; }
+
+/* ---------- The study's own chrome ---------- */
+.study { max-width: 1320px; margin: 0 auto; padding: 28px 20px 64px; }
+.study-head { display: flex; flex-wrap: wrap; align-items: end; gap: 16px 32px; }
+.study-head h1 { font-size: 30px; font-weight: 700; letter-spacing: -.02em; }
+.study-head p { color: var(--th-ink-muted); max-width: 70ch; margin-top: 6px; }
+.study-tools { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+.seg { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--th-surface); border: 1px solid var(--th-edge); }
+.seg button { border: 0; background: none; font: 500 13px Inter, sans-serif; color: var(--th-ink-muted); padding: 6px 14px; border-radius: 999px; cursor: pointer; }
+.seg button[aria-pressed=true] { background: var(--th-soft); color: var(--th-soft-ink); }
+.variants { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 24px 0 16px; }
+.variant-tab { text-align: left; border: 1px solid var(--th-edge); background: var(--th-surface); border-radius: 16px; padding: 14px 16px; cursor: pointer; font: inherit; color: inherit; transition: .15s; }
+.variant-tab:hover { border-color: var(--th-primary); }
+.variant-tab[aria-selected=true] { border-color: var(--th-primary); box-shadow: 0 0 0 3px var(--th-soft); }
+.variant-tab b { font: 700 17px var(--display); display: block; }
+.variant-tab span { font-size: 13px; color: var(--th-ink-muted); }
+.variant-tab .letter { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--th-primary); color: var(--th-on-primary); font: 700 13px var(--display); margin-right: 8px; vertical-align: 2px; }
+.notes { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 16px; font-size: 14px; }
+.notes > div { background: var(--th-surface); border: 1px solid var(--th-edge); border-radius: 14px; padding: 12px 16px; }
+.notes h2 { font: 600 12px Inter, sans-serif; text-transform: uppercase; letter-spacing: .06em; color: var(--th-ink-faint); margin-bottom: 4px; }
+.notes ul { margin: 0; padding-left: 18px; color: var(--th-ink-muted); }
+@media (max-width: 900px) { .variants, .notes { grid-template-columns: 1fr 1fr; } }
+
+.frame { margin: 0 auto; border: 1px solid var(--th-edge); border-radius: 16px; overflow: hidden; background: var(--th-base); box-shadow: 0 20px 50px -30px rgb(0 0 0 / .35); container-type: inline-size; transition: max-width .3s; max-width: 100%; }
+.frame.phone { max-width: 390px; }
+.urlbar { display: flex; align-items: center; gap: 8px; padding: 9px 14px; background: var(--th-raised); border-bottom: 1px solid var(--th-edge); font-size: 12px; color: var(--th-ink-faint); }
+.urlbar i { width: 10px; height: 10px; border-radius: 50%; background: var(--th-edge); }
+.urlbar span { margin-left: 10px; background: var(--th-surface); border-radius: 999px; padding: 3px 12px; }
+
+/* ---------- The mock site (as in app.css) ---------- */
+.site { min-height: 600px; display: flex; flex-direction: column; }
+.container { width: 100%; max-width: 1184px; margin: 0 auto; padding: 0 32px; }
+@container (max-width: 640px) { .container { padding: 0 16px; } }
+.site-header { border-bottom: 1px solid var(--th-edge); background: var(--th-surface); }
+.header-bar { display: flex; align-items: center; gap: 32px; height: 72px; }
+.logo { display: flex; align-items: center; gap: 10px; white-space: nowrap; font: 700 24px var(--display); letter-spacing: -.01em; text-decoration: none; }
+.logo svg { width: 28px; height: 28px; fill: var(--th-primary); }
+.main-nav { display: flex; gap: 4px; flex: 1; }
+.nav-link { display: inline-flex; align-items: center; min-height: 44px; border-radius: 999px; padding: 0 16px; font-weight: 500; color: var(--th-ink-muted); text-decoration: none; white-space: nowrap; }
+.nav-link:hover { background: var(--th-raised); color: var(--th-ink); }
+.header-end { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+.round { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--th-edge); background: var(--th-surface); color: var(--th-ink-muted); }
+.round svg { width: 18px; height: 18px; }
+.cta { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 20px; border-radius: 999px; background: var(--th-primary); color: var(--th-on-primary); font-weight: 600; text-decoration: none; white-space: nowrap; transition: .15s; }
+.cta:hover { background: var(--th-primary-strong); }
+.cta.big { min-height: 52px; padding: 0 26px; font-size: 16px; }
+.mobile-nav { display: none; gap: 4px; padding-bottom: 8px; }
+@container (max-width: 760px) {
+  .main-nav { display: none; } .mobile-nav { display: flex; } .header-bar { gap: 12px; }
+  .site-header .cta { padding: 0 14px; font-size: 14px; }
+}
+.home-only-hidden .header-end .cta { display: none; }
+.main { flex: 1; padding: 48px 0 64px; }
+.site-footer { border-top: 1px solid var(--th-edge); background: var(--th-band); font-size: 14px; }
+.footer-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px; padding-block: 36px 24px; }
+.footer-grid h4 { font: 600 13px Inter, sans-serif; margin: 0 0 10px; }
+.footer-grid ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; color: var(--th-ink-muted); }
+.footer-grid .logo { font-size: 20px; margin-bottom: 8px; }
+.footer-grid .logo svg { width: 22px; height: 22px; }
+.legal { border-top: 1px solid var(--th-edge); padding-block: 14px 20px; font-size: 13px; color: var(--th-ink-faint); }
+@container (max-width: 760px) { .footer-grid { grid-template-columns: 1fr 1fr; } }
+
+.eyebrow { font-size: 13px; font-weight: 600; color: var(--th-primary); margin-bottom: 6px; }
+.lead { font-size: 18px; color: var(--th-ink-muted); max-width: 56ch; }
+.muted { color: var(--th-ink-muted); }
+.faint { color: var(--th-ink-faint); }
+.small { font-size: 13px; }
+.h1 { font-size: clamp(30px, 5cqi, 48px); font-weight: 700; line-height: 1.08; letter-spacing: -.02em; text-wrap: balance; }
+.label { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--th-ink-faint); margin-bottom: 12px; }
+.card { display: flex; flex-direction: column; gap: 8px; border-radius: 20px; border: 1px solid var(--th-edge); background: var(--th-surface); padding: 22px; text-decoration: none; transition: border-color .15s, box-shadow .2s, transform .2s; }
+a.card:hover { border-color: var(--th-primary); box-shadow: 0 18px 40px -26px color-mix(in srgb, var(--th-primary) 60%, transparent); }
+.card h3 { font-size: 22px; font-weight: 700; }
+.card .meta { font-size: 13px; font-weight: 600; color: var(--th-primary); }
+.go { margin-top: auto; padding-top: 10px; font-size: 14px; font-weight: 600; color: var(--th-primary); }
+.go::after { content: " →"; display: inline-block; transition: transform .2s; }
+a:hover .go::after, a.go:hover::after { transform: translateX(4px); }
+.badge { display: inline-flex; align-items: center; border-radius: 999px; border: 1px solid var(--th-edge); background: var(--th-raised); padding: 2px 10px; font-size: 12px; font-weight: 500; color: var(--th-ink-muted); white-space: nowrap; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+/* The floor: a live top-down view of both dancers' feet. */
+.floor { position: relative; background: var(--th-floor); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; }
+.floor svg { display: block; width: 100%; flex: 1; min-height: 0; }
+.floor .slot { stroke: var(--th-edge); stroke-width: .006; stroke-dasharray: .03 .03; fill: none; }
+.floor .grid { fill: var(--th-edge); }
+.foot { transition: none; }
+.foot.l { fill: var(--viz-1); } .foot.v { fill: var(--viz-5); }
+.foot.rest { opacity: .45; }
+.foot.tap { fill: none; stroke-width: .012; opacity: .9; } .foot.tap.l { stroke: var(--viz-1); } .foot.tap.v { stroke: var(--viz-5); }
+.counts { display: flex; justify-content: center; gap: 4px; padding: 8px 10px 4px; font: 700 15px var(--display); color: var(--th-ink-faint); }
+.counts span { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; transition: .15s; }
+.counts span.on { background: var(--th-primary); color: var(--th-on-primary); }
+.counts span.mark { font-weight: 500; opacity: .7; }
+.say { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 16px; padding: 2px 12px 12px; font-size: 13px; color: var(--th-ink-muted); min-height: 2.6em; }
+.say i { font-style: normal; display: inline-flex; align-items: center; gap: 6px; }
+.say i::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--viz-1); }
+.say i.v::before { background: var(--viz-5); }
+.legend { display: flex; gap: 14px; font-size: 13px; color: var(--th-ink-muted); }
+.legend i { font-style: normal; display: inline-flex; align-items: center; gap: 6px; }
+.legend i::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--viz-1); }
+.legend i.v::before { background: var(--viz-5); }
+
+/* ---------- A: Deuren ---------- */
+.a-hero { text-align: center; padding-bottom: 40px; }
+.a-hero .lead { margin: 14px auto 0; }
+.a-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; max-width: 980px; margin: 0 auto; }
+.a-grid .wide { grid-column: 1 / -1; }
+.a-practice { display: grid; grid-template-columns: 1.15fr 1fr; gap: 28px; align-items: center; padding: 16px; }
+.a-practice .floor { height: 320px; }
+.a-practice .text { padding: 8px 16px 8px 0; display: flex; flex-direction: column; gap: 10px; }
+.a-practice h3 { font-size: 28px; }
+.a-dance .floor { height: 200px; margin: -8px -8px 8px; }
+.a-section + .a-section { margin-top: 44px; }
+.a-section { max-width: 980px; margin: 0 auto; }
+.a-quiet { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.a-quiet .card { flex-direction: row; align-items: center; gap: 16px; padding: 18px 22px; }
+.a-quiet .card h3 { font-size: 18px; }
+.icon { flex: none; width: 48px; height: 48px; border-radius: 14px; background: var(--th-soft); color: var(--th-soft-ink); display: grid; place-items: center; }
+.icon svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+@container (max-width: 760px) {
+  .a-grid, .a-quiet, .a-practice { grid-template-columns: 1fr; }
+  .a-practice .text { padding: 0 6px 6px; }
+  .a-practice .floor { height: 260px; }
+}
+
+/* ---------- B: Kies je dans ---------- */
+.b-hero { text-align: center; margin-bottom: 32px; }
+.b-hero .lead { margin: 12px auto 0; }
+.b-dances { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.b-dance { padding: 0; overflow: hidden; gap: 0; }
+.b-dance .floor { height: 340px; border-radius: 0; }
+.b-dance .body { padding: 22px 26px 24px; display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--th-edge); }
+.b-dance h3 { font-size: 30px; }
+.b-dance .links { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+.pill { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--th-edge); background: var(--th-raised); font-weight: 600; font-size: 14px; text-decoration: none; transition: .15s; }
+.pill:hover { border-color: var(--th-primary); color: var(--th-primary); }
+.pill.primary { background: var(--th-primary); border-color: var(--th-primary); color: var(--th-on-primary); }
+.pill.primary:hover { background: var(--th-primary-strong); color: var(--th-on-primary); }
+.b-soon { margin-top: 18px; text-align: center; font-size: 14px; color: var(--th-ink-faint); }
+.b-more { margin-top: 40px; display: flex; justify-content: center; gap: 12px 40px; flex-wrap: wrap; border-top: 1px solid var(--th-edge); padding-top: 28px; }
+.b-more a { text-decoration: none; display: flex; flex-direction: column; gap: 2px; max-width: 300px; }
+.b-more a b { font: 700 18px var(--display); }
+.b-more a:hover b { color: var(--th-primary); }
+@container (max-width: 760px) { .b-dances { grid-template-columns: 1fr; } .b-dance .floor { height: 260px; } }
+
+/* ---------- C: Eén vloer ---------- */
+.c-hero { display: grid; grid-template-columns: 1fr 1.1fr; gap: 48px; align-items: center; }
+.c-hero .text { display: flex; flex-direction: column; gap: 18px; }
+.c-hero .floor { height: 460px; }
+.c-hero .h1 { font-size: clamp(34px, 5.6cqi, 56px); }
+.c-links { margin-top: 56px; display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--th-edge); }
+.c-links a { padding: 22px 24px 4px 0; text-decoration: none; display: flex; flex-direction: column; gap: 4px; }
+.c-links a + a { padding-left: 24px; border-left: 1px solid var(--th-edge); }
+.c-links b { font: 700 20px var(--display); }
+.c-links a:hover b { color: var(--th-primary); }
+.c-dance-switch { display: inline-flex; gap: 4px; padding: 3px; border-radius: 999px; background: var(--th-surface); border: 1px solid var(--th-edge); position: absolute; top: 12px; left: 12px; z-index: 1; }
+.c-dance-switch button { border: 0; background: none; padding: 5px 12px; border-radius: 999px; font: 600 13px Inter, sans-serif; color: var(--th-ink-muted); cursor: pointer; }
+.c-dance-switch button[aria-pressed=true] { background: var(--th-soft); color: var(--th-soft-ink); }
+@container (max-width: 860px) {
+  .c-hero { grid-template-columns: 1fr; gap: 28px; } .c-hero .floor { height: 340px; }
+  .c-links { grid-template-columns: 1fr; } .c-links a + a { padding-left: 0; border-left: 0; border-top: 1px solid var(--th-edge); }
+  .c-links a { padding: 16px 0; }
+}
+
+/* ---------- D: Leerpad ---------- */
+.d-hero { max-width: 760px; margin-bottom: 36px; }
+.d-hero .lead { margin-top: 12px; }
+.d-path { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; counter-reset: step; position: relative; }
+.d-step { padding: 18px; }
+.d-step .num { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--th-soft); color: var(--th-soft-ink); font: 700 16px var(--display); margin-bottom: 6px; }
+.d-step.now .num { background: var(--th-primary); color: var(--th-on-primary); }
+.d-step h3 { font-size: 19px; }
+.d-step .pic { height: 150px; border-radius: 12px; background: var(--th-floor); margin: 4px 0 6px; display: grid; place-items: center; overflow: hidden; }
+.d-step .pic .floor { height: 100%; width: 100%; border-radius: 0; }
+.d-chips { display: flex; flex-direction: column; gap: 8px; width: 80%; }
+.d-chips span { display: flex; justify-content: space-between; align-items: center; background: var(--th-surface); border: 1px solid var(--th-edge); border-radius: 999px; padding: 6px 14px; font-weight: 600; font-size: 14px; }
+.d-chips span small { color: var(--th-ink-faint); font-weight: 500; }
+.d-lesson { width: 82%; background: var(--th-surface); border: 1px solid var(--th-edge); border-radius: 12px; padding: 10px 12px; font-size: 13px; display: grid; gap: 4px; }
+.d-lesson b { font-family: var(--display); font-size: 15px; }
+.d-also { margin-top: 28px; font-size: 14px; color: var(--th-ink-faint); }
+.d-also a { color: var(--th-ink-muted); }
+@container (max-width: 980px) { .d-path { grid-template-columns: 1fr 1fr; } }
+@container (max-width: 560px) { .d-path { grid-template-columns: 1fr; } }
+
+.mock-note { margin: 14px auto 0; max-width: 980px; font-size: 13px; color: var(--th-ink-faint); text-align: center; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="study">
+  <header class="study-head">
+    <div>
+      <h1>Het hoofdscherm als voordeur</h1>
+      <p>Vier voorstellen voor <b>dansen.jipwijnia.nl</b>. Nu is de startpagina de hele pasjeslijst; hier wordt hij een
+        rustige toegangspoort naar Oefenen, de pasjes per dansstijl, de lessen en de uitleg, zoals de voorpagina van
+        de Vault. Geen zoekvelden, filters of extra knoppen: de voetjes zelf laten zien wat de site doet.</p>
+    </div>
+    <div class="study-tools">
+      <div class="seg" role="group" aria-label="Breedte">
+        <button type="button" data-width="desk" aria-pressed="true">Laptop</button>
+        <button type="button" data-width="phone" aria-pressed="false">Telefoon</button>
+      </div>
+      <div class="seg" role="group" aria-label="Weergave">
+        <button type="button" data-mode="light" aria-pressed="false">Licht</button>
+        <button type="button" data-mode="dark" aria-pressed="false">Donker</button>
+        <button type="button" data-mode="auto" aria-pressed="true">Auto</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="variants" role="tablist" aria-label="Voorstellen">
+    <button class="variant-tab" role="tab" data-v="a" aria-selected="true"><b><span class="letter">A</span>Deuren</b><span>Dicht bij de Vault: een kop, dan per onderdeel één grote kaart.</span></button>
+    <button class="variant-tab" role="tab" data-v="b" aria-selected="false"><b><span class="letter">B</span>Kies je dans</b><span>De dansstijlen zíjn de voordeur, elk met een eigen vloer.</span></button>
+    <button class="variant-tab" role="tab" data-v="c" aria-selected="false"><b><span class="letter">C</span>Eén vloer</b><span>Het minimum: één bewegende vloer, één knop, drie links.</span></button>
+    <button class="variant-tab" role="tab" data-v="d" aria-selected="false"><b><span class="letter">D</span>Leerpad</b><span>Vier genummerde stappen, voor wie nog nooit gedanst heeft.</span></button>
+  </div>
+
+  <div class="notes" id="notes"></div>
+
+  <div class="frame" id="frame">
+    <div class="urlbar"><i></i><i></i><i></i><span>dansen.jipwijnia.nl</span></div>
+    <div class="site" id="site">
+      <header class="site-header">
+        <div class="container header-bar">
+          <a class="logo" href="#"><svg viewBox="0 0 24 24"><ellipse cx="8.5" cy="8.5" rx="3.2" ry="5.6" transform="rotate(-12 8.5 8.5)"/><ellipse cx="15.5" cy="15.5" rx="3.2" ry="5.6" transform="rotate(12 15.5 15.5)"/></svg><span>Dansen</span></a>
+          <nav class="main-nav"><a class="nav-link" href="#">Pasjes</a><a class="nav-link" href="#">Lessen</a><a class="nav-link" href="#">Hoe werkt het?</a></nav>
+          <div class="header-end">
+            <span class="round" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a9 9 0 1 0 0 18V3z"/><circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span>
+            <a class="cta" href="#">Begin met oefenen</a>
+          </div>
+        </div>
+        <nav class="container mobile-nav"><a class="nav-link" href="#">Pasjes</a><a class="nav-link" href="#">Lessen</a><a class="nav-link" href="#">Hoe werkt het?</a></nav>
+      </header>
+      <main class="main"><div class="container" id="page"></div></main>
+      <footer class="site-footer">
+        <div class="container footer-grid">
+          <div><a class="logo" href="#"><svg viewBox="0 0 24 24"><ellipse cx="8.5" cy="8.5" rx="3.2" ry="5.6" transform="rotate(-12 8.5 8.5)"/><ellipse cx="15.5" cy="15.5" rx="3.2" ry="5.6" transform="rotate(12 15.5 15.5)"/></svg><span>Dansen</span></a><p class="muted">Pasjes leren in je eigen tempo, tel voor tel.</p></div>
+          <div><h4>Dansstijlen</h4><ul><li>Bachata</li><li>Salsa LA</li><li class="faint">Meer volgt</li></ul></div>
+          <div><h4>Leren</h4><ul><li>Oefenen</li><li>Alle pasjes</li><li>Lessen</li><li>Zo lees je de voetjes</li></ul></div>
+          <div><h4>Meedoen</h4><ul><li>Een pasje maken</li><li>Lessen beheren</li></ul></div>
+        </div>
+        <div class="container legal">© 2026 Dansen</div>
+      </footer>
+    </div>
+  </div>
+  <p class="mock-note">De aantallen (pasjes, combinaties, lessen) komen in de app uit de catalogus en de lessen-API; de vloeren zijn een vereenvoudigde basisstap, niet de engine.</p>
+</div>
+
+<template id="tpl-a">
+  <section class="a-hero">
+    <p class="eyebrow">Salsa LA en bachata</p>
+    <h1 class="h1">Leer dansen, tel voor tel</h1>
+    <p class="lead">Zie van bovenaf waar je voeten op elke tel heen gaan, als leider of als volger.</p>
+  </section>
+  <div class="a-section">
+    <p class="label">Oefenen</p>
+    <a class="card a-practice" href="#">
+      <div class="floor" data-floor="salsa" data-live></div>
+      <div class="text">
+        <p class="meta">Op de maat · in je eigen tempo</p>
+        <h3>Begin met oefenen</h3>
+        <p class="muted">Kies een pasje of een hele combinatie en speel hem af. Zet hem trager, tel mee, of kijk alleen naar de leider of de volger.</p>
+        <div class="legend"><i>leider</i><i class="v">volger</i></div>
+        <span class="go">Naar oefenen</span>
+      </div>
+    </a>
+  </div>
+  <div class="a-section">
+    <p class="label">Dansstijlen</p>
+    <div class="a-grid">
+      <a class="card a-dance" href="#" data-hover>
+        <div class="floor" data-floor="bachata"></div>
+        <p class="meta">3 pasjes · 1 combinatie · 128 bpm</p>
+        <h3>Bachata</h3>
+        <p class="muted">Drie stappen en een tik, met de heup op het gewicht. Dicht bij elkaar, in een kleine ruimte.</p>
+        <span class="go">Bekijk de pasjes</span>
+      </a>
+      <a class="card a-dance" href="#" data-hover>
+        <div class="floor" data-floor="salsa"></div>
+        <p class="meta">4 pasjes · 1 combinatie · 180 bpm</p>
+        <h3>Salsa LA</h3>
+        <p class="muted">On1, in een lijn. Begin bij de basisstap en bouw elke les een pasje verder.</p>
+        <span class="go">Bekijk de pasjes</span>
+      </a>
+    </div>
+  </div>
+  <div class="a-section">
+    <p class="label">Verder</p>
+    <div class="a-quiet">
+      <a class="card" href="#">
+        <span class="icon"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></span>
+        <span><h3>Lessen</h3><span class="muted small">Wat er in elke les van je cursus aan bod kwam, met de tips van de docent.</span></span>
+      </a>
+      <a class="card" href="#">
+        <span class="icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7M12 17h.01"/></svg></span>
+        <span><h3>Zo lees je de voetjes</h3><span class="muted small">Kleuren, tellen en pijlen op de vloer, in twee minuten uitgelegd.</span></span>
+      </a>
+    </div>
+  </div>
+</template>
+
+<template id="tpl-b">
+  <section class="b-hero">
+    <h1 class="h1">Welke dans wil je leren?</h1>
+    <p class="lead">Elk pasje tel voor tel, van bovenaf gezien, als leider of als volger.</p>
+  </section>
+  <div class="b-dances">
+    <article class="card b-dance">
+      <div class="floor" data-floor="bachata" data-live></div>
+      <div class="body">
+        <p class="meta">3 pasjes · 1 combinatie · 128 bpm</p>
+        <h3>Bachata</h3>
+        <p class="muted">Drie stappen en een tik, met de heup op het gewicht. Dicht bij elkaar, in een kleine ruimte.</p>
+        <div class="links"><a class="pill primary" href="#">Oefenen</a><a class="pill" href="#">De pasjes</a></div>
+      </div>
+    </article>
+    <article class="card b-dance">
+      <div class="floor" data-floor="salsa" data-live></div>
+      <div class="body">
+        <p class="meta">4 pasjes · 1 combinatie · 180 bpm</p>
+        <h3>Salsa LA</h3>
+        <p class="muted">On1, in een lijn. Begin bij de basisstap en bouw elke les een pasje verder.</p>
+        <div class="links"><a class="pill primary" href="#">Oefenen</a><a class="pill" href="#">De pasjes</a></div>
+      </div>
+    </article>
+  </div>
+  <p class="b-soon">Meer dansstijlen volgen.</p>
+  <nav class="b-more">
+    <a href="#"><b>Lessen →</b><span class="muted small">Terugkijken wat er in je les aan bod kwam.</span></a>
+    <a href="#"><b>Zo lees je de voetjes →</b><span class="muted small">Kleuren, tellen en pijlen uitgelegd.</span></a>
+  </nav>
+</template>
+
+<template id="tpl-c">
+  <section class="c-hero">
+    <div class="text">
+      <p class="eyebrow">Salsa LA en bachata</p>
+      <h1 class="h1">Leer dansen, tel voor tel</h1>
+      <p class="lead">Zie van bovenaf waar je voeten op elke tel heen gaan. Blauw is de leider, roze de volger.</p>
+      <div class="row" style="gap:16px"><a class="cta big" href="#">Begin met oefenen</a><a class="go" href="#" style="padding:0">Hoe lees ik dit?</a></div>
+    </div>
+    <div class="floor" data-floor="salsa" data-live data-switch></div>
+  </section>
+  <nav class="c-links">
+    <a href="#"><b>Pasjes</b><span class="muted small">7 pasjes en 2 combinaties, per dansstijl.</span></a>
+    <a href="#"><b>Lessen</b><span class="muted small">Wat er in je les aan bod kwam, met de tips van de docent.</span></a>
+    <a href="#"><b>Hoe werkt het?</b><span class="muted small">Zo lees je de voetjes op de vloer.</span></a>
+  </nav>
+</template>
+
+<template id="tpl-d">
+  <section class="d-hero">
+    <p class="eyebrow">Nieuw hier?</p>
+    <h1 class="h1">In vier stappen je eerste pasje</h1>
+    <p class="lead">Van de basisstap tot een hele combinatie, in je eigen tempo, als leider of als volger.</p>
+  </section>
+  <ol class="d-path" style="list-style:none;margin:0;padding:0">
+    <li><a class="card d-step" href="#">
+      <span class="num">1</span><h3>Lees de voetjes</h3>
+      <div class="pic"><div class="legend" style="flex-direction:column;gap:8px"><i>blauw: de leider</i><i class="v">roze: de volger</i><span class="small faint">open voet: een tik, geen gewicht</span></div></div>
+      <p class="muted small">Kleuren, tellen en pijlen, in twee minuten.</p><span class="go">Uitleg</span></a></li>
+    <li><a class="card d-step" href="#">
+      <span class="num">2</span><h3>Kies een dans</h3>
+      <div class="pic"><div class="d-chips"><span>Bachata <small>3 pasjes</small></span><span>Salsa LA <small>4 pasjes</small></span></div></div>
+      <p class="muted small">Begin bij de basisstap van je dansstijl.</p><span class="go">De pasjes</span></a></li>
+    <li><a class="card d-step now" href="#">
+      <span class="num">3</span><h3>Oefen tel voor tel</h3>
+      <div class="pic"><div class="floor" data-floor="salsa" data-live data-compact></div></div>
+      <p class="muted small">Speel af, zet hem trager, tel mee.</p><span class="go">Oefenen</span></a></li>
+    <li><a class="card d-step" href="#">
+      <span class="num">4</span><h3>Volg je les</h3>
+      <div class="pic"><div class="d-lesson"><span class="faint">Les 3 · do 4 december</span><b>Rechtsdraai</b><span class="muted">2 pasjes · 3 tips</span></div></div>
+      <p class="muted small">Kijk terug wat er in je cursus aan bod kwam.</p><span class="go">Lessen</span></a></li>
+  </ol>
+  <p class="d-also">Al bekend hier? Ga direct naar <a href="#">oefenen</a> of naar <a href="#">alle pasjes</a>.</p>
+</template>
+
+<script>
+// ---------- The floor: a simplified basic step of each dance, both dancers, eight counts ----------
+// World frame in metres: x right, y forward for the leader; the follower faces the leader.
+// Feet: LL/LR leader left/right, VL/VR follower left/right. Each count gives the pose after that count.
+const DANCES = {
+  salsa: (() => {
+    const s = 0.6, base = { LL: [-.09, 0], LR: [.09, 0], VL: [.09, s], VR: [-.09, s] };
+    const p = o => ({ ...base, ...o });
+    return {
+      sep: s, slot: true, box: [-.62, -.42, 1.24, 1.44], marks: { 4: 'pauze', 8: 'pauze' },
+      poses: [
+        p({ LL: [-.09, .24], VR: [-.09, s + .24] }), p({ LL: [-.09, .24], VR: [-.09, s + .24] }), p({}), p({}),
+        p({ LR: [.09, -.24], VL: [.09, s - .24] }), p({ LR: [.09, -.24], VL: [.09, s - .24] }), p({}), p({}),
+      ],
+      moved: [['LL', 'VR'], ['LR', 'VL'], ['LL', 'VR'], [], ['LR', 'VL'], ['LL', 'VR'], ['LR', 'VL'], []],
+      taps: [[], [], [], [], [], [], [], []],
+      say: [['links voor', 'rechts terug'], ['gewicht op rechts', 'gewicht op links'], ['links bij', 'rechts bij'], null,
+            ['rechts terug', 'links voor'], ['gewicht op links', 'gewicht op rechts'], ['rechts bij', 'links bij'], null],
+    };
+  })(),
+  bachata: (() => {
+    const s = 0.42;
+    const pose = (l, r) => ({ LL: [l, 0], LR: [r, 0], VR: [l, s], VL: [r, s] });
+    return {
+      sep: s, slot: false, box: [-.78, -.5, 1.26, 1.42], marks: { 4: 'tik', 8: 'tik' },
+      poses: [pose(-.29, .09), pose(-.29, -.11), pose(-.49, -.11), pose(-.49, -.31),
+              pose(-.49, -.11), pose(-.29, -.11), pose(-.29, .09), pose(-.09, .09)],
+      moved: [['LL', 'VR'], ['LR', 'VL'], ['LL', 'VR'], ['LR', 'VL'], ['LR', 'VL'], ['LL', 'VR'], ['LR', 'VL'], ['LL', 'VR']],
+      taps: [[], [], [], ['LR', 'VL'], [], [], [], ['LL', 'VR']],
+      say: [['links opzij', 'rechts opzij'], ['rechts bij', 'links bij'], ['links opzij', 'rechts opzij'], ['tik rechts', 'tik links'],
+            ['rechts opzij', 'links opzij'], ['links bij', 'rechts bij'], ['rechts opzij', 'links opzij'], ['tik links', 'tik rechts']],
+    };
+  })(),
+};
+const NS = 'http://www.w3.org/2000/svg';
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const floors = [];
+
+function el(name, attrs, parent) {
+  const e = document.createElementNS(NS, name);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  parent?.appendChild(e);
+  return e;
+}
+
+function makeFloor(host) {
+  const live = host.hasAttribute('data-live'), compact = host.hasAttribute('data-compact');
+  const f = { host, live, hover: false, t: 0, dance: host.dataset.floor, svg: null, feet: {}, countEls: [], sayEl: null };
+  host.innerHTML = '';
+  if (host.hasAttribute('data-switch')) {
+    const sw = document.createElement('div');
+    sw.className = 'c-dance-switch';
+    sw.innerHTML = '<button type="button" data-d="salsa" aria-pressed="true">Salsa LA</button><button type="button" data-d="bachata" aria-pressed="false">Bachata</button>';
+    sw.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      sw.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+      f.dance = b.dataset.d; f.t = 0; build(f);
+    });
+    host.appendChild(sw);
+  }
+  f.svg = el('svg', { preserveAspectRatio: 'xMidYMid meet', 'aria-hidden': 'true' }, host);
+  if (!compact) {
+    const counts = document.createElement('div'); counts.className = 'counts';
+    for (let i = 1; i <= 8; i++) { const s = document.createElement('span'); s.textContent = i; counts.appendChild(s); f.countEls.push(s); }
+    host.appendChild(counts);
+    if (live) { f.sayEl = document.createElement('div'); f.sayEl.className = 'say'; host.appendChild(f.sayEl); }
+  }
+  build(f);
+  const card = host.closest('[data-hover]');
+  if (card) { card.addEventListener('mouseenter', () => f.hover = true); card.addEventListener('mouseleave', () => f.hover = false); }
+  floors.push(f);
+}
+
+function build(f) {
+  const d = DANCES[f.dance], [x, y, w, h] = d.box;
+  f.svg.innerHTML = '';
+  f.svg.setAttribute('viewBox', `${x} ${-(y + h)} ${w} ${h}`);
+  // Floor dots every 20 cm, and the salsa slot.
+  const g = el('g', {}, f.svg);
+  for (let gx = Math.ceil(x / .2) * .2; gx < x + w; gx += .2)
+    for (let gy = Math.ceil(y / .2) * .2; gy < y + h; gy += .2) el('circle', { class: 'grid', cx: gx, cy: -gy, r: .006 }, g);
+  if (d.slot) { el('line', { class: 'slot', x1: -.3, x2: -.3, y1: -(y + h), y2: -y }, f.svg); el('line', { class: 'slot', x1: .3, x2: .3, y1: -(y + h), y2: -y }, f.svg); }
+  f.feet = {};
+  for (const k of ['LL', 'LR', 'VL', 'VR']) {
+    const who = k[0] === 'L' ? 'l' : 'v', facing = who === 'l' ? -1 : 1; // svg y is flipped
+    const gr = el('g', {}, f.svg);
+    const shape = el('path', { class: `foot ${who}`, d: footPath(k[1] === 'L', facing) }, gr);
+    f.feet[k] = { g: gr, shape };
+  }
+  f.countEls.forEach((s, i) => s.classList.toggle('mark', !!d.marks[i + 1]));
+  draw(f);
+}
+
+// A foot of about 26 cm by 9 cm, toe forward, slightly turned out.
+function footPath(left, facing) {
+  const side = left ? -1 : 1;
+  const pts = [[0, .14], [.045, .1], [.05, .02], [.035, -.09], [0, -.115], [-.035, -.09], [-.042, .02], [-.04, .1]];
+  const turn = side * 6 * Math.PI / 180;
+  const q = pts.map(([px, py]) => {
+    const rx = px * Math.cos(turn) - py * Math.sin(turn) * -1, ry = px * Math.sin(turn) * -1 + py * Math.cos(turn);
+    return [rx, ry * facing];
+  });
+  return 'M' + q.map(p => p.map(n => n.toFixed(4)).join(' ')).join(' L') + ' Z';
+}
+
+const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+
+function draw(f) {
+  const d = DANCES[f.dance], n = 8;
+  const idx = Math.floor(f.t) % n, frac = f.t - Math.floor(f.t);
+  const from = d.poses[(idx + n - 1) % n], to = d.poses[idx];
+  const k = ease(Math.min(1, frac / .55));
+  for (const key in f.feet) {
+    const a = from[key], b = to[key];
+    const px = a[0] + (b[0] - a[0]) * k, py = a[1] + (b[1] - a[1]) * k;
+    const moving = a[0] !== b[0] || a[1] !== b[1];
+    const lift = moving && k < 1 ? 1 + .12 * Math.sin(Math.PI * k) : 1;
+    const foot = f.feet[key];
+    foot.g.setAttribute('transform', `translate(${px.toFixed(4)} ${(-py).toFixed(4)}) scale(${lift.toFixed(3)})`);
+    const active = d.moved[idx].includes(key), tap = d.taps[idx].includes(key);
+    foot.shape.classList.toggle('rest', !active && !tap && (f.live || f.hover));
+    foot.shape.classList.toggle('tap', tap);
+  }
+  f.countEls.forEach((s, i) => s.classList.toggle('on', (f.live || f.hover || f.t > 0) && i === idx));
+  if (f.sayEl) {
+    const s = d.say[idx];
+    f.sayEl.innerHTML = s ? `<i>leider: ${s[0]}</i><i class="v">volger: ${s[1]}</i>` : `<span class="faint">${d.marks[idx + 1]}</span>`;
+  }
+}
+
+let last = performance.now();
+function tick(now) {
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  for (const f of floors) {
+    if (!f.host.isConnected) continue;
+    if (f.live || f.hover) { f.t += dt * 1.6; draw(f); } // 1.6 counts a second: calm, readable
+  }
+  requestAnimationFrame(tick);
+}
+if (!reduced) requestAnimationFrame(tick);
+
+// ---------- The study ----------
+const NOTES = {
+  a: {
+    idea: 'De Vault-opbouw: een korte kop, dan per onderdeel een grote kaart. Oefenen krijgt de breedste kaart met een vloer die altijd beweegt; de dansstijlen bewegen pas als je eroverheen gaat.',
+    plus: ['Vertrouwd: dezelfde opbouw als de Vault', 'Elke kaart is één klik, zonder knoppen erin', 'Groeit mee: een derde dansstijl is een derde kaart'],
+    min: ['Het langste van de vier', 'Lessen en uitleg zijn kleiner: leest als bijzaak'],
+  },
+  b: {
+    idea: 'De vraag "welke dans?" is de voordeur. Elke dansstijl krijgt een eigen bewegende vloer en twee keuzes: oefenen of de pasjes. Lessen en uitleg staan er rustig onder.',
+    plus: ['Direct duidelijk wat je hier kunt leren', 'Laat het verschil tussen salsa en bachata zien', 'Kort: past op één scherm'],
+    min: ['Twee knoppen per kaart (wel de enige knoppen)', 'Met vijf dansen wordt dit een raster'],
+  },
+  c: {
+    idea: 'Het minimum. Eén grote vloer laat zien wat de site doet, één knop gaat naar oefenen, drie regels naar de rest. De rode knop in de kop vervalt hier, want hij staat al in beeld.',
+    plus: ['Rustigst en snelst te begrijpen', 'Doet het meest aan de Vault-kop denken', 'Werkt ook op de telefoon zonder scrollen'],
+    min: ['Minder te ontdekken op de voorpagina zelf', 'De dansstijlen verstoppen zich in een schakelaar'],
+  },
+  d: {
+    idea: 'Een leerpad in vier genummerde stappen: lees de voetjes, kies een dans, oefen, volg je les. Gericht op iemand die net met een cursus begint.',
+    plus: ['Vertelt waar je moet beginnen', 'Uitleg krijgt een vaste plek', 'Alle vier de onderdelen even groot'],
+    min: ['Voor terugkerende bezoekers een omweg', 'Meer tekst dan de andere drie'],
+  },
+};
+const LABELS = { idea: 'Het idee', plus: 'Sterk', min: 'Let op' };
+let current = 'a';
+
+function show(v) {
+  current = v;
+  document.querySelectorAll('.variant-tab').forEach(t => t.setAttribute('aria-selected', t.dataset.v === v));
+  const n = NOTES[v];
+  document.getElementById('notes').innerHTML =
+    `<div><h2>${LABELS.idea}</h2><p class="muted">${n.idea}</p></div>` +
+    `<div><h2>${LABELS.plus}</h2><ul>${n.plus.map(x => `<li>${x}</li>`).join('')}</ul></div>` +
+    `<div><h2>${LABELS.min}</h2><ul>${n.min.map(x => `<li>${x}</li>`).join('')}</ul></div>`;
+  const page = document.getElementById('page');
+  page.innerHTML = '';
+  page.appendChild(document.getElementById('tpl-' + v).content.cloneNode(true));
+  floors.length = 0;
+  page.querySelectorAll('[data-floor]').forEach(makeFloor);
+  document.getElementById('site').classList.toggle('home-only-hidden', v === 'c');
+  history.replaceState(null, '', '#' + v);
+}
+document.querySelectorAll('.variant-tab').forEach(t => t.addEventListener('click', () => show(t.dataset.v)));
+document.querySelectorAll('[data-width]').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('[data-width]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  document.getElementById('frame').classList.toggle('phone', b.dataset.width === 'phone');
+}));
+const dark = matchMedia('(prefers-color-scheme: dark)');
+let mode = 'auto';
+function applyMode() { document.documentElement.dataset.mode = mode === 'auto' ? (dark.matches ? 'dark' : 'light') : mode; }
+dark.addEventListener('change', applyMode);
+document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => {
+  mode = b.dataset.mode;
+  document.querySelectorAll('button[data-mode]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  applyMode();
+}));
+applyMode();
+show(['a', 'b', 'c', 'd'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'a');
+</script>
+</body>
+</html>

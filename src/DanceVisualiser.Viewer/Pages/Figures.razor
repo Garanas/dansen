@@ -1,10 +1,9 @@
-@page "/"
 @page "/pasjes"
 @page "/pasjes/{Dance}"
 @inject CatalogService Catalogs
 @inject LessonsService Lessons
 
-<PageTitle>@(dance is null ? "Pasjes leren, tel voor tel" : $"{dance.Name}: pasjes") · Dansen</PageTitle>
+<PageTitle>@(dance is null ? "Mijn pasjes" : $"{dance.Name}: pasjes") · Dansen</PageTitle>
 
 @if (catalog is null)
 {
@@ -16,8 +15,8 @@ else
         @if (dance is null)
         {
             <p class="eyebrow">Salsa LA en bachata</p>
-            <h1>Leer dansen, tel voor tel</h1>
-            <p class="lead">Kies een pasje en zie waar je voeten op elke tel heen gaan, als leider of als volger.</p>
+            <h1>Mijn pasjes</h1>
+            <p class="lead">Wat ik leerde, tel voor tel: kies een pasje en zie waar de voeten heen gaan, als leider of als volger.</p>
         }
         else
         {

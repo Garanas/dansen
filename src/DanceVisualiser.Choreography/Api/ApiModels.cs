@@ -26,7 +26,8 @@ public static class TipRoles
     public static readonly string[] All = [Both, Lead, Follow];
 }
 
-public sealed record TipDto(int Id, int LessonId, string? Figure, int? Count, string Role, string Category, string Text);
+/// <summary>A tip; <paramref name="Featured"/> puts it on the home page.</summary>
+public sealed record TipDto(int Id, int LessonId, string? Figure, int? Count, string Role, string Category, string Text, bool Featured = false);
 
 public sealed record LessonDto(int Id, int CourseId, int Number, DateOnly? Date, string Title, string Notes, IReadOnlyList<string> Figures, IReadOnlyList<TipDto> Tips);
 
@@ -36,7 +37,39 @@ public sealed record CourseInput(string Name, string Dance, string School, strin
 
 public sealed record LessonInput(int CourseId, int Number, DateOnly? Date, string Title, string Notes, IReadOnlyList<string> Figures);
 
-public sealed record TipInput(int LessonId, string? Figure, int? Count, string Role, string Category, string Text);
+public sealed record TipInput(int LessonId, string? Figure, int? Count, string Role, string Category, string Text, bool Featured = false);
+
+/// <summary>What a diary moment is. A lesson is not a moment: the diary shows the lessons of the courses
+/// beside the moments, as "les".</summary>
+public static class MomentKinds
+{
+    public const string Party = "feest";
+    public const string Workshop = "workshop";
+    public const string Practice = "oefenen";
+    public const string Other = "anders";
+    public const string Lesson = "les";
+    public static readonly string[] All = [Party, Workshop, Practice, Other];
+}
+
+/// <summary>A moment in the diary: an evening out, a workshop, practice at home. <paramref name="Slug"/> is
+/// its address (dagboek/{slug}), fixed when it is made; <paramref name="Photo"/> a name from POST /api/photos.</summary>
+public sealed record MomentDto(int Id, string Slug, DateOnly Date, string Kind, string Place, string Title, string Text,
+    string? Dance, IReadOnlyList<string> Figures, string? Photo);
+
+public sealed record MomentInput(DateOnly Date, string Kind, string Place, string Title, string Text,
+    string? Dance, IReadOnlyList<string> Figures, string? Photo);
+
+/// <summary>Who the site is about: the head of the home page. Empty until the administrator fills it in.</summary>
+public sealed record ProfileDto(string Name, string Headline, string Intro, IReadOnlyList<string> Facts, string? Photo)
+{
+    public static readonly ProfileDto Empty = new("", "", "", [], null);
+
+    [JsonIgnore]
+    public bool IsEmpty => Name.Length == 0 && Headline.Length == 0 && Intro.Length == 0;
+}
+
+/// <summary>An uploaded photo: its name, served at api/photos/{name}.</summary>
+public sealed record PhotoDto(string Name);
 
 public sealed record LoginInput(string Password);
 
@@ -83,6 +116,11 @@ public sealed record TimelineStart(
 [JsonSerializable(typeof(CourseInput))]
 [JsonSerializable(typeof(LessonInput))]
 [JsonSerializable(typeof(TipInput))]
+[JsonSerializable(typeof(List<MomentDto>))]
+[JsonSerializable(typeof(MomentDto))]
+[JsonSerializable(typeof(MomentInput))]
+[JsonSerializable(typeof(ProfileDto))]
+[JsonSerializable(typeof(PhotoDto))]
 [JsonSerializable(typeof(LoginInput))]
 [JsonSerializable(typeof(SessionDto))]
 [JsonSerializable(typeof(ProblemDto))]

@@ -1,0 +1,122 @@
+@page "/dagboek/{Slug}"
+@inject CatalogService Catalogs
+@inject LessonsService Lessons
+@inject DiaryService DiaryData
+
+@* One moment as a short story: the text, a photo, and each figure of that day with its footprints and
+   a tip about it from the lessons. Below, the moment before and after. *@
+
+<PageTitle>@(moment?.Title ?? "Dagboek") · Dansen</PageTitle>
+
+@if (catalog is null)
+{
+    <Loading Error="@error" />
+}
+else if (moment is null)
+{
+    <section class="page narrow">
+        <p class="crumb"><a href="@Links.Diary()">Dagboek</a></p>
+        <h1>Dit moment bestaat niet (meer)</h1>
+        <p class="lead">Misschien is het verplaatst. In het <a class="link" href="@Links.Diary()">dagboek</a> staat alles op een rij.</p>
+    </section>
+}
+else
+{
+    <article class="page moment">
+        <p class="crumb"><a href="">Voorpagina</a> / <a href="@Links.Diary()">Dagboek</a></p>
+        <span class="row">
+            <KindBadge Kind="@moment.Kind" />
+            <span class="faint small">@Dutch.LongDate(moment.Date)@(moment.Place.Length > 0 ? $" · {moment.Place}" : "")</span>
+        </span>
+        <h1>@moment.Title</h1>
+        @if (moment.Photo is not null)
+        {
+            <img class="moment-photo" src="@Links.Photo(moment.Photo)" alt="" />
+        }
+        @if (moment.Text.Length > 0)
+        {
+            <div class="prose">
+                @foreach (string paragraph in moment.Text.Split("\n\n", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                {
+                    <p>@paragraph</p>
+                }
+            </div>
+        }
+
+        @foreach ((Figure figure, (TipDto Tip, CourseDto Course, LessonDto Lesson)? tip) in figures)
+        {
+            <section class="card in-moment">
+                <FigurePreview Figure="figure" Catalog="catalog" />
+                <div class="in-moment-text">
+                    <p class="eyebrow">Pasje van deze dag</p>
+                    <h2>@figure.Name</h2>
+                    @if (tip is { } t)
+                    {
+                        <p class="quote">@t.Tip.Text<span class="faint small block">Tip uit @t.Course.Name, les @t.Lesson.Number@(t.Tip.Count is null ? "" : $", tel {t.Tip.Count}")</span></p>
+                    }
+                    else
+                    {
+                        <p class="muted">@figure.Summary</p>
+                    }
+                    <a class="go" href="@Links.Figure(figure)">Oefen dit pasje</a>
+                </div>
+            </section>
+        }
+
+        <nav class="pager" aria-label="Andere momenten">
+            @if (older is not null)
+            {
+                <a href="@Links.Moment(older)"><span class="faint small">← Eerder</span><b>@older.Title</b></a>
+            }
+            else
+            {
+                <a href="@Links.Diary()"><span class="faint small">Terug naar</span><b>het dagboek</b></a>
+            }
+            @if (newer is not null)
+            {
+                <a class="next" href="@Links.Moment(newer)"><span class="faint small">Later →</span><b>@newer.Title</b></a>
+            }
+        </nav>
+    </article>
+}
+
+@code {
+    [Parameter] public string Slug { get; set; } = "";
+
+    private Catalog? catalog;
+    private MomentDto? moment, older, newer;
+    private List<(Figure, (TipDto, CourseDto, LessonDto)?)> figures = [];
+    private string? error;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        try
+        {
+            Catalog loaded = await Catalogs.GetAsync();
+            IReadOnlyList<MomentDto> moments = await DiaryData.MomentsAsync();
+            int index = moments.ToList().FindIndex(m => m.Slug == Slug);
+            moment = index < 0 ? null : moments[index];
+            newer = index > 0 ? moments[index - 1] : null;
+            older = index >= 0 && index + 1 < moments.Count ? moments[index + 1] : null;
+
+            figures = [];
+            if (moment?.Dance is string dance)
+            {
+                foreach (string id in moment.Figures)
+                {
+                    if (loaded.FindFigure(dance, id) is Figure figure)
+                    {
+                        var tips = await Lessons.TipsForAsync(dance, id);
+                        figures.Add((figure, tips.Count == 0 ? null : tips.OrderBy(t => t.Tip.Featured ? 0 : 1).First()));
+                    }
+                }
+            }
+
+            catalog = loaded;
+        }
+        catch (HttpRequestException)
+        {
+            error = "Dit moment kon niet geladen worden.";
+        }
+    }
+}

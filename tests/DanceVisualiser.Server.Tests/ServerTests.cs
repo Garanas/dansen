@@ -115,6 +115,111 @@ public sealed class ServerTests
     }
 
     [TestMethod]
+    public async Task TheDiaryIsPublicToReadAndOnlyTheAdministratorWritesIt()
+    {
+        MomentInput party = new(new DateOnly(2026, 12, 5), MomentKinds.Party, "Utrecht", "Mijn eerste salsafeest!", "Eerste alinea.\r\n\r\nTweede.", "salsa-la", ["cross-body-lead"], null);
+        Assert.AreEqual(HttpStatusCode.Unauthorized, (await Client().PostAsJsonAsync("/api/moments", party, ApiJson.Default.MomentInput)).StatusCode);
+
+        HttpClient client = await SignedIn(Client());
+        MomentDto first = await Read(await client.PostAsJsonAsync("/api/moments", party, ApiJson.Default.MomentInput), ApiJson.Default.MomentDto);
+        MomentDto second = await Read(await client.PostAsJsonAsync("/api/moments", party with { Kind = MomentKinds.Practice }, ApiJson.Default.MomentInput), ApiJson.Default.MomentDto);
+        Assert.AreEqual("2026-12-05-mijn-eerste-salsafeest", first.Slug);
+        Assert.AreEqual("2026-12-05-mijn-eerste-salsafeest-2", second.Slug);
+        Assert.AreEqual("Eerste alinea.\n\nTweede.", first.Text);
+
+        // The address stays when the title changes, so links keep working.
+        MomentDto renamed = await Read(await client.PutAsJsonAsync($"/api/moments/{first.Id}", party with { Title = "Anders" }, ApiJson.Default.MomentInput), ApiJson.Default.MomentDto);
+        Assert.AreEqual(first.Slug, renamed.Slug);
+
+        List<MomentDto>? moments = await Client().GetFromJsonAsync("/api/moments", ApiJson.Default.ListMomentDto);
+        Assert.AreEqual(2, moments!.Count);
+
+        HttpResponseMessage unknownFigure = await client.PostAsJsonAsync("/api/moments", party with { Figures = ["bestaat-niet"] }, ApiJson.Default.MomentInput);
+        Assert.AreEqual(HttpStatusCode.BadRequest, unknownFigure.StatusCode);
+        HttpResponseMessage figuresWithoutDance = await client.PostAsJsonAsync("/api/moments", party with { Dance = null }, ApiJson.Default.MomentInput);
+        Assert.AreEqual("Kies eerst de dans van de pasjes.", (await figuresWithoutDance.Content.ReadFromJsonAsync(ApiJson.Default.ProblemDto))?.Message);
+        HttpResponseMessage unknownKind = await client.PostAsJsonAsync("/api/moments", party with { Kind = "les" }, ApiJson.Default.MomentInput);
+        Assert.AreEqual(HttpStatusCode.BadRequest, unknownKind.StatusCode);
+
+        Assert.AreEqual(HttpStatusCode.NoContent, (await client.DeleteAsync($"/api/moments/{second.Id}")).StatusCode);
+        Assert.AreEqual(HttpStatusCode.NotFound, (await client.DeleteAsync($"/api/moments/{second.Id}")).StatusCode);
+    }
+
+    [TestMethod]
+    public async Task PhotosAreCheckedStoredAndForgottenWithTheirMoment()
+    {
+        HttpClient client = await SignedIn(Client());
+        byte[] png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3];
+        Assert.AreEqual(HttpStatusCode.Unauthorized, (await Client().PostAsync("/api/photos", Image(png, "image/png"))).StatusCode);
+
+        HttpResponseMessage notAnImage = await client.PostAsync("/api/photos", Image([1, 2, 3, 4], "image/jpeg"));
+        Assert.AreEqual("Dat is geen foto: kies een JPEG, PNG of WebP.", (await notAnImage.Content.ReadFromJsonAsync(ApiJson.Default.ProblemDto))?.Message);
+        Assert.AreEqual(HttpStatusCode.BadRequest, (await client.PostAsync("/api/photos", Image(new byte[5 * 1024 * 1024], "image/jpeg"))).StatusCode);
+
+        PhotoDto photo = await Read(await client.PostAsync("/api/photos", Image(png, "image/png")), ApiJson.Default.PhotoDto);
+        StringAssert.EndsWith(photo.Name, ".png");
+        HttpResponseMessage served = await Client().GetAsync($"/api/photos/{photo.Name}");
+        Assert.AreEqual("image/png", served.Content.Headers.ContentType?.MediaType);
+        CollectionAssert.AreEqual(png, await served.Content.ReadAsByteArrayAsync());
+        Assert.AreEqual(HttpStatusCode.NotFound, (await Client().GetAsync("/api/photos/..%2Fdansen.db")).StatusCode);
+
+        MomentInput withPhoto = new(new DateOnly(2026, 12, 5), MomentKinds.Party, "", "Feest", "", null, [], photo.Name);
+        MomentDto moment = await Read(await client.PostAsJsonAsync("/api/moments", withPhoto, ApiJson.Default.MomentInput), ApiJson.Default.MomentDto);
+        Assert.AreEqual(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/api/moments", withPhoto with { Photo = "0123456789abcdef0123456789abcdef.jpg" }, ApiJson.Default.MomentInput)).StatusCode);
+
+        Assert.AreEqual(HttpStatusCode.NoContent, (await client.DeleteAsync($"/api/moments/{moment.Id}")).StatusCode);
+        Assert.AreEqual(HttpStatusCode.NotFound, (await Client().GetAsync($"/api/photos/{photo.Name}")).StatusCode);
+    }
+
+    [TestMethod]
+    public async Task TheProfileStartsEmptyAndTheAdministratorFillsItIn()
+    {
+        Assert.IsTrue((await Client().GetFromJsonAsync("/api/profile", ApiJson.Default.ProfileDto))!.IsEmpty);
+
+        ProfileDto profile = new("Jip", "Ik leer dansen", "Sinds november.", ["Salsa LA", " ", "Meestal leider"], null);
+        Assert.AreEqual(HttpStatusCode.Unauthorized, (await Client().PutAsJsonAsync("/api/profile", profile, ApiJson.Default.ProfileDto)).StatusCode);
+
+        HttpClient client = await SignedIn(Client());
+        await Read(await client.PutAsJsonAsync("/api/profile", profile, ApiJson.Default.ProfileDto), ApiJson.Default.ProfileDto);
+        await Read(await client.PutAsJsonAsync("/api/profile", profile with { Name = "Jip W." }, ApiJson.Default.ProfileDto), ApiJson.Default.ProfileDto);
+
+        ProfileDto? read = await Client().GetFromJsonAsync("/api/profile", ApiJson.Default.ProfileDto);
+        Assert.AreEqual("Jip W.", read!.Name);
+        CollectionAssert.AreEqual(new[] { "Salsa LA", "Meestal leider" }, read.Facts.ToArray());
+
+        HttpResponseMessage tooMany = await client.PutAsJsonAsync("/api/profile", profile with { Facts = ["1", "2", "3", "4", "5", "6"] }, ApiJson.Default.ProfileDto);
+        Assert.AreEqual(HttpStatusCode.BadRequest, tooMany.StatusCode);
+    }
+
+    [TestMethod]
+    public async Task ATipCanBeFeaturedOnTheHomePage()
+    {
+        HttpClient client = await SignedIn(Client());
+        CourseDto course = await Read(await client.PostAsJsonAsync("/api/courses",
+            new CourseInput("Salsa 1", "salsa-la", "", ""), ApiJson.Default.CourseInput), ApiJson.Default.CourseDto);
+        LessonDto lesson = await Read(await client.PostAsJsonAsync("/api/lessons",
+            new LessonInput(course.Id, 1, null, "Basis", "", []), ApiJson.Default.LessonInput), ApiJson.Default.LessonDto);
+        TipDto tip = await Read(await client.PostAsJsonAsync("/api/tips",
+            new TipInput(lesson.Id, null, null, TipRoles.Both, "", "Stap klein.", Featured: true), ApiJson.Default.TipInput), ApiJson.Default.TipDto);
+        Assert.IsTrue(tip.Featured);
+
+        TipDto plain = await Read(await client.PutAsJsonAsync($"/api/tips/{tip.Id}",
+            new TipInput(lesson.Id, null, null, TipRoles.Both, "", "Stap klein."), ApiJson.Default.TipInput), ApiJson.Default.TipDto);
+        Assert.IsFalse(plain.Featured);
+    }
+
+    [TestMethod]
+    public void SlugsAreLowerCaseWordsWithoutAccents() =>
+        Assert.AreEqual("een-cafe-s-avonds-en-n-draai", DanceVisualiser.Server.Api.DiaryEndpoints.Slugify("  Eén café 's avonds, en ñ draai! "));
+
+    private static ByteArrayContent Image(byte[] bytes, string type)
+    {
+        ByteArrayContent content = new(bytes);
+        content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(type);
+        return content;
+    }
+
+    [TestMethod]
     public async Task UnknownApiPathsAre404AndPagesFallBackToTheApp()
     {
         HttpClient client = Client();

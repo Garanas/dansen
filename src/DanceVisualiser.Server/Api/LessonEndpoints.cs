@@ -125,6 +125,7 @@ internal static class LessonEndpoints
                 Role = input.Role,
                 Category = input.Category.Trim(),
                 Text = input.Text.Trim(),
+                Featured = input.Featured,
                 CreatedAt = DateTimeOffset.UtcNow,
             };
             db.Tips.Add(tip);
@@ -151,7 +152,7 @@ internal static class LessonEndpoints
             }
 
             tip.Figure = string.IsNullOrEmpty(input.Figure) ? null : input.Figure;
-            (tip.Count, tip.Role, tip.Category, tip.Text) = (input.Count, input.Role, input.Category.Trim(), input.Text.Trim());
+            (tip.Count, tip.Role, tip.Category, tip.Text, tip.Featured) = (input.Count, input.Role, input.Category.Trim(), input.Text.Trim(), input.Featured);
             await db.SaveChangesAsync(ct);
             return Results.Ok(tip.ToDto());
         });
@@ -160,7 +161,7 @@ internal static class LessonEndpoints
             await db.Tips.Where(t => t.Id == id).ExecuteDeleteAsync(ct) > 0 ? Results.NoContent() : Results.NotFound());
     }
 
-    private static IResult Refuse(string message, string field) =>
+    internal static IResult Refuse(string message, string field) =>
         Results.BadRequest(new ProblemDto(message, new Dictionary<string, string> { [field] = message }));
 
     private static IResult? Check(CourseInput input, Catalog catalog)

@@ -4,7 +4,7 @@
 @inject LessonsService LessonData
 @inject SessionService Sessions
 
-<PageTitle>Lessen beheren · Dansen</PageTitle>
+<PageTitle>Beheer · Dansen</PageTitle>
 
 @if (catalog is null)
 {
@@ -14,14 +14,14 @@ else if (!Sessions.Session.IsAdmin)
 {
     <section class="page narrow">
         <p class="eyebrow">Beheer</p>
-        <h1>Lessen beheren</h1>
+        <h1>Beheer</h1>
         @if (!Sessions.Session.LoginAvailable)
         {
             <p class="lead">Inloggen staat uit: er is op deze server geen beheerderswachtwoord ingesteld.</p>
         }
         else
         {
-            <p class="lead">Log in om lessen en tips toe te voegen of aan te passen. Bekijken kan iedereen.</p>
+            <p class="lead">Log in om het dagboek, de lessen en de tips aan te passen. Bekijken kan iedereen.</p>
             <form class="card login" @onsubmit="LoginAsync" @onsubmit:preventDefault>
                 <label class="field">
                     <span>Wachtwoord</span>
@@ -42,10 +42,28 @@ else
         <div class="row between">
             <div>
                 <p class="eyebrow">Beheer</p>
-                <h1>Lessen beheren</h1>
+                <h1>@(Deel switch { "dagboek" => "Dagboek", "over-mij" => "Over mij", _ => "Lessen" })</h1>
             </div>
             <button type="button" class="btn-secondary" @onclick="LogoutAsync">Uitloggen</button>
         </div>
+        <nav class="tabs" aria-label="Onderdeel">
+            <a class="tab @(Deel == "dagboek" ? "on" : "")" href="beheer?deel=dagboek">Dagboek</a>
+            <a class="tab @(Deel is null or "lessen" ? "on" : "")" href="beheer">Lessen</a>
+            <a class="tab @(Deel == "over-mij" ? "on" : "")" href="beheer?deel=over-mij">Over mij</a>
+        </nav>
+    </section>
+
+    @if (Deel == "dagboek")
+    {
+        <section class="page"><DiaryAdmin Catalog="catalog" /></section>
+    }
+    else if (Deel == "over-mij")
+    {
+        <section class="page narrow"><ProfileAdmin /></section>
+    }
+    else
+    {
+    <section class="page">
         @if (message is not null)
         {
             <p class="error" role="alert">@message</p>
@@ -102,7 +120,13 @@ else
                             @foreach (TipDto tip in lesson.Tips)
                             {
                                 <li>
-                                    <span class="badge">@Dutch.Role(tip.Role)@(tip.Count is null ? "" : $", tel {tip.Count}")</span>
+                                    <span class="row">
+                                        <span class="badge">@Dutch.Role(tip.Role)@(tip.Count is null ? "" : $", tel {tip.Count}")</span>
+                                        @if (tip.Featured)
+                                        {
+                                            <span class="badge accent">op de voorpagina</span>
+                                        }
+                                    </span>
                                     <span>@tip.Text</span>
                                     <span class="faint small block">@(tip.Figure is null ? "algemeen" : catalog.FindFigure(course.Dance, tip.Figure)?.Name ?? tip.Figure)@(string.IsNullOrEmpty(tip.Category) ? "" : $" · {tip.Category}")</span>
                                     <span class="row">
@@ -146,6 +170,7 @@ else
                                 </label>
                                 <label class="field"><span>Soort</span><input class="input" @bind="tipForm.Category" placeholder="houding, timing…" maxlength="40" /></label>
                                 <label class="field wide"><span>Tip</span><textarea class="input" rows="2" @bind="tipForm.Text" maxlength="400"></textarea></label>
+                                <label class="check wide"><input type="checkbox" @bind="tipForm.Featured" /> Op de voorpagina, als de tip die bleef hangen</label>
                                 <div class="row wide">
                                     <button type="button" class="btn-primary small" disabled="@busy" @onclick="SaveTipAsync">@(tipForm.Id is null ? "Tip toevoegen" : "Tip opslaan")</button>
                                     <button type="button" class="btn-secondary small" @onclick="() => tipForm = new()">Annuleren</button>
@@ -190,9 +215,12 @@ else
             </article>
         }
     </section>
+    }
 }
 
 @code {
+    [SupplyParameterFromQuery] public string? Deel { get; set; }
+
     private Catalog? catalog;
     private IReadOnlyList<CourseDto> courses = [];
     private string? error, message;
@@ -224,6 +252,7 @@ else
         public int LessonId;
         public string Figure = "", Role = TipRoles.Both, Category = "", Text = "";
         public int Count;
+        public bool Featured;
     }
 
     protected override async Task OnInitializedAsync()
@@ -271,7 +300,7 @@ else
         lessonForm = new LessonForm { Id = lesson.Id, CourseId = course.Id, Number = lesson.Number, Date = lesson.Date, Title = lesson.Title, Notes = lesson.Notes, Figures = [.. lesson.Figures] };
 
     private void EditTip(CourseDto course, LessonDto lesson, TipDto tip) =>
-        tipForm = new TipForm { Id = tip.Id, LessonId = lesson.Id, Figure = tip.Figure ?? "", Count = tip.Count ?? 0, Role = tip.Role, Category = tip.Category, Text = tip.Text };
+        tipForm = new TipForm { Id = tip.Id, LessonId = lesson.Id, Figure = tip.Figure ?? "", Count = tip.Count ?? 0, Role = tip.Role, Category = tip.Category, Text = tip.Text, Featured = tip.Featured };
 
     private void Toggle(string figure, bool on)
     {
@@ -317,7 +346,7 @@ else
         {
             Result<TipDto> result = await Sessions.SaveTipAsync(tipForm.Id, new TipInput(
                 tipForm.LessonId, tipForm.Figure == "" ? null : tipForm.Figure, tipForm.Count == 0 ? null : tipForm.Count,
-                tipForm.Role, tipForm.Category, tipForm.Text));
+                tipForm.Role, tipForm.Category, tipForm.Text, tipForm.Featured));
             if (result.Ok)
             {
                 tipForm = new();

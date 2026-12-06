@@ -6,7 +6,7 @@ using DanceVisualiser.Choreography.Api;
 namespace DanceVisualiser.Viewer.Services;
 
 /// <summary>The administrator's session (a cookie the server sets) and the edits only the administrator may make.</summary>
-public sealed class SessionService(HttpClient http, LessonsService lessons)
+public sealed class SessionService(HttpClient http, LessonsService lessons, DiaryService diary)
 {
     public SessionDto Session { get; private set; } = new(false, false);
 
@@ -60,10 +60,31 @@ public sealed class SessionService(HttpClient http, LessonsService lessons)
     public Task<Result<TipDto>> SaveTipAsync(int? id, TipInput input) =>
         Send(id is null ? HttpMethod.Post : HttpMethod.Put, id is null ? "api/tips" : $"api/tips/{id}", input, ApiJson.Default.TipInput, ApiJson.Default.TipDto);
 
+    public Task<Result<MomentDto>> SaveMomentAsync(int? id, MomentInput input) =>
+        Send(id is null ? HttpMethod.Post : HttpMethod.Put, id is null ? "api/moments" : $"api/moments/{id}", input, ApiJson.Default.MomentInput, ApiJson.Default.MomentDto);
+
+    public Task<Result<ProfileDto>> SaveProfileAsync(ProfileDto input) =>
+        Send(HttpMethod.Put, "api/profile", input, ApiJson.Default.ProfileDto, ApiJson.Default.ProfileDto);
+
+    /// <summary>Uploads a photo the browser has already made small (a JPEG); returns its name.</summary>
+    public async Task<Result<PhotoDto>> UploadPhotoAsync(Stream jpeg)
+    {
+        using StreamContent content = new(jpeg);
+        content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/jpeg");
+        HttpResponseMessage response = await http.PostAsync("api/photos", content);
+        if (!response.IsSuccessStatusCode)
+        {
+            return new Result<PhotoDto>(null, await Failure(response));
+        }
+
+        return new Result<PhotoDto>(await response.Content.ReadFromJsonAsync(ApiJson.Default.PhotoDto), null);
+    }
+
     public async Task<string?> DeleteAsync(string path)
     {
         HttpResponseMessage response = await http.DeleteAsync(path);
         lessons.Invalidate();
+        diary.Invalidate();
         return response.IsSuccessStatusCode ? null : await Failure(response);
     }
 
@@ -72,6 +93,7 @@ public sealed class SessionService(HttpClient http, LessonsService lessons)
         using HttpRequestMessage request = new(method, path) { Content = JsonContent.Create(input, inType) };
         HttpResponseMessage response = await http.SendAsync(request);
         lessons.Invalidate();
+        diary.Invalidate();
         if (!response.IsSuccessStatusCode)
         {
             return new Result<TOut>(default, await Failure(response));

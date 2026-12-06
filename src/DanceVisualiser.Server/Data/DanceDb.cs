@@ -3,8 +3,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DanceVisualiser.Server.Data;
 
-/// <summary>Lessons and tips: what changes from week to week, kept in SQLite (Data:Path/dansen.db).
-/// Figures and routines are files in content/, under source control.</summary>
+/// <summary>Lessons, tips, the diary and the profile: what changes from week to week, kept in SQLite
+/// (Data:Path/dansen.db). Figures and routines are files in content/, under source control.</summary>
 public sealed class DanceDb(DbContextOptions<DanceDb> options) : DbContext(options)
 {
     public DbSet<Course> Courses => Set<Course>();
@@ -12,6 +12,10 @@ public sealed class DanceDb(DbContextOptions<DanceDb> options) : DbContext(optio
     public DbSet<Lesson> Lessons => Set<Lesson>();
 
     public DbSet<Tip> Tips => Set<Tip>();
+
+    public DbSet<Moment> Moments => Set<Moment>();
+
+    public DbSet<Profile> Profiles => Set<Profile>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -37,6 +41,25 @@ public sealed class DanceDb(DbContextOptions<DanceDb> options) : DbContext(optio
             e.Property(t => t.Category).HasMaxLength(Limits.Category);
             e.Property(t => t.Text).HasMaxLength(Limits.Tip);
         });
+        model.Entity<Moment>(e =>
+        {
+            e.Property(m => m.Slug).HasMaxLength(Limits.Slug);
+            e.HasIndex(m => m.Slug).IsUnique();
+            e.HasIndex(m => m.Date);
+            e.Property(m => m.Kind).HasMaxLength(16);
+            e.Property(m => m.Place).HasMaxLength(Limits.Name);
+            e.Property(m => m.Title).HasMaxLength(Limits.Name);
+            e.Property(m => m.Text).HasMaxLength(Limits.Story);
+            e.Property(m => m.Dance).HasMaxLength(Limits.Id);
+            e.Property(m => m.Photo).HasMaxLength(Limits.Id);
+        });
+        model.Entity<Profile>(e =>
+        {
+            e.Property(p => p.Name).HasMaxLength(Limits.Name);
+            e.Property(p => p.Headline).HasMaxLength(Limits.Name);
+            e.Property(p => p.Intro).HasMaxLength(Limits.Text);
+            e.Property(p => p.Photo).HasMaxLength(Limits.Id);
+        });
     }
 }
 
@@ -47,6 +70,12 @@ public static class Limits
     public const int Category = 40;
     public const int Tip = 400;
     public const int Text = 2000;
+    /// <summary>The text of a diary moment: a short story, a few paragraphs.</summary>
+    public const int Story = 8000;
+    public const int Slug = 90;
+    public const int Fact = 60;
+    public const int Facts = 5;
+    public const int Figures = 30;
 }
 
 public sealed class Course
@@ -92,7 +121,44 @@ public sealed class Tip
     public required string Role { get; set; }
     public string Category { get; set; } = "";
     public required string Text { get; set; }
+    /// <summary>Shown on the home page as the tip that stuck.</summary>
+    public bool Featured { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
 
-    public TipDto ToDto() => new(Id, LessonId, Figure, Count, Role, Category, Text);
+    public TipDto ToDto() => new(Id, LessonId, Figure, Count, Role, Category, Text, Featured);
+}
+
+/// <summary>A diary moment (<see cref="MomentKinds"/>): an evening out, a workshop, practice at home.</summary>
+public sealed class Moment
+{
+    public int Id { get; set; }
+    /// <summary>The address, dagboek/{slug}: the date and the first title, fixed so links keep working.</summary>
+    public required string Slug { get; set; }
+    public DateOnly Date { get; set; }
+    public required string Kind { get; set; }
+    public string Place { get; set; } = "";
+    public required string Title { get; set; }
+    /// <summary>Paragraphs separated by an empty line.</summary>
+    public string Text { get; set; } = "";
+    /// <summary>The dance the figures belong to, or none.</summary>
+    public string? Dance { get; set; }
+    public List<string> Figures { get; set; } = [];
+    /// <summary>A photo in the data folder (<see cref="PhotoStore"/>), or none.</summary>
+    public string? Photo { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+
+    public MomentDto ToDto() => new(Id, Slug, Date, Kind, Place, Title, Text, Dance, Figures, Photo);
+}
+
+/// <summary>Who the site is about: one row at most.</summary>
+public sealed class Profile
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = "";
+    public string Headline { get; set; } = "";
+    public string Intro { get; set; } = "";
+    public List<string> Facts { get; set; } = [];
+    public string? Photo { get; set; }
+
+    public ProfileDto ToDto() => new(Name, Headline, Intro, Facts, Photo);
 }

@@ -1,0 +1,52 @@
+@inject DiaryService DiaryData
+@inject SessionService Sessions
+
+@* /beheer?deel=over-mij: the head of the home page. *@
+
+@if (loaded)
+{
+    <div class="card">
+        <h2 class="card-title">Over mij</h2>
+        <p class="muted small">Dit staat bovenaan de voorpagina. Leeg gelaten zegt de voorpagina wat de site is, zonder naam.</p>
+        <div class="form-grid">
+            <label class="field"><span>Naam</span><input class="input" @bind="name" maxlength="120" /></label>
+            <label class="field wide"><span>Kop</span><input class="input" @bind="headline" placeholder="Ik leer dansen, en ik schrijf het op" maxlength="120" /></label>
+            <label class="field wide"><span>Introductie</span><textarea class="input" rows="4" @bind="intro" maxlength="2000"></textarea></label>
+            <label class="field wide">
+                <span>Feitjes (één per regel, hooguit vijf)</span>
+                <textarea class="input" rows="3" @bind="facts" placeholder="Danst sinds november 2026"></textarea>
+            </label>
+            <div class="wide"><PhotoField Label="Foto van mij" @bind-Value="photo" /></div>
+        </div>
+        @if (message is not null)
+        {
+            <p class="@(saved ? "ok" : "error")" role="status">@message</p>
+        }
+        <div class="row">
+            <button type="button" class="btn-primary" disabled="@busy" @onclick="SaveAsync">Opslaan</button>
+        </div>
+    </div>
+}
+
+@code {
+    private bool loaded, busy, saved;
+    private string name = "", headline = "", intro = "", facts = "";
+    private string? photo, message;
+
+    protected override async Task OnInitializedAsync()
+    {
+        DiaryData.Invalidate();
+        ProfileDto profile = await DiaryData.ProfileAsync();
+        (name, headline, intro, facts, photo) = (profile.Name, profile.Headline, profile.Intro, string.Join("\n", profile.Facts), profile.Photo);
+        loaded = true;
+    }
+
+    private async Task SaveAsync()
+    {
+        busy = true;
+        string[] lines = facts.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        Result<ProfileDto> result = await Sessions.SaveProfileAsync(new ProfileDto(name, headline, intro, lines, photo));
+        (saved, message) = result.Ok ? (true, "Opgeslagen.") : (false, result.Error);
+        busy = false;
+    }
+}

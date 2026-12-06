@@ -13,6 +13,7 @@ builder.Services.AddScoped<Settings>();
 builder.Services.AddScoped<ThemeService>();
 builder.Services.AddScoped<CatalogService>();
 builder.Services.AddScoped<LessonsService>();
+builder.Services.AddScoped<DiaryService>();
 builder.Services.AddScoped<SessionService>();
 builder.Services.AddScoped<DraftStore>();
 

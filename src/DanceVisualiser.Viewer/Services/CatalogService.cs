@@ -33,4 +33,13 @@ public static class Links
     public static string Dance(string dance) => $"pasjes/{Uri.EscapeDataString(dance)}";
 
     public static string Edit(Figure figure) => $"editor?pasje={Uri.EscapeDataString(figure.Key)}";
+
+    public static string Moment(MomentDto moment) => $"dagboek/{Uri.EscapeDataString(moment.Slug)}";
+
+    /// <summary>A lesson on the Lessons page.</summary>
+    public static string LessonPage(LessonDto lesson) => $"lessen#les-{lesson.Id}";
+
+    public static string Diary(string? kind = null) => kind is null ? "dagboek" : $"dagboek?soort={Uri.EscapeDataString(kind)}";
+
+    public static string Photo(string name) => $"api/photos/{Uri.EscapeDataString(name)}";
 }

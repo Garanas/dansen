@@ -26,11 +26,12 @@ byte[] catalogJson = JsonSerializer.SerializeToUtf8Bytes(CatalogDto.From(catalog
 string catalogTag = $"\"{Convert.ToHexString(SHA256.HashData(catalogJson))[..16]}\"";
 builder.Services.AddSingleton(catalog);
 
-// Lessons and tips (SQLite) and the keys that protect the sign-in cookie, both in the data folder: on the
+// Lessons, tips and the diary (SQLite), the diary's photos and the keys that protect the sign-in cookie, both in the data folder: on the
 // VPS a volume at /data, so they survive a new image.
 string dataPath = Path.GetFullPath(builder.Configuration["Data:Path"] ?? "/data", builder.Environment.ContentRootPath);
 Directory.CreateDirectory(dataPath);
 builder.Services.AddDbContext<DanceDb>(options => options.UseSqlite($"Data Source={Path.Combine(dataPath, "dansen.db")}", sqlite => sqlite.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)));
+builder.Services.AddSingleton(new PhotoStore(Path.Combine(dataPath, "photos")));
 builder.Services.AddDataProtection()
     .SetApplicationName("dansen")
     .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(dataPath, "keys")));
@@ -113,6 +114,7 @@ app.MapGet("/api/catalog", (HttpContext context) =>
 
 app.MapAuthEndpoints();
 app.MapLessonEndpoints();
+app.MapDiaryEndpoints();
 app.MapGet("/healthz", () => Results.Text("ok"));
 
 // Unknown API paths are a 404; every other path is a page of the app.

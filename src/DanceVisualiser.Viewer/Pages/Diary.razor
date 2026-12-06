@@ -1,0 +1,109 @@
+@page "/dagboek"
+@inject CatalogService Catalogs
+@inject LessonsService Lessons
+@inject DiaryService DiaryData
+
+@* Every moment and every dated lesson on one timeline, newest first, grouped by month. The filter is a
+   link (dagboek?soort=feest), so a filtered diary can be shared. *@
+
+<PageTitle>Dagboek · Dansen</PageTitle>
+
+@if (catalog is null)
+{
+    <Loading Error="@error" />
+}
+else
+{
+    <section class="page diary">
+        <p class="eyebrow">Dagboek</p>
+        <h1>Mijn dansdagboek</h1>
+        <p class="lead">Wat ik leerde en meemaakte: lessen, feesten, workshops en avonden oefenen.</p>
+
+        @if (Kinds.Count > 1)
+        {
+            <nav class="tabs" aria-label="Soort">
+                <a class="tab @(Soort is null ? "on" : "")" href="@Links.Diary()" aria-current="@(Soort is null ? "page" : null)">Alles</a>
+                @foreach (string kind in Kinds)
+                {
+                    <a class="tab @(kind == Soort ? "on" : "")" href="@Links.Diary(kind)" aria-current="@(kind == Soort ? "page" : null)">@Dutch.Kinds(kind)</a>
+                }
+            </nav>
+        }
+
+        @if (Shown.Count == 0)
+        {
+            <div class="card empty"><p>Hier staat nog niets.</p></div>
+        }
+
+        @foreach (IGrouping<(int Year, int Month), DiaryEntry> month in Shown.GroupBy(e => (e.Date.Year, e.Date.Month)))
+        {
+            <h2 class="month">@Dutch.Month(new DateOnly(month.Key.Year, month.Key.Month, 1))</h2>
+            <ol class="timeline">
+                @foreach (DiaryEntry entry in month)
+                {
+                    string? dance = entry.Moment?.Dance ?? entry.Course?.Dance;
+                    IReadOnlyList<string> figures = entry.Moment?.Figures ?? entry.Lesson?.Figures ?? [];
+                    <li>
+                        <a class="card entry @(entry.Moment?.Photo is null ? "" : "with-photo")" href="@entry.Href">
+                            <span class="row">
+                                <KindBadge Kind="@entry.Kind" Text="@(entry.Lesson is null ? null : entry.Where(catalog))" />
+                                <span class="faint small">@Dutch.Date(entry.Date)@(entry.Moment is { Place.Length: > 0 } m ? $" · {m.Place}" : "")</span>
+                            </span>
+                            <h3>@entry.Title</h3>
+                            @if (entry.Lesson?.Tips.FirstOrDefault() is TipDto tip)
+                            {
+                                <p class="quote">@tip.Text<span class="faint small block">Tip van de docent@(tip.Count is null ? "" : $", tel {tip.Count}")</span></p>
+                            }
+                            else if (entry.Summary.Length > 0)
+                            {
+                                <p class="muted clamp">@entry.Summary</p>
+                            }
+                            @if (dance is not null && figures.Count > 0)
+                            {
+                                <span class="row">
+                                    @foreach (string id in figures)
+                                    {
+                                        <span class="seg">@(catalog.FindFigure(dance, id)?.Name ?? id)</span>
+                                    }
+                                </span>
+                            }
+                            @if (entry.Moment?.Photo is string photo)
+                            {
+                                <img class="entry-photo" src="@Links.Photo(photo)" alt="" loading="lazy" />
+                            }
+                        </a>
+                    </li>
+                }
+            </ol>
+        }
+    </section>
+}
+
+@code {
+    [SupplyParameterFromQuery] public string? Soort { get; set; }
+
+    private Catalog? catalog;
+    private IReadOnlyList<DiaryEntry> entries = [];
+    private string? error;
+
+    /// <summary>The kinds that occur, lessons first: only those get a filter.</summary>
+    private List<string> Kinds => entries.Select(e => e.Kind).Distinct()
+        .OrderBy(k => Array.IndexOf<string>([MomentKinds.Lesson, .. MomentKinds.All], k)).ToList();
+
+    private List<DiaryEntry> Shown => entries.Where(e => Soort is null || e.Kind == Soort).ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            Task<IReadOnlyList<MomentDto>> moments = DiaryData.MomentsAsync();
+            IReadOnlyList<CourseDto> courses = await Lessons.GetAsync();
+            entries = DiaryEntry.Build(await moments, courses);
+            catalog = await Catalogs.GetAsync();
+        }
+        catch (HttpRequestException)
+        {
+            error = "Het dagboek kon niet geladen worden.";
+        }
+    }
+}
