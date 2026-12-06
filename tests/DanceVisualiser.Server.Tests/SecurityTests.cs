@@ -111,6 +111,17 @@ public sealed class SecurityTests
         Assert.AreEqual(HttpStatusCode.Unauthorized, (await after.SendAsync(change)).StatusCode);
     }
 
+    [TestMethod]
+    public async Task ANullWhereNoneIsAllowedIsABadRequest()
+    {
+        HttpClient client = Client();
+        Assert.AreEqual(HttpStatusCode.OK, (await client.PostAsJsonAsync(ApiRoutes.Auth.Login, new LoginInput(Password), ApiJson.Default.LoginInput)).StatusCode);
+
+        using StringContent body = new("""{"name":"Cursus","dance":"salsa-la","school":null,"description":""}""", System.Text.Encoding.UTF8, "application/json");
+        HttpResponseMessage response = await client.PostAsync(ApiRoutes.Courses.Base, body);
+        Assert.AreEqual(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
     private static async Task<SessionDto> Session(HttpClient client, string cookie)
     {
         using HttpRequestMessage request = new(HttpMethod.Get, ApiRoutes.Auth.Session);
