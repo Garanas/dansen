@@ -66,6 +66,13 @@ public sealed class SessionService(HttpClient http, LessonsService lessons, Diar
     public Task<Result<LocationDto>> SaveLocationAsync(int? id, LocationInput input) =>
         Send(id is null ? HttpMethod.Post : HttpMethod.Put, id is null ? ApiRoutes.Locations.Base : ApiRoutes.Locations.For(id.Value), input, ApiJson.Default.LocationInput, ApiJson.Default.LocationDto);
 
+    public Task<Result<MusicDto>> SaveMusicAsync(int? id, MusicInput input) =>
+        Send(id is null ? HttpMethod.Post : HttpMethod.Put, id is null ? ApiRoutes.Music.Base : ApiRoutes.Music.For(id.Value), input, ApiJson.Default.MusicInput, ApiJson.Default.MusicDto);
+
+    /// <summary>What YouTube or Spotify tells about a pasted link (title, artist, picture).</summary>
+    public Task<Result<MusicLookupDto>> LookupMusicAsync(string url) =>
+        Send(HttpMethod.Post, ApiRoutes.Music.Lookup, new MusicLookupInput(url), ApiJson.Default.MusicLookupInput, ApiJson.Default.MusicLookupDto);
+
     public Task<Result<ProfileDto>> SaveProfileAsync(ProfileDto input) =>
         Send(HttpMethod.Put, ApiRoutes.Profile.Base, input, ApiJson.Default.ProfileDto, ApiJson.Default.ProfileDto);
 

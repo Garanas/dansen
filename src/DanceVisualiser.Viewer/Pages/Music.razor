@@ -1,0 +1,108 @@
+@page "/muziek"
+@inject CatalogService Catalogs
+@inject LessonsService Lessons
+@inject DiaryService DiaryData
+
+@* The music I dance to: songs and playlists on YouTube, Spotify and Tidal, per dance and with my own
+   labels. The filters are links (muziek?dans=bachata&label=feest), so a filtered list can be shared.
+   Music for no dance in particular shows under every dance. *@
+
+<PageTitle>Muziek · Dansen</PageTitle>
+
+@if (catalog is null)
+{
+    <Loading Error="@error" />
+}
+else
+{
+    <section class="page">
+        <p class="eyebrow">Muziek</p>
+        <h1>Muziek om op te dansen</h1>
+        <p class="lead">Nummers en playlists die ik fijn vind om op te dansen of te oefenen. Klik op een plaatje om te luisteren.</p>
+
+        @if (music.Count == 0)
+        {
+            <div class="card empty"><p>Er staat nog geen muziek op de site.</p></div>
+        }
+        else
+        {
+            @if (Dances.Count > 1)
+            {
+                <nav class="tabs" aria-label="Dans">
+                    <a class="tab @(Dans is null ? "on" : "")" href="@Links.Music(tag: Label)" aria-current="@(Dans is null ? "page" : null)">Alles</a>
+                    @foreach (DanceStyle dance in Dances)
+                    {
+                        <a class="tab @(dance.Id == Dans ? "on" : "")" href="@Links.Music(dance.Id, Label)" aria-current="@(dance.Id == Dans ? "page" : null)">@dance.Name</a>
+                    }
+                </nav>
+            }
+
+            @if (Tags.Count > 0)
+            {
+                <div class="row" aria-label="Labels">
+                    @foreach (string tag in Tags)
+                    {
+                        bool on = tag == Label;
+                        <a class="seg @(on ? "on" : "")" href="@Links.Music(Dans, on ? null : tag)" aria-current="@(on ? "page" : null)">@tag</a>
+                    }
+                </div>
+            }
+
+            @if (Shown.Count == 0)
+            {
+                <div class="card empty"><p>Hier staat nog niets.</p></div>
+            }
+
+            <div class="music-grid">
+                @foreach (MusicDto item in Shown)
+                {
+                    <MusicCard @key="item.Id" Music="item" DanceName="@(item.Dance is null ? null : catalog.FindDance(item.Dance)?.Name)" UsedBy="UsedBy(item)" />
+                }
+            </div>
+        }
+    </section>
+}
+
+@code {
+    [SupplyParameterFromQuery] public string? Dans { get; set; }
+
+    [SupplyParameterFromQuery] public string? Label { get; set; }
+
+    private Catalog? catalog;
+    private IReadOnlyList<MusicDto> music = [];
+    private IReadOnlyList<MomentDto> moments = [];
+    private IReadOnlyList<CourseDto> courses = [];
+    private string? error;
+
+    /// <summary>The dances that have music of their own: only those get a filter.</summary>
+    private List<DanceStyle> Dances => catalog!.Dances.Where(d => music.Any(m => m.Dance == d.Id)).OrderBy(d => d.Name).ToList();
+
+    private IEnumerable<MusicDto> OfDance => Dans is null ? music : music.Where(m => m.Dance is null || m.Dance == Dans);
+
+    /// <summary>The labels within the chosen dance, most used first.</summary>
+    private List<string> Tags => OfDance.SelectMany(m => m.Tags).GroupBy(t => t).OrderByDescending(g => g.Count()).ThenBy(g => g.Key).Select(g => g.Key).ToList();
+
+    private List<MusicDto> Shown => OfDance.Where(m => Label is null || m.Tags.Contains(Label)).ToList();
+
+    private List<(string, string)> UsedBy(MusicDto item) =>
+        moments.Where(m => m.Music?.Contains(item.Id) == true).Select(m => (m.Title, Links.Moment(m)))
+            .Concat(courses.Where(c => c.Music?.Contains(item.Id) == true).Select(c => (c.Name, "lessen")))
+            .ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            Task<IReadOnlyList<MusicDto>> loadMusic = DiaryData.MusicAsync();
+            Task<IReadOnlyList<MomentDto>> loadMoments = DiaryData.MomentsAsync();
+            courses = await Lessons.GetAsync();
+            moments = await loadMoments;
+            music = await loadMusic;
+            catalog = await Catalogs.GetAsync();
+        }
+        catch (HttpRequestException)
+        {
+            error = "De muziek kon niet geladen worden.";
+        }
+    }
+}

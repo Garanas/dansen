@@ -14,6 +14,7 @@ internal static class LessonEndpoints
         {
             List<Course> courses = await db.Courses.AsNoTracking()
                 .Include(c => c.Lessons).ThenInclude(l => l.Tips)
+                .Include(c => c.Music)
                 .OrderBy(c => c.Name).ToListAsync(ct);
             return Results.Ok(courses.Select(c => c.ToDto()).ToList());
         });
@@ -27,7 +28,13 @@ internal static class LessonEndpoints
                 return problem;
             }
 
-            Course course = new() { Name = input.Name.Trim(), Dance = input.Dance, School = input.School.Trim(), Description = input.Description.Trim(), LocationId = input.LocationId };
+            (List<MusicItem> music, IResult? wrongMusic) = await MusicEndpoints.FindMusic(input.Music, db, ct);
+            if (wrongMusic is not null)
+            {
+                return wrongMusic;
+            }
+
+            Course course = new() { Name = input.Name.Trim(), Dance = input.Dance, School = input.School.Trim(), Description = input.Description.Trim(), LocationId = input.LocationId, Music = music };
             db.Courses.Add(course);
             await db.SaveChangesAsync(ct);
             return Results.Created(ApiRoutes.Courses.For(course.Id), course.ToDto());
@@ -35,7 +42,7 @@ internal static class LessonEndpoints
 
         admin.MapPut(ApiRoutes.Courses.ById, async (int id, CourseInput input, DanceDb db, Catalog catalog, CancellationToken ct) =>
         {
-            Course? course = await db.Courses.Include(c => c.Lessons).ThenInclude(l => l.Tips).FirstOrDefaultAsync(c => c.Id == id, ct);
+            Course? course = await db.Courses.Include(c => c.Lessons).ThenInclude(l => l.Tips).Include(c => c.Music).FirstOrDefaultAsync(c => c.Id == id, ct);
             if (course is null)
             {
                 return Results.NotFound();
@@ -51,6 +58,13 @@ internal static class LessonEndpoints
                 return Refuse("Een cursus met lessen houdt zijn dans: de pasjes van de lessen horen bij die dans.", "dance");
             }
 
+            (List<MusicItem> music, IResult? wrongMusic) = await MusicEndpoints.FindMusic(input.Music, db, ct);
+            if (wrongMusic is not null)
+            {
+                return wrongMusic;
+            }
+
+            MusicEndpoints.Link(course.Music, music);
             (course.Name, course.Dance, course.School, course.Description, course.LocationId) = (input.Name.Trim(), input.Dance, input.School.Trim(), input.Description.Trim(), input.LocationId);
             await db.SaveChangesAsync(ct);
             return Results.Ok(course.ToDto());

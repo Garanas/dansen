@@ -42,6 +42,16 @@ else
                 {
                     <p>@course.Description</p>
                 }
+                @if (course.Music is { Count: > 0 } ids)
+                {
+                    <h3 class="subsection-title">Muziek uit de lessen</h3>
+                    <div class="music-grid">
+                        @foreach (MusicDto item in music.Where(m => ids.Contains(m.Id)))
+                        {
+                            <MusicCard @key="item.Id" Music="item" Compact="true" />
+                        }
+                    </div>
+                }
                 <ol class="lesson-list">
                     @foreach (LessonDto lesson in course.Lessons.OrderByDescending(l => l.Number))
                     {
@@ -109,6 +119,7 @@ else
     private Catalog? catalog;
     private IReadOnlyList<CourseDto> courses = [];
     private IReadOnlyList<LocationDto> locations = [];
+    private IReadOnlyList<MusicDto> music = [];
     private string? error;
 
     protected override async Task OnInitializedAsync()
@@ -118,6 +129,7 @@ else
             catalog = await Catalogs.GetAsync();
             courses = await LessonData.GetAsync();
             locations = await DiaryData.LocationsAsync();
+            music = await DiaryData.MusicAsync();
         }
         catch (HttpRequestException)
         {

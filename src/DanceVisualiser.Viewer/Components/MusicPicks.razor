@@ -1,0 +1,34 @@
+@* The music of a moment or course, ticked from the collection (Beheer > Muziek). Music of the given dance
+   and music for any dance first. *@
+
+@if (Music.Count > 0)
+{
+    <fieldset class="figure-picks">
+        <legend>@Legend</legend>
+        @foreach (MusicDto item in Music.OrderBy(m => m.Dance is null || m.Dance == Dance ? 0 : 1).ThenBy(m => m.Title))
+        {
+            int id = item.Id;
+            <label class="check"><input type="checkbox" checked="@Selected.Contains(id)" @onchange="e => Toggle(id, (bool)e.Value!)" /> @item.Title <span class="faint small">@MusicProviders.Name(item.Provider)</span></label>
+        }
+    </fieldset>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<MusicDto> Music { get; set; } = [];
+
+    /// <summary>The ids ticked; changed in place.</summary>
+    [Parameter, EditorRequired] public List<int> Selected { get; set; } = [];
+
+    [Parameter] public string? Dance { get; set; }
+
+    [Parameter] public string Legend { get; set; } = "Muziek";
+
+    private void Toggle(int id, bool on)
+    {
+        Selected.Remove(id);
+        if (on)
+        {
+            Selected.Add(id);
+        }
+    }
+}

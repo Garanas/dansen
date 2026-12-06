@@ -62,6 +62,7 @@
             }
         </fieldset>
     }
+    <MusicPicks Music="music" Selected="form.Music" Dance="@form.Dance" Legend="Muziek van deze dag" />
     <div class="row">
         <button type="button" class="btn-primary" disabled="@busy" @onclick="SaveAsync">Opslaan</button>
         @if (form.Id is not null)
@@ -100,6 +101,7 @@
 
     private IReadOnlyList<MomentDto> moments = [];
     private IReadOnlyList<LocationDto> locations = [];
+    private IReadOnlyList<MusicDto> music = [];
     private MomentForm form = new();
     private string? message;
     private bool busy;
@@ -112,6 +114,7 @@
         public string? Photo;
         public int LocationId;
         public List<string> Figures = [];
+        public List<int> Music = [];
     }
 
     protected override async Task OnInitializedAsync() => await ReloadAsync();
@@ -121,12 +124,13 @@
         DiaryData.Invalidate();
         moments = await DiaryData.MomentsAsync();
         locations = await DiaryData.LocationsAsync();
+        music = await DiaryData.MusicAsync();
     }
 
     private void Edit(MomentDto m) => form = new MomentForm
     {
         Id = m.Id, Kind = m.Kind, Date = m.Date, Place = m.Place, Title = m.Title, Text = m.Text,
-        Dance = m.Dance ?? "", Photo = m.Photo, Figures = [.. m.Figures], LocationId = m.LocationId ?? 0,
+        Dance = m.Dance ?? "", Photo = m.Photo, Figures = [.. m.Figures], LocationId = m.LocationId ?? 0, Music = [.. m.Music ?? []],
     };
 
     private void ChooseDance(ChangeEventArgs e)
@@ -148,7 +152,7 @@
     {
         busy = true;
         MomentInput input = new(form.Date, form.Kind, form.Place, form.Title, form.Text, form.Dance.Length == 0 ? null : form.Dance, form.Figures, form.Photo,
-            form.LocationId == 0 ? null : form.LocationId);
+            form.LocationId == 0 ? null : form.LocationId, form.Music);
         Result<MomentDto> result = await Sessions.SaveMomentAsync(form.Id, input);
         message = result.Error;
         if (result.Ok)

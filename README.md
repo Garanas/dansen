@@ -16,14 +16,15 @@ Het is geen lesmethode voor iedereen, maar een persoonlijk dansdagboek met de pa
 | `/pasjes`, `/oefenen` | De pasjes die ik ken, en de vloer om ze af te spelen en mee te oefenen. |
 | `/lessen` | Per cursus wat er in elke les aan bod kwam, met de tips van de docent. |
 | `/plekken` | De dansscholen, zalen en cafés waar ik dans, op een kaart, met per plek wat ik er meemaakte. |
+| `/muziek` | Nummers en playlists op YouTube, Spotify en Tidal om op te dansen, per dans en met mijn eigen labels. |
 | `/uitleg`, `/editor` | Zo lees je de voetjes, en zo zet ik een pasje in elkaar. |
-| `/beheer` | Waar ik het dagboek, de lessen, de plekken en de kop van de voorpagina bijhoud (achter een wachtwoord). |
+| `/beheer` | Waar ik het dagboek, de lessen, de plekken, de muziek en de kop van de voorpagina bijhoud (achter een wachtwoord). |
 
 ## Waar de inhoud staat
 
 - **Pasjes, dansstijlen en combinaties** staan als YAML in [`content/`](content/README.md) en gaan
   via source control. Nieuwe pasjes maak ik in de editor op de site, die het bestand schrijft.
-- **Het dagboek, de lessen, de tips, de plekken en de kop van de voorpagina** staan in een SQLite-database op
+- **Het dagboek, de lessen, de tips, de plekken, de muziek en de kop van de voorpagina** staan in een SQLite-database op
   de server, de **foto's** in de map `photos/` ernaast. Iedereen kan ze lezen; alleen de beheerder
   past ze aan.
 - **De kaart** is [Leaflet](https://leafletjs.com) (in `wwwroot/lib/leaflet`, BSD-2) met tegels van

@@ -19,6 +19,8 @@ public sealed class DanceDb(DbContextOptions<DanceDb> options) : DbContext(optio
 
     public DbSet<Location> Locations => Set<Location>();
 
+    public DbSet<MusicItem> Music => Set<MusicItem>();
+
     protected override void OnModelCreating(ModelBuilder model)
     {
         model.Entity<Course>(e =>
@@ -29,6 +31,7 @@ public sealed class DanceDb(DbContextOptions<DanceDb> options) : DbContext(optio
             e.Property(c => c.Description).HasMaxLength(Limits.Text);
             e.HasMany(c => c.Lessons).WithOne(l => l.Course).HasForeignKey(l => l.CourseId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<Location>().WithMany().HasForeignKey(c => c.LocationId).OnDelete(DeleteBehavior.SetNull);
+            e.HasMany(c => c.Music).WithMany().UsingEntity("CourseMusic");
         });
         model.Entity<Lesson>(e =>
         {
@@ -56,11 +59,26 @@ public sealed class DanceDb(DbContextOptions<DanceDb> options) : DbContext(optio
             e.Property(m => m.Dance).HasMaxLength(Limits.Id);
             e.Property(m => m.Photo).HasMaxLength(Limits.Id);
             e.HasOne<Location>().WithMany().HasForeignKey(m => m.LocationId).OnDelete(DeleteBehavior.SetNull);
+            e.HasMany(m => m.Music).WithMany().UsingEntity("MomentMusic");
         });
         model.Entity<Location>(e =>
         {
             e.Property(l => l.Name).HasMaxLength(Limits.Name);
             e.Property(l => l.City).HasMaxLength(Limits.Name);
+        });
+        // Deleting music removes its links to moments and courses (the join rows cascade), nothing else.
+        model.Entity<MusicItem>(e =>
+        {
+            e.ToTable("Music");
+            e.Property(m => m.Url).HasMaxLength(MusicLink.MaxLength);
+            e.HasIndex(m => m.Url).IsUnique();
+            e.Property(m => m.Provider).HasMaxLength(16);
+            e.Property(m => m.Kind).HasMaxLength(16);
+            e.Property(m => m.Title).HasMaxLength(Limits.Name);
+            e.Property(m => m.Artist).HasMaxLength(Limits.Name);
+            e.Property(m => m.Dance).HasMaxLength(Limits.Id);
+            e.Property(m => m.Note).HasMaxLength(Limits.Tip);
+            e.Property(m => m.Thumbnail).HasMaxLength(Limits.Id);
         });
         model.Entity<Profile>(e =>
         {
@@ -85,6 +103,11 @@ public static class Limits
     public const int Fact = 60;
     public const int Facts = 5;
     public const int Figures = 30;
+    /// <summary>Labels on one piece of music, and the length of each.</summary>
+    public const int Tags = 8;
+    public const int Tag = 30;
+    /// <summary>Pieces of music linked to one moment or course.</summary>
+    public const int MusicLinks = 20;
 }
 
 public sealed class Course
@@ -98,9 +121,11 @@ public sealed class Course
     /// <summary>Where the course is taught, or none.</summary>
     public int? LocationId { get; set; }
     public List<Lesson> Lessons { get; set; } = [];
+    /// <summary>Music played in the lessons (a join table, CourseMusic).</summary>
+    public List<MusicItem> Music { get; set; } = [];
 
     public CourseDto ToDto() => new(Id, Name, Dance, School, Description,
-        Lessons.OrderBy(l => l.Number).Select(l => l.ToDto()).ToList(), LocationId);
+        Lessons.OrderBy(l => l.Number).Select(l => l.ToDto()).ToList(), LocationId, Music.Select(m => m.Id).Order().ToList());
 }
 
 public sealed class Lesson
@@ -158,9 +183,11 @@ public sealed class Moment
     public string? Photo { get; set; }
     /// <summary>A place on the map, or none; <see cref="Place"/> stays as free text.</summary>
     public int? LocationId { get; set; }
+    /// <summary>Music of that day (a join table, MomentMusic).</summary>
+    public List<MusicItem> Music { get; set; } = [];
     public DateTimeOffset CreatedAt { get; set; }
 
-    public MomentDto ToDto() => new(Id, Slug, Date, Kind, Place, Title, Text, Dance, Figures, Photo, LocationId);
+    public MomentDto ToDto() => new(Id, Slug, Date, Kind, Place, Title, Text, Dance, Figures, Photo, LocationId, Music.Select(m => m.Id).Order().ToList());
 }
 
 /// <summary>A place where I dance, shown on the map (Leaflet, OpenStreetMap).</summary>
@@ -173,6 +200,28 @@ public sealed class Location
     public double Longitude { get; set; }
 
     public LocationDto ToDto() => new(Id, Name, City, Latitude, Longitude);
+}
+
+/// <summary>A song, album or playlist to dance to, by its link (<see cref="MusicLink"/>).</summary>
+public sealed class MusicItem
+{
+    public int Id { get; set; }
+    /// <summary>The link as <see cref="MusicLink.Url"/> writes it: without tracking parameters, so one song is one row.</summary>
+    public required string Url { get; set; }
+    public required string Provider { get; set; }
+    public required string Kind { get; set; }
+    public required string Title { get; set; }
+    public string Artist { get; set; } = "";
+    /// <summary>A dance from content/dances.yaml, or none for any dance.</summary>
+    public string? Dance { get; set; }
+    /// <summary>My own labels, lower case (stored as JSON).</summary>
+    public List<string> Tags { get; set; } = [];
+    public string Note { get; set; } = "";
+    /// <summary>The cover or video still, copied into the photos (<see cref="PhotoStore"/>), or none.</summary>
+    public string? Thumbnail { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+
+    public MusicDto ToDto() => new(Id, Url, Provider, Kind, Title, Artist, Dance, Tags, Note, Thumbnail);
 }
 
 /// <summary>Who the site is about: one row at most.</summary>

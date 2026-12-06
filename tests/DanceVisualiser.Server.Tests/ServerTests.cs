@@ -2,8 +2,11 @@ using System.Net;
 using System.Net.Http.Json;
 using DanceVisualiser.Choreography.Api;
 using DanceVisualiser.Server;
+using DanceVisualiser.Server.Api;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace DanceVisualiser.Server.Tests;
 
@@ -27,6 +30,8 @@ public sealed class ServerTests
             builder.UseEnvironment("Testing");
             builder.UseSetting("Data:Path", dataPath);
             builder.UseSetting("Admin:PasswordHash", Hash);
+            // The tests never go on the internet: YouTube and Spotify are played by FakeMusicServices.
+            builder.ConfigureTestServices(services => services.AddHttpClient<MusicLookup>().ConfigurePrimaryHttpMessageHandler(() => new FakeMusicServices()));
         });
     }
 
@@ -235,6 +240,95 @@ public sealed class ServerTests
         Assert.AreEqual(HttpStatusCode.NoContent, (await client.DeleteAsync(ApiRoutes.Locations.For(place.Id))).StatusCode);
         Assert.IsNull((await Client().GetFromJsonAsync(ApiRoutes.Moments.Base, ApiJson.Default.ListMomentDto))!.Single().LocationId);
         Assert.IsNull((await Client().GetFromJsonAsync(ApiRoutes.Courses.Base, ApiJson.Default.ListCourseDto))!.Single().LocationId);
+    }
+
+    [TestMethod]
+    public async Task MusicIsCollectedAndMomentsAndCoursesLinkToIt()
+    {
+        MusicInput video = new("https://youtu.be/jNQXAC9IVRw?si=volgen", "Salsa om op te tellen", "", "salsa-la", [" Feest", "feest", "tellen "], "");
+        Assert.AreEqual(HttpStatusCode.Unauthorized, (await Client().PostAsJsonAsync(ApiRoutes.Music.Base, video, ApiJson.Default.MusicInput)).StatusCode);
+        Assert.AreEqual(HttpStatusCode.Unauthorized, (await Client().PostAsJsonAsync(ApiRoutes.Music.Lookup, new MusicLookupInput(video.Url), ApiJson.Default.MusicLookupInput)).StatusCode);
+
+        HttpClient client = await SignedIn(Client());
+        MusicLookupDto found = await Read(await client.PostAsJsonAsync(ApiRoutes.Music.Lookup, new MusicLookupInput(video.Url), ApiJson.Default.MusicLookupInput), ApiJson.Default.MusicLookupDto);
+        Assert.AreEqual(new MusicLookupDto("https://www.youtube.com/watch?v=jNQXAC9IVRw", MusicProviders.YouTube, MusicKinds.Track, "Een salsa", "Een band", FakeMusicServices.Picture), found);
+
+        // Saved with the clean link, tidy labels and the picture copied into the photos.
+        MusicDto saved = await Read(await client.PostAsJsonAsync(ApiRoutes.Music.Base, video, ApiJson.Default.MusicInput), ApiJson.Default.MusicDto);
+        Assert.AreEqual(found.Url, saved.Url);
+        CollectionAssert.AreEqual(new[] { "feest", "tellen" }, saved.Tags.ToArray());
+        Assert.IsNotNull(saved.Thumbnail);
+        Assert.AreEqual(HttpStatusCode.OK, (await Client().GetAsync(ApiRoutes.Photos.For(saved.Thumbnail))).StatusCode);
+
+        HttpResponseMessage again = await client.PostAsJsonAsync(ApiRoutes.Music.Base, video with { Url = "https://www.youtube.com/watch?v=jNQXAC9IVRw&t=30" }, ApiJson.Default.MusicInput);
+        Assert.AreEqual("Deze link staat er al in, als 'Salsa om op te tellen'.", (await again.Content.ReadFromJsonAsync(ApiJson.Default.ProblemDto))?.Message);
+        HttpResponseMessage elsewhere = await client.PostAsJsonAsync(ApiRoutes.Music.Base, video with { Url = "https://example.com/salsa.mp3" }, ApiJson.Default.MusicInput);
+        Assert.AreEqual("Plak een link naar een nummer, album of playlist op YouTube, Spotify of Tidal.", (await elsewhere.Content.ReadFromJsonAsync(ApiJson.Default.ProblemDto))?.Message);
+        Assert.AreEqual(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync(ApiRoutes.Music.Base, video with { Url = "https://tidal.com/browse/track/1", Dance = "tango" }, ApiJson.Default.MusicInput)).StatusCode);
+
+        // Tidal tells nothing: no picture, the title as typed.
+        MusicDto tidal = await Read(await client.PostAsJsonAsync(ApiRoutes.Music.Base,
+            new MusicInput("https://tidal.com/browse/track/77646169", "Een bachata", "", "bachata", [], "Rustig."), ApiJson.Default.MusicInput), ApiJson.Default.MusicDto);
+        Assert.IsNull(tidal.Thumbnail);
+
+        MomentDto moment = await Read(await client.PostAsJsonAsync(ApiRoutes.Moments.Base,
+            new MomentInput(new DateOnly(2026, 12, 5), MomentKinds.Party, "", "Feest", "", null, [], null, null, [tidal.Id, saved.Id, saved.Id]), ApiJson.Default.MomentInput), ApiJson.Default.MomentDto);
+        CollectionAssert.AreEqual(new[] { saved.Id, tidal.Id }, moment.Music!.ToArray());
+        CourseDto course = await Read(await client.PostAsJsonAsync(ApiRoutes.Courses.Base,
+            new CourseInput("Salsa 1", "salsa-la", "", "", null, [saved.Id]), ApiJson.Default.CourseInput), ApiJson.Default.CourseDto);
+        CollectionAssert.AreEqual(new[] { saved.Id }, course.Music!.ToArray());
+        Assert.AreEqual(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync(ApiRoutes.Courses.For(course.Id),
+            new CourseInput("Salsa 1", "salsa-la", "", "", null, [999]), ApiJson.Default.CourseInput)).StatusCode);
+
+        // A change replaces the list.
+        MomentDto changed = await Read(await client.PutAsJsonAsync(ApiRoutes.Moments.For(moment.Id),
+            new MomentInput(new DateOnly(2026, 12, 5), MomentKinds.Party, "", "Feest", "", null, [], null, null, [tidal.Id]), ApiJson.Default.MomentInput), ApiJson.Default.MomentDto);
+        CollectionAssert.AreEqual(new[] { tidal.Id }, changed.Music!.ToArray());
+
+        List<MusicDto>? all = await Client().GetFromJsonAsync(ApiRoutes.Music.Base, ApiJson.Default.ListMusicDto);
+        CollectionAssert.AreEqual(new[] { "Een bachata", "Salsa om op te tellen" }, all!.Select(m => m.Title).ToArray());
+
+        // Deleting music takes it out of courses and moments, and its picture with it.
+        Assert.AreEqual(HttpStatusCode.NoContent, (await client.DeleteAsync(ApiRoutes.Music.For(saved.Id))).StatusCode);
+        Assert.AreEqual(0, (await Client().GetFromJsonAsync(ApiRoutes.Courses.Base, ApiJson.Default.ListCourseDto))!.Single().Music!.Count);
+        Assert.AreEqual(HttpStatusCode.NotFound, (await Client().GetAsync(ApiRoutes.Photos.For(saved.Thumbnail))).StatusCode);
+        Assert.AreEqual(HttpStatusCode.NoContent, (await client.DeleteAsync(ApiRoutes.Music.For(tidal.Id))).StatusCode);
+        Assert.AreEqual(0, (await Client().GetFromJsonAsync(ApiRoutes.Moments.Base, ApiJson.Default.ListMomentDto))!.Single().Music!.Count);
+    }
+
+    [TestMethod]
+    public void OnlyTheServicesPicturesAreFetched()
+    {
+        Assert.IsTrue(MusicLookup.IsPictureHost("https://i.ytimg.com/vi/jNQXAC9IVRw/hqdefault.jpg"));
+        Assert.IsTrue(MusicLookup.IsPictureHost("https://i.scdn.co/image/ab67706f0000000270edf4553b33634018cd3e45"));
+        Assert.IsFalse(MusicLookup.IsPictureHost("http://i.ytimg.com/vi/x/hqdefault.jpg"));
+        Assert.IsFalse(MusicLookup.IsPictureHost("https://localhost/i.ytimg.com"));
+        Assert.IsFalse(MusicLookup.IsPictureHost("https://evil.example/.scdn.co"));
+    }
+
+    /// <summary>YouTube's oEmbed and image host, as far as the tests need them; everything else is a 404.</summary>
+    private sealed class FakeMusicServices : HttpMessageHandler
+    {
+        public const string Picture = "https://i.ytimg.com/vi/jNQXAC9IVRw/hqdefault.jpg";
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            string url = request.RequestUri!.ToString();
+            HttpResponseMessage response = new(HttpStatusCode.NotFound);
+            if (url.StartsWith("https://www.youtube.com/oembed?", StringComparison.Ordinal))
+            {
+                response = new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent($$"""{"title":"Een salsa","author_name":"Een band","thumbnail_url":"{{Picture}}"}""", System.Text.Encoding.UTF8, "application/json"),
+                };
+            }
+            else if (url == Picture)
+            {
+                response = new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent([0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3]) };
+            }
+
+            return Task.FromResult(response);
+        }
     }
 
     [TestMethod]

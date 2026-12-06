@@ -15,6 +15,35 @@ internal static class SampleLessons
         db.SaveChanges();
         AddLocations(db);
         db.SaveChanges();
+        AddMusic(db);
+        db.SaveChanges();
+    }
+
+    /// <summary>One public playlist, linked to the sample party. No picture: the seed makes no network calls.</summary>
+    private static void AddMusic(DanceDb db)
+    {
+        if (db.Music.Any())
+        {
+            return;
+        }
+
+        MusicItem playlist = new()
+        {
+            Url = "https://open.spotify.com/playlist/37i9dQZF1DX7SeoIaFyTmA",
+            Provider = MusicProviders.Spotify,
+            Kind = MusicKinds.Playlist,
+            Title = "Salsa Classics",
+            Artist = "Spotify",
+            Dance = "salsa-la",
+            Tags = ["feest", "klassiekers"],
+            Note = "Voorbeeld: de 1 is goed te horen, fijn om op te leren tellen.",
+            CreatedAt = DateTimeOffset.UtcNow,
+        };
+        db.Music.Add(playlist);
+        if (db.Moments.FirstOrDefault(m => m.Kind == MomentKinds.Party) is Moment party)
+        {
+            party.Music.Add(playlist);
+        }
     }
 
     /// <summary>Two made-up places in Utrecht, linked to the sample courses and moments that have none.</summary>

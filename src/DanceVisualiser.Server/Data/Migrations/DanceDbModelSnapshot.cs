@@ -17,6 +17,21 @@ namespace DanceVisualiser.Server.Data.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.15");
 
+            modelBuilder.Entity("CourseMusic", b =>
+                {
+                    b.Property<int>("CourseId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("MusicId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("CourseId", "MusicId");
+
+                    b.HasIndex("MusicId");
+
+                    b.ToTable("CourseMusic");
+                });
+
             modelBuilder.Entity("DanceVisualiser.Server.Data.Course", b =>
                 {
                     b.Property<int>("Id")
@@ -180,6 +195,65 @@ namespace DanceVisualiser.Server.Data.Migrations
                     b.ToTable("Moments");
                 });
 
+            modelBuilder.Entity("DanceVisualiser.Server.Data.MusicItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Artist")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Dance")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
+                    b.PrimitiveCollection<string>("Tags")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Thumbnail")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Url")
+                        .IsUnique();
+
+                    b.ToTable("Music", (string)null);
+                });
+
             modelBuilder.Entity("DanceVisualiser.Server.Data.Profile", b =>
                 {
                     b.Property<int>("Id")
@@ -258,6 +332,36 @@ namespace DanceVisualiser.Server.Data.Migrations
                     b.ToTable("Tips");
                 });
 
+            modelBuilder.Entity("MomentMusic", b =>
+                {
+                    b.Property<int>("MomentId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("MusicId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("MomentId", "MusicId");
+
+                    b.HasIndex("MusicId");
+
+                    b.ToTable("MomentMusic");
+                });
+
+            modelBuilder.Entity("CourseMusic", b =>
+                {
+                    b.HasOne("DanceVisualiser.Server.Data.Course", null)
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("DanceVisualiser.Server.Data.MusicItem", null)
+                        .WithMany()
+                        .HasForeignKey("MusicId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("DanceVisualiser.Server.Data.Course", b =>
                 {
                     b.HasOne("DanceVisualiser.Server.Data.Location", null)
@@ -294,6 +398,21 @@ namespace DanceVisualiser.Server.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Lesson");
+                });
+
+            modelBuilder.Entity("MomentMusic", b =>
+                {
+                    b.HasOne("DanceVisualiser.Server.Data.Moment", null)
+                        .WithMany()
+                        .HasForeignKey("MomentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("DanceVisualiser.Server.Data.MusicItem", null)
+                        .WithMany()
+                        .HasForeignKey("MusicId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("DanceVisualiser.Server.Data.Course", b =>

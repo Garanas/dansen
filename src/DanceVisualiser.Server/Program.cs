@@ -32,6 +32,13 @@ string dataPath = Path.GetFullPath(builder.Configuration["Data:Path"] ?? "/data"
 Directory.CreateDirectory(dataPath);
 builder.Services.AddDbContext<DanceDb>(options => options.UseSqlite($"Data Source={Path.Combine(dataPath, "dansen.db")}", sqlite => sqlite.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)));
 builder.Services.AddSingleton(new PhotoStore(Path.Combine(dataPath, "photos")));
+
+// Title and picture of a pasted YouTube or Spotify link (oEmbed); a generic name, no contact details.
+builder.Services.AddHttpClient<MusicLookup>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(8);
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("dansen/1.0");
+});
 builder.Services.AddDataProtection()
     .SetApplicationName("dansen")
     .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(dataPath, "keys")));
@@ -116,6 +123,7 @@ app.MapGet(ApiRoutes.Catalog.Base, (HttpContext context) =>
 app.MapAuthEndpoints();
 app.MapLessonEndpoints();
 app.MapDiaryEndpoints();
+app.MapMusicEndpoints();
 app.MapGet(ApiRoutes.Health, () => Results.Text("ok"));
 
 // Unknown API paths are a 404; every other path is a page of the app.

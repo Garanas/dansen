@@ -64,6 +64,17 @@ public static class ApiRoutes
         public static string For(int id) => $"{Base}/{id}";
     }
 
+    public static class Music
+    {
+        public const string Base = Root + "/music";
+        public const string ById = Base + "/{id:int}";
+
+        /// <summary>Title, artist and picture of a pasted link, from the service (admin only).</summary>
+        public const string Lookup = Base + "/lookup";
+
+        public static string For(int id) => $"{Base}/{id}";
+    }
+
     public static class Profile
     {
         public const string Base = Root + "/profile";

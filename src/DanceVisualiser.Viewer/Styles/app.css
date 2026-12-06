@@ -447,4 +447,33 @@
   .map-picker { display: grid; gap: 8px; }
   .found { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
   .found .link { text-align: left; }
+
+  /* Music (Pages/Music.razor, Components/MusicCard.razor): the player loads after a click on the cover */
+  .music-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+  .music { scroll-margin-top: 90px; }
+  .music:target { border-color: var(--th-primary); }
+  .music-head { display: flex; gap: 14px; align-items: center; }
+  .music-cover { position: relative; flex: none; width: 88px; height: 88px; padding: 0; border-radius: 12px; overflow: hidden; border: 1px solid var(--th-edge); background: var(--th-raised); cursor: pointer; }
+  .music.compact .music-cover { width: 64px; height: 64px; }
+  .music-cover img { width: 100%; height: 100%; object-fit: cover; }
+  .music-placeholder { display: block; width: 100%; height: 100%; background: linear-gradient(135deg, var(--th-raised), var(--th-soft)); }
+  /* Without a picture the play button is the picture. */
+  .music-placeholder + .music-play { inset: 0; margin: auto; width: 40px; height: 40px; }
+  .music-placeholder + .music-play svg { width: 18px; height: 18px; }
+  .music-play { position: absolute; right: 6px; bottom: 6px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--th-primary); color: var(--th-on-primary); box-shadow: 0 4px 12px -4px rgb(0 0 0 / .4); transition: transform .15s; }
+  .music-play svg { width: 14px; height: 14px; fill: currentColor; }
+  .music-cover:hover .music-play, .music-cover:focus-visible .music-play { transform: scale(1.12); }
+  .music-cover:disabled { cursor: default; }
+  .music-text { display: grid; gap: 4px; min-width: 0; }
+  .music-text h3 { font-size: 17px; line-height: 1.25; overflow-wrap: anywhere; }
+  .music-player { display: grid; gap: 6px; justify-items: start; }
+  .music-player iframe { width: 100%; border: 0; border-radius: 12px; background: var(--th-raised); }
+  .music-player iframe.video { aspect-ratio: 16 / 9; }
+  .music-note { font-size: 14px; color: var(--th-ink-muted); white-space: pre-line; }
+  .music-in { display: grid; gap: 12px; }
+  .seg.small { min-height: 26px; padding: 0 10px; font-size: 12px; }
+  button.seg { font-family: inherit; cursor: pointer; }
+  button.seg:hover { border-color: var(--th-primary); }
+  .seg.on { background: var(--th-ink); border-color: var(--th-ink); color: var(--th-base); }
+  a.seg.on:hover { color: var(--th-base); }
 }

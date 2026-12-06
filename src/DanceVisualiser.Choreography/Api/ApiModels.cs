@@ -31,15 +31,33 @@ public sealed record TipDto(int Id, int LessonId, string? Figure, int? Count, st
 
 public sealed record LessonDto(int Id, int CourseId, int Number, DateOnly? Date, string Title, string Notes, IReadOnlyList<string> Figures, IReadOnlyList<TipDto> Tips);
 
-/// <summary>A course; <paramref name="LocationId"/> is where it is taught (the dance school), if known.</summary>
-public sealed record CourseDto(int Id, string Name, string Dance, string School, string Description, IReadOnlyList<LessonDto> Lessons, int? LocationId = null);
+/// <summary>A course; <paramref name="LocationId"/> is where it is taught (the dance school), if known;
+/// <paramref name="Music"/> the ids of the music played in its lessons.</summary>
+public sealed record CourseDto(int Id, string Name, string Dance, string School, string Description, IReadOnlyList<LessonDto> Lessons, int? LocationId = null,
+    IReadOnlyList<int>? Music = null);
 
-public sealed record CourseInput(string Name, string Dance, string School, string Description, int? LocationId = null);
+public sealed record CourseInput(string Name, string Dance, string School, string Description, int? LocationId = null, IReadOnlyList<int>? Music = null);
 
 /// <summary>A place where I dance: a school, a hall, a café. Latitude and longitude in degrees (WGS 84).</summary>
 public sealed record LocationDto(int Id, string Name, string City, double Latitude, double Longitude);
 
 public sealed record LocationInput(string Name, string City, double Latitude, double Longitude);
+
+/// <summary>A song, album or playlist to dance to, on YouTube, Spotify or Tidal (<see cref="MusicLink"/>).
+/// <paramref name="Dance"/> is a dance from content/dances.yaml or none (any dance); <paramref name="Tags"/> are
+/// my own labels ("feest", "om te leren tellen"), lower case; <paramref name="Thumbnail"/> a photo name, the
+/// cover or video still, copied from the service when the link was saved.</summary>
+public sealed record MusicDto(int Id, string Url, string Provider, string Kind, string Title, string Artist, string? Dance,
+    IReadOnlyList<string> Tags, string Note, string? Thumbnail);
+
+public sealed record MusicInput(string Url, string Title, string Artist, string? Dance, IReadOnlyList<string> Tags, string Note);
+
+/// <summary>A pasted link, to look up before saving: POST /api/music/lookup.</summary>
+public sealed record MusicLookupInput(string Url);
+
+/// <summary>What the service tells about a link. Title and artist are empty when it does not say (Tidal);
+/// <paramref name="ThumbnailUrl"/> is the service's own picture, only to show while editing.</summary>
+public sealed record MusicLookupDto(string Url, string Provider, string Kind, string Title, string Artist, string? ThumbnailUrl);
 
 public sealed record LessonInput(int CourseId, int Number, DateOnly? Date, string Title, string Notes, IReadOnlyList<string> Figures);
 
@@ -59,12 +77,13 @@ public static class MomentKinds
 
 /// <summary>A moment in the diary: an evening out, a workshop, practice at home. <paramref name="Slug"/> is
 /// its address (dagboek/{slug}), fixed when it is made; <paramref name="Photo"/> a name from POST /api/photos.</summary>
-/// <paramref name="Place"/> is free text ("thuis"); <paramref name="LocationId"/> a place on the map.
+/// <paramref name="Place"/> is free text ("thuis"); <paramref name="LocationId"/> a place on the map; <paramref name="Music"/>
+/// the ids of the music of that day.
 public sealed record MomentDto(int Id, string Slug, DateOnly Date, string Kind, string Place, string Title, string Text,
-    string? Dance, IReadOnlyList<string> Figures, string? Photo, int? LocationId = null);
+    string? Dance, IReadOnlyList<string> Figures, string? Photo, int? LocationId = null, IReadOnlyList<int>? Music = null);
 
 public sealed record MomentInput(DateOnly Date, string Kind, string Place, string Title, string Text,
-    string? Dance, IReadOnlyList<string> Figures, string? Photo, int? LocationId = null);
+    string? Dance, IReadOnlyList<string> Figures, string? Photo, int? LocationId = null, IReadOnlyList<int>? Music = null);
 
 /// <summary>Who the site is about: the head of the home page. Empty until the administrator fills it in.</summary>
 public sealed record ProfileDto(string Name, string Headline, string Intro, IReadOnlyList<string> Facts, string? Photo)
@@ -130,6 +149,11 @@ public sealed record TimelineStart(
 [JsonSerializable(typeof(List<LocationDto>))]
 [JsonSerializable(typeof(LocationDto))]
 [JsonSerializable(typeof(LocationInput))]
+[JsonSerializable(typeof(List<MusicDto>))]
+[JsonSerializable(typeof(MusicDto))]
+[JsonSerializable(typeof(MusicInput))]
+[JsonSerializable(typeof(MusicLookupInput))]
+[JsonSerializable(typeof(MusicLookupDto))]
 [JsonSerializable(typeof(PhotoDto))]
 [JsonSerializable(typeof(LoginInput))]
 [JsonSerializable(typeof(SessionDto))]

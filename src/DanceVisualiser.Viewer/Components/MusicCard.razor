@@ -1,0 +1,88 @@
+@* One piece of music: its picture, title and my labels. The service's own player (YouTube, Spotify, Tidal)
+   loads only after a click on the picture, so a visit to the page loads nothing from them. *@
+
+<article class="card music @(Compact ? "compact" : "")" id="@(Compact ? null : $"muziek-{Music.Id}")">
+    <div class="music-head">
+        <button type="button" class="music-cover" @onclick="() => playing = true" disabled="@(link is null)"
+                aria-label="@($"Speel {Music.Title} af")" title="Afspelen">
+            @if (Music.Thumbnail is not null)
+            {
+                <img src="@Links.Photo(Music.Thumbnail)" alt="" loading="lazy" />
+            }
+            else
+            {
+                <span class="music-placeholder" aria-hidden="true"></span>
+            }
+            <span class="music-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg></span>
+        </button>
+        <div class="music-text">
+            <span class="row">
+                <span class="badge provider-@Music.Provider">@MusicProviders.Name(Music.Provider)</span>
+                <span class="faint small">@Music.Kind@(DanceName is { } dance ? $" · {dance}" : "")</span>
+            </span>
+            <h3>@Music.Title</h3>
+            @if (Music.Artist.Length > 0)
+            {
+                <p class="muted small">@Music.Artist</p>
+            }
+        </div>
+    </div>
+
+    @if (playing && link is not null)
+    {
+        <div class="music-player">
+            <iframe src="@link.EmbedUrl" title="@($"{MusicProviders.Name(Music.Provider)}: {Music.Title}")"
+                    class="@(link.EmbedHeight == 0 ? "video" : "")" style="@(link.EmbedHeight == 0 ? null : $"height: {link.EmbedHeight}px")"
+                    allow="autoplay; encrypted-media; clipboard-write; fullscreen; picture-in-picture"
+                    referrerpolicy="strict-origin-when-cross-origin"></iframe>
+            <button type="button" class="link small" @onclick="() => playing = false">Speler sluiten</button>
+        </div>
+    }
+
+    @if (Music.Note.Length > 0)
+    {
+        <p class="music-note">@Music.Note</p>
+    }
+
+    @if (!Compact && Music.Tags.Count > 0)
+    {
+        <div class="row">
+            @foreach (string tag in Music.Tags)
+            {
+                <a class="seg small" href="@Links.Music(tag: tag)">@tag</a>
+            }
+        </div>
+    }
+
+    @if (UsedBy is { Count: > 0 })
+    {
+        <p class="faint small">
+            Bij
+            @for (int i = 0; i < UsedBy.Count; i++)
+            {
+                (string title, string href) = UsedBy[i];
+                @(i == 0 ? "" : i == UsedBy.Count - 1 ? " en " : ", ")<a class="link small" href="@href">@title</a>
+            }
+        </p>
+    }
+
+    <a class="go" href="@Music.Url" target="_blank" rel="noopener">Open in @MusicProviders.Name(Music.Provider)</a>
+</article>
+
+@code {
+    [Parameter, EditorRequired] public MusicDto Music { get; set; } = null!;
+
+    /// <summary>The dance's name, to show beside the kind; none for music for any dance.</summary>
+    [Parameter] public string? DanceName { get; set; }
+
+    /// <summary>Moments and courses that link to this music: their title and address.</summary>
+    [Parameter] public IReadOnlyList<(string Title, string Href)>? UsedBy { get; set; }
+
+    /// <summary>Inside a moment or course: no labels and no anchor.</summary>
+    [Parameter] public bool Compact { get; set; }
+
+    private MusicLink? link;
+    private bool playing;
+
+    protected override void OnParametersSet() => link = MusicLink.Parse(Music.Url);
+}

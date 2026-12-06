@@ -44,4 +44,24 @@ public static class Links
     public static string Places(int? id = null) => id is null ? "plekken" : $"plekken#plek-{id}";
 
     public static string Photo(string name) => ApiRoutes.Photos.For(name);
+
+    /// <summary>The music page, filtered by dance and label (muziek?dans=bachata&amp;label=feest).</summary>
+    public static string Music(string? dance = null, string? tag = null)
+    {
+        List<string> query = [];
+        if (dance is not null)
+        {
+            query.Add($"dans={Uri.EscapeDataString(dance)}");
+        }
+
+        if (tag is not null)
+        {
+            query.Add($"label={Uri.EscapeDataString(tag)}");
+        }
+
+        return query.Count == 0 ? "muziek" : $"muziek?{string.Join("&", query)}";
+    }
+
+    /// <summary>One piece of music on the music page.</summary>
+    public static string MusicItem(int id) => $"muziek#muziek-{id}";
 }

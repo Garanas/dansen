@@ -4,21 +4,37 @@ using DanceVisualiser.Choreography.Model;
 
 namespace DanceVisualiser.Viewer.Services;
 
-/// <summary>The diary's moments (GET /api/moments), the places (GET /api/locations) and the profile
-/// (GET /api/profile). Reloaded after the administrator changes them.</summary>
+/// <summary>The diary's moments (GET /api/moments), the places (GET /api/locations), the music
+/// (GET /api/music) and the profile (GET /api/profile). Reloaded after the administrator changes them.</summary>
 public sealed class DiaryService(HttpClient http)
 {
     private Task<IReadOnlyList<MomentDto>>? moments;
     private Task<IReadOnlyList<LocationDto>>? locations;
+    private Task<IReadOnlyList<MusicDto>>? music;
     private Task<ProfileDto>? profile;
 
     public Task<IReadOnlyList<MomentDto>> MomentsAsync() => moments ??= LoadMomentsAsync();
 
     public Task<IReadOnlyList<LocationDto>> LocationsAsync() => locations ??= LoadLocationsAsync();
 
+    public Task<IReadOnlyList<MusicDto>> MusicAsync() => music ??= LoadMusicAsync();
+
     public Task<ProfileDto> ProfileAsync() => profile ??= LoadProfileAsync();
 
-    public void Invalidate() => (moments, locations, profile) = (null, null, null);
+    public void Invalidate() => (moments, locations, music, profile) = (null, null, null, null);
+
+    private async Task<IReadOnlyList<MusicDto>> LoadMusicAsync()
+    {
+        try
+        {
+            return await http.GetFromJsonAsync(ApiRoutes.Music.Base, ApiJson.Default.ListMusicDto) ?? [];
+        }
+        catch (HttpRequestException)
+        {
+            music = null;
+            return [];
+        }
+    }
 
     private async Task<IReadOnlyList<LocationDto>> LoadLocationsAsync()
     {

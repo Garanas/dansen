@@ -71,6 +71,19 @@ else
             </section>
         }
 
+        @if (music.Count > 0)
+        {
+            <section class="music-in" aria-labelledby="muziek-van-deze-dag">
+                <h2 class="section-title" id="muziek-van-deze-dag">Muziek van deze dag</h2>
+                <div class="music-grid">
+                    @foreach (MusicDto item in music)
+                    {
+                        <MusicCard @key="item.Id" Music="item" Compact="true" />
+                    }
+                </div>
+            </section>
+        }
+
         @if (location is not null)
         {
             <section class="where" aria-label="Waar">
@@ -102,6 +115,7 @@ else
     private Catalog? catalog;
     private MomentDto? moment, older, newer;
     private LocationDto? location;
+    private List<MusicDto> music = [];
     private List<(Figure, (TipDto, CourseDto, LessonDto)?)> figures = [];
     private string? error;
 
@@ -117,6 +131,8 @@ else
             older = index >= 0 && index + 1 < moments.Count ? moments[index + 1] : null;
 
             location = (await DiaryData.LocationsAsync()).FirstOrDefault(l => l.Id == moment?.LocationId);
+            IReadOnlyList<int> musicIds = moment?.Music ?? [];
+            music = musicIds.Count == 0 ? [] : (await DiaryData.MusicAsync()).Where(m => musicIds.Contains(m.Id)).ToList();
             figures = [];
             if (moment?.Dance is string dance)
             {

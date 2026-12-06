@@ -14,7 +14,7 @@ internal static class DiaryEndpoints
     {
         app.MapGet(ApiRoutes.Moments.Base, async (DanceDb db, CancellationToken ct) =>
         {
-            List<Moment> moments = await db.Moments.AsNoTracking().ToListAsync(ct);
+            List<Moment> moments = await db.Moments.AsNoTracking().Include(m => m.Music).ToListAsync(ct);
             return Results.Ok(moments.OrderByDescending(m => m.Date).ThenByDescending(m => m.Id).Select(m => m.ToDto()).ToList());
         });
 
@@ -48,8 +48,15 @@ internal static class DiaryEndpoints
                 return problem;
             }
 
+            (List<MusicItem> music, IResult? wrongMusic) = await MusicEndpoints.FindMusic(input.Music, db, ct);
+            if (wrongMusic is not null)
+            {
+                return wrongMusic;
+            }
+
             Moment moment = new() { Slug = await UniqueSlug(db, input.Date, input.Title, ct), Kind = input.Kind, Title = "", CreatedAt = DateTimeOffset.UtcNow };
             Apply(moment, input);
+            MusicEndpoints.Link(moment.Music, music);
             db.Moments.Add(moment);
             await db.SaveChangesAsync(ct);
             return Results.Created(ApiRoutes.Moments.For(moment.Id), moment.ToDto());
@@ -57,7 +64,7 @@ internal static class DiaryEndpoints
 
         admin.MapPut(ApiRoutes.Moments.ById, async (int id, MomentInput input, DanceDb db, Catalog catalog, PhotoStore photos, CancellationToken ct) =>
         {
-            Moment? moment = await db.Moments.FindAsync([id], ct);
+            Moment? moment = await db.Moments.Include(m => m.Music).FirstOrDefaultAsync(m => m.Id == id, ct);
             if (moment is null)
             {
                 return Results.NotFound();
@@ -68,8 +75,15 @@ internal static class DiaryEndpoints
                 return problem;
             }
 
+            (List<MusicItem> music, IResult? wrongMusic) = await MusicEndpoints.FindMusic(input.Music, db, ct);
+            if (wrongMusic is not null)
+            {
+                return wrongMusic;
+            }
+
             string? oldPhoto = moment.Photo;
             Apply(moment, input);
+            MusicEndpoints.Link(moment.Music, music);
             await db.SaveChangesAsync(ct);
             await ForgetPhoto(oldPhoto, db, photos, ct);
             return Results.Ok(moment.ToDto());
@@ -187,12 +201,13 @@ internal static class DiaryEndpoints
         location.Longitude = Math.Round(input.Longitude, 6);
     }
 
-    /// <summary>Removes a photo nobody shows any more: replaced, or its moment deleted.</summary>
-    private static async Task ForgetPhoto(string? name, DanceDb db, PhotoStore photos, CancellationToken ct)
+    /// <summary>Removes a photo nobody shows any more: replaced, or its moment or music deleted.</summary>
+    internal static async Task ForgetPhoto(string? name, DanceDb db, PhotoStore photos, CancellationToken ct)
     {
         if (name is null
             || await db.Moments.AnyAsync(m => m.Photo == name, ct)
-            || await db.Profiles.AnyAsync(p => p.Photo == name, ct))
+            || await db.Profiles.AnyAsync(p => p.Photo == name, ct)
+            || await db.Music.AnyAsync(m => m.Thumbnail == name, ct))
         {
             return;
         }

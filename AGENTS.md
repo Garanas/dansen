@@ -36,9 +36,16 @@ github.com/Garanas/jipwijnia-vps (Traefik, compose, the deploy key).
 - **Places:** SQLite as well: a name, a town and a latitude/longitude (rounded to 6 decimals). A
   course and a moment can each point at one (`LocationId`); deleting a place sets those to null
   (the moment keeps its free-text `Place`). `/plekken` shows them all on a map.
+- **Music:** SQLite as well: a YouTube, Spotify or Tidal link (song, album or playlist, understood
+  by `MusicLink` in `Choreography/Api`, stored clean and unique), a title, an artist, a dance or none
+  (any dance), lower-case labels and a note. A moment and a course each link to any number
+  (join tables `MomentMusic`, `CourseMusic`); deleting music removes only those links. On save the
+  server asks YouTube/Spotify's oEmbed (`Api/MusicLookup.cs`, no key) for the title and copies the
+  cover into `photos/`; Tidal tells nothing, so its title is typed. `/muziek` shows the services' own
+  player only after a click, so a visit loads nothing from them. Tests fake the services.
 - **Photos:** `photos/` in the data folder, random names, served at `/api/photos/{name}` and cached
   for good. The browser makes them at most 1600 px and a JPEG before uploading; the server only
-  checks the bytes. A photo nobody uses any more is deleted with its moment or when replaced.
+  checks the bytes. A photo nobody uses any more is deleted with its moment or music, or when replaced.
 - **Data folder:** `/data` in the container (the `dance-data` volume on the VPS), also holding the
   DataProtection keys of the sign-in cookie. In Development: `src/DanceVisualiser.Server/dev-data/`
   (not `data/`: on a case-insensitive disk that is the `Data/` source folder).
@@ -107,7 +114,7 @@ generated file is committed (CI and Docker have no Tailwind CLI): after changing
   `Components/EditFloor.razor` + `wwwroot/js/editfloor.js` when a new field is a place or an angle)
   and `content/README.md`.
 - **Lessons and diary APIs.** Reads are public (`GET /api/courses`, `/api/moments`, `/api/profile`,
-  `/api/locations`, `/api/photos/{name}`); every change is an admin-only JSON endpoint (a photo upload sends the image
+  `/api/locations`, `/api/music`, `/api/photos/{name}`); every change is an admin-only JSON endpoint (a photo upload sends the image
   itself as the body, `image/jpeg|png|webp`)
   (the default authorization policy requires the admin role) behind a `SameSite=Strict`, HttpOnly
   cookie. Validate input server-side with Dutch `ProblemDto` messages; respect the limits in
@@ -138,7 +145,7 @@ and **Microsoft Learn** (official .NET, Blazor, EF Core and ASP.NET Core documen
 memory for API details).
 
 1. Start the server: `dotnet run --project src/DanceVisualiser.Server` (Development).
-2. Visit `/`, `/dagboek`, a moment (`/dagboek/2026-12-05-mijn-eerste-salsafeest`), `/pasjes`, `/oefenen`, `/lessen`, `/plekken`, `/uitleg`, `/editor` and `/beheer`; check the console for
+2. Visit `/`, `/dagboek`, a moment (`/dagboek/2026-12-05-mijn-eerste-salsafeest`), `/pasjes`, `/oefenen`, `/lessen`, `/plekken`, `/muziek`, `/uitleg`, `/editor` and `/beheer`; check the console for
    errors, take a screenshot, and look at both light and dark mode (the round toggle in the header).
 3. For the stage: the counts row and the two text rows under the floor must not jump in height
    while playing; the camera should follow calmly.
@@ -148,7 +155,8 @@ memory for API details).
    (`anchor`, `drawer`, …): keep those exports when changing `stage.js`.
 5. For `/beheer`: sign in with `oefenen-thuis`, add and delete a tip; under Dagboek add a moment
    with a photo; under Plekken search an address (Nominatim, from the browser), click the map and
-   save; under Over mij change the head of the home page. Map tiles come from OpenStreetMap; in dark
+   save; under Muziek paste a link (title and cover fill in), save, tick it in a moment and play it on
+   `/muziek`; under Over mij change the head of the home page. Map tiles come from OpenStreetMap; in dark
    mode they are inverted by CSS (`.map` in `Styles/app.css`), markers read `--th-primary`.
 
 Headless browsers may not advance `requestAnimationFrame`; judge animation by stepping counts

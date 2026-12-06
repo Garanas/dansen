@@ -1,0 +1,231 @@
+@inject DiaryService DiaryData
+@inject SessionService Sessions
+@inject IJSRuntime JS
+
+@* /beheer?deel=muziek: the music collection. Paste a link; YouTube and Spotify fill in title, artist and
+   picture (the server asks them), Tidal does not. Moments and courses choose music in their own form. *@
+
+@if (message is not null)
+{
+    <p class="error" role="alert">@message</p>
+}
+
+<div class="card">
+    <h2 class="card-title">@(form.Id is null ? "Nieuwe muziek" : "Muziek aanpassen")</h2>
+    <div class="form-grid">
+        <label class="field wide">
+            <span>Link naar YouTube, Spotify of Tidal</span>
+            <span class="row nowrap">
+                <input class="input" value="@form.Url" @onchange="UrlChanged" placeholder="https://open.spotify.com/playlist/…" maxlength="400" inputmode="url" />
+                <button type="button" class="btn-secondary" disabled="@(busy || parsed is null)" @onclick="LookupAsync">Opzoeken</button>
+            </span>
+        </label>
+        @if (form.Url.Length > 0)
+        {
+            <div class="wide row">
+                @if (parsed is null)
+                {
+                    <span class="error">Dit is geen link naar een nummer, album of playlist op YouTube, Spotify of Tidal.</span>
+                }
+                else
+                {
+                    @if (preview is not null)
+                    {
+                        <img class="photo-thumb" src="@preview" alt="" />
+                    }
+                    <span class="badge provider-@parsed.Provider">@MusicProviders.Name(parsed.Provider)</span>
+                    <span class="faint small">@parsed.Kind</span>
+                    @if (lookupNote is not null)
+                    {
+                        <span class="faint small">@lookupNote</span>
+                    }
+                }
+            </div>
+        }
+        <label class="field"><span>Titel</span><input class="input" @bind="form.Title" maxlength="120" /></label>
+        <label class="field"><span>Artiest of maker</span><input class="input" @bind="form.Artist" maxlength="120" /></label>
+        <label class="field">
+            <span>Dans</span>
+            <select class="input" @bind="form.Dance">
+                <option value="">alle dansen</option>
+                @foreach (DanceStyle d in Catalog.Dances.OrderBy(d => d.Name))
+                {
+                    <option value="@d.Id">@d.Name</option>
+                }
+            </select>
+        </label>
+        <label class="field">
+            <span>Labels, met komma's ertussen</span>
+            <input class="input" @bind="form.Tags" placeholder="feest, om te leren tellen" maxlength="300" />
+        </label>
+        @if (KnownTags.Count > 0)
+        {
+            <div class="wide row">
+                <span class="faint small">Eerder gebruikt:</span>
+                @foreach (string tag in KnownTags)
+                {
+                    bool on = FormTags.Contains(tag);
+                    <button type="button" class="seg small @(on ? "on" : "")" aria-pressed="@(on ? "true" : "false")" @onclick="() => ToggleTag(tag)">@tag</button>
+                }
+            </div>
+        }
+        <label class="field wide"><span>Notitie (waarom dit fijn is om op te dansen)</span><textarea class="input" rows="2" @bind="form.Note" maxlength="400"></textarea></label>
+    </div>
+    <div class="row">
+        <button type="button" class="btn-primary" disabled="@busy" @onclick="SaveAsync">Opslaan</button>
+        @if (form.Id is not null)
+        {
+            <button type="button" class="btn-secondary" @onclick="Reset">Annuleren</button>
+        }
+    </div>
+</div>
+
+@if (music.Count == 0)
+{
+    <p class="muted">Nog geen muziek. Plak hierboven een link.</p>
+}
+<ul class="admin-moments">
+    @foreach (MusicDto item in music)
+    {
+        <li class="card">
+            <div class="row between">
+                <span class="row">
+                    <span class="badge provider-@item.Provider">@MusicProviders.Name(item.Provider)</span>
+                    <b>@item.Title</b>
+                    <span class="faint small">@item.Kind@(item.Dance is null ? "" : $" · {Catalog.FindDance(item.Dance)?.Name}")@(item.Tags.Count == 0 ? "" : $" · {string.Join(", ", item.Tags)}")</span>
+                </span>
+                <span class="row">
+                    <a class="btn-secondary small" href="@Links.MusicItem(item.Id)">Bekijken</a>
+                    <button type="button" class="btn-secondary small" @onclick="() => Edit(item)">Aanpassen</button>
+                    <button type="button" class="btn-secondary small danger" @onclick="() => DeleteAsync(item)">Verwijderen</button>
+                </span>
+            </div>
+        </li>
+    }
+</ul>
+
+@code {
+    [Parameter, EditorRequired] public Catalog Catalog { get; set; } = null!;
+
+    private IReadOnlyList<MusicDto> music = [];
+    private MusicForm form = new();
+    private MusicLink? parsed;
+    private string? preview, lookupNote, message;
+    private bool busy;
+
+    private sealed class MusicForm
+    {
+        public int? Id;
+        public string Url = "", Title = "", Artist = "", Dance = "", Tags = "", Note = "";
+    }
+
+    private List<string> FormTags => form.Tags.Split(',').Select(t => t.Trim().ToLowerInvariant()).Where(t => t.Length > 0).Distinct().ToList();
+
+    private List<string> KnownTags => music.SelectMany(m => m.Tags).Distinct().Order().ToList();
+
+    protected override async Task OnInitializedAsync() => await ReloadAsync();
+
+    private async Task ReloadAsync()
+    {
+        DiaryData.Invalidate();
+        music = await DiaryData.MusicAsync();
+    }
+
+    private void Reset()
+    {
+        form = new();
+        (parsed, preview, lookupNote) = (null, null, null);
+    }
+
+    private void Edit(MusicDto item)
+    {
+        form = new MusicForm
+        {
+            Id = item.Id, Url = item.Url, Title = item.Title, Artist = item.Artist, Dance = item.Dance ?? "",
+            Tags = string.Join(", ", item.Tags), Note = item.Note,
+        };
+        parsed = MusicLink.Parse(item.Url);
+        preview = item.Thumbnail is null ? null : Links.Photo(item.Thumbnail);
+        lookupNote = null;
+    }
+
+    /// <summary>Pasting a link looks it up straight away when the title is still empty.</summary>
+    private async Task UrlChanged(ChangeEventArgs e)
+    {
+        form.Url = (e.Value as string ?? "").Trim();
+        parsed = MusicLink.Parse(form.Url);
+        (preview, lookupNote) = (null, null);
+        if (parsed is not null && form.Title.Length == 0)
+        {
+            await LookupAsync();
+        }
+    }
+
+    private async Task LookupAsync()
+    {
+        busy = true;
+        Result<MusicLookupDto> result = await Sessions.LookupMusicAsync(form.Url);
+        busy = false;
+        if (result.Value is not { } found)
+        {
+            message = result.Error;
+            return;
+        }
+
+        message = null;
+        form.Url = found.Url;
+        parsed = MusicLink.Parse(found.Url);
+        preview = found.ThumbnailUrl;
+        if (found.Title.Length > 0)
+        {
+            form.Title = found.Title;
+            form.Artist = found.Artist.Length > 0 ? found.Artist : form.Artist;
+            lookupNote = null;
+        }
+        else
+        {
+            lookupNote = found.Provider == MusicProviders.Tidal
+                ? "Tidal vertelt geen titel: vul hem zelf in."
+                : "Geen titel gevonden: vul hem zelf in.";
+        }
+    }
+
+    private void ToggleTag(string tag)
+    {
+        List<string> tags = FormTags;
+        if (!tags.Remove(tag))
+        {
+            tags.Add(tag);
+        }
+
+        form.Tags = string.Join(", ", tags);
+    }
+
+    private async Task SaveAsync()
+    {
+        busy = true;
+        Result<MusicDto> result = await Sessions.SaveMusicAsync(form.Id,
+            new MusicInput(form.Url, form.Title, form.Artist, form.Dance.Length == 0 ? null : form.Dance, FormTags, form.Note));
+        message = result.Error;
+        if (result.Ok)
+        {
+            Reset();
+        }
+
+        await ReloadAsync();
+        busy = false;
+    }
+
+    private async Task DeleteAsync(MusicDto item)
+    {
+        if (!await JS.InvokeAsync<bool>("confirm", $"Weet je zeker dat je '{item.Title}' wilt verwijderen? Momenten en cursussen blijven staan, zonder deze muziek."))
+        {
+            return;
+        }
+
+        busy = true;
+        message = await Sessions.DeleteAsync(ApiRoutes.Music.For(item.Id));
+        await ReloadAsync();
+        busy = false;
+    }
+}
