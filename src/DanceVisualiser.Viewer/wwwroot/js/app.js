@@ -1,4 +1,4 @@
-// Small helpers the app calls from .NET (IJSRuntime): storage, light or dark, files and the clipboard.
+// Small helpers the app calls from .NET (IJSRuntime): storage, light or dark, dialogs, files and the clipboard.
 window.dansen = {
   getItem(key) { try { return localStorage.getItem(key); } catch { return null; } },
   setItem(key, value) { try { localStorage.setItem(key, value); } catch { } },
@@ -18,6 +18,17 @@ window.dansen = {
       });
     }
   },
+
+  // Native <dialog>: modal, Escape closes it; a click on the backdrop (the dialog itself) closes it too.
+  openDialog(dialog) {
+    if (!dialog || dialog.open) return;
+    if (!dialog._backdrop) {
+      dialog._backdrop = true;
+      dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
+    }
+    dialog.showModal();
+  },
+  closeDialog(dialog) { if (dialog && dialog.open) dialog.close(); },
 
   download(name, text) {
     const url = URL.createObjectURL(new Blob([text], { type: 'text/yaml;charset=utf-8' }));

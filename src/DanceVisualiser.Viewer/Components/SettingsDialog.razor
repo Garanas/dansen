@@ -1,0 +1,73 @@
+@implements IDisposable
+@inject Settings Settings
+@inject IJSRuntime JS
+
+@* How the floor looks, behind the settings button: a modal <dialog>. Every change applies at once and is
+   saved by Services/Settings.cs, so the floor behind the dialog shows the effect while it is open. *@
+<dialog class="dialog" @ref="dialog" aria-labelledby="weergave-titel">
+    <div class="dialog-body">
+        <div class="row between nowrap">
+            <h2 id="weergave-titel" class="card-title">Weergave</h2>
+            <button type="button" class="round small" aria-label="Sluiten" title="Sluiten" @onclick="CloseAsync">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+            </button>
+        </div>
+        <div class="field">
+            <span>Kijk naar</span>
+            <div class="segmented" role="group" aria-label="Kijk naar">
+                @foreach ((string value, string text) in Views)
+                {
+                    <button type="button" class="@(Settings.Current.View == value ? "on" : "")" aria-pressed="@(Settings.Current.View == value)" @onclick="() => Change(p => p.View = value)">@text</button>
+                }
+            </div>
+        </div>
+        <div class="field">
+            <span>Camera</span>
+            <div class="segmented" role="group" aria-label="Camera">
+                @foreach ((string value, string text) in Cameras)
+                {
+                    <button type="button" class="@(Settings.Current.Camera == value ? "on" : "")" aria-pressed="@(Settings.Current.Camera == value)" @onclick="() => Change(p => p.Camera = value)">@text</button>
+                }
+            </div>
+        </div>
+        <div class="field">
+            <span>Spookstappen vooruit</span>
+            <div class="segmented" role="group" aria-label="Spookstappen vooruit">
+                @foreach (int a in Aheads)
+                {
+                    int ahead = a;
+                    <button type="button" class="@(Settings.Current.Ahead == ahead ? "on" : "")" aria-pressed="@(Settings.Current.Ahead == ahead)" @onclick="() => Change(p => p.Ahead = ahead)">@(ahead == 0 ? "uit" : $"{ahead} tel{(ahead == 1 ? "" : "len")}")</button>
+                }
+            </div>
+        </div>
+        <label class="field">
+            <span>Menselijke variatie <b class="faint">@((int)Math.Round(Settings.Current.Variation * 100))%</b></span>
+            <input type="range" min="0" max="1" step="0.05" value="@Settings.Current.Variation.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                   @onchange="e => Change(p => p.Variation = double.Parse((string)e.Value!, System.Globalization.CultureInfo.InvariantCulture))" />
+        </label>
+        <div>
+            <label class="check"><input type="checkbox" checked="@Settings.Current.Trail" @onchange="e => Change(p => p.Trail = (bool)e.Value!)" /> Spoor van de vorige stappen</label>
+            <label class="check"><input type="checkbox" checked="@Settings.Current.Balance" @onchange="e => Change(p => p.Balance = (bool)e.Value!)" /> Evenwichtspunt en heupen</label>
+            <label class="check"><input type="checkbox" checked="@Settings.Current.CountByCount" @onchange="e => Change(p => p.CountByCount = (bool)e.Value!)" /> Tel voor tel (stopt na elke tel)</label>
+        </div>
+        <p class="faint small">Deze keuzes onthoudt je browser.</p>
+    </div>
+</dialog>
+
+@code {
+    private static readonly int[] Aheads = [0, 1, 2, 4];
+    private static readonly (string, string)[] Views = [("both", "beiden"), ("lead", "leider"), ("follow", "volger")];
+    private static readonly (string, string)[] Cameras = [("follow", "volgt"), ("rotate", "draait mee"), ("fixed", "vast")];
+
+    private ElementReference dialog;
+
+    protected override void OnInitialized() => Settings.Changed += StateHasChanged;
+
+    public async Task OpenAsync() => await JS.InvokeVoidAsync("dansen.openDialog", dialog);
+
+    public async Task CloseAsync() => await JS.InvokeVoidAsync("dansen.closeDialog", dialog);
+
+    private Task Change(Action<PlayerSettings> change) => Settings.UpdateAsync(change);
+
+    public void Dispose() => Settings.Changed -= StateHasChanged;
+}

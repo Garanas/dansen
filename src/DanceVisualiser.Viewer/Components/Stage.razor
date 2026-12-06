@@ -59,6 +59,8 @@
     [Parameter] public string? Height { get; set; }
     [Parameter] public EventCallback<Segment> SegmentChanged { get; set; }
     [Parameter] public EventCallback<bool> PlayingChanged { get; set; }
+    /// <summary>The index in <see cref="Items"/> of the figure now playing, whenever it changes.</summary>
+    [Parameter] public EventCallback<int> ItemChanged { get; set; }
     [Parameter] public EventCallback<Vec2> Picked { get; set; }
 
     private ElementReference canvas, counts;
@@ -176,6 +178,49 @@
 
     public async Task SeekAsync(double t) { if (stage is not null) await stage.InvokeVoidAsync("seek", t); }
 
+    /// <summary>Jumps to the first repeat of <see cref="Items"/>[index] in the pass now playing.</summary>
+    public async Task GoToItemAsync(int index)
+    {
+        if (timeline is null || index < 0 || index >= Items.Count)
+        {
+            return;
+        }
+
+        int first = pass * timeline.PerPass + Items.Take(index).Sum(i => i.Repeat);
+        // Not built yet when the pass is long: build ahead and hand the canvas what is new.
+        while (stream is not null && stage is not null && !timeline.Segments.Any(s => s.Index == first))
+        {
+            int end = timeline.End;
+            string chunk = JsonSerializer.Serialize(stream.Next(end + 16), ApiJson.Default.TimelineChunk);
+            await stage.InvokeVoidAsync("extend", chunk);
+            if (timeline.End <= end)
+            {
+                break;
+            }
+        }
+
+        if (timeline.Segments.FirstOrDefault(s => s.Index == first) is { } target)
+        {
+            await SeekAsync(target.Start + 0.001);
+        }
+    }
+
+    /// <summary>Which of <see cref="Items"/> a segment belongs to.</summary>
+    private int ItemOf(Segment s)
+    {
+        int within = s.Index % Math.Max(1, timeline?.PerPass ?? 1);
+        for (int i = 0; i < Items.Count; i++)
+        {
+            within -= Items[i].Repeat;
+            if (within < 0)
+            {
+                return i;
+            }
+        }
+
+        return Items.Count - 1;
+    }
+
     [JSInvokable]
     public string More(double until) =>
         stream is null ? "" : JsonSerializer.Serialize(stream.Next(until), ApiJson.Default.TimelineChunk);
@@ -200,7 +245,13 @@
             if (current.Index != segment?.Index)
             {
                 bool changed = current.FigureKey != segment?.FigureKey;
+                int item = ItemOf(current), before = segment is null ? -1 : ItemOf(segment);
                 segment = current;
+                if (item != before)
+                {
+                    await ItemChanged.InvokeAsync(item);
+                }
+
                 if (changed)
                 {
                     await SegmentChanged.InvokeAsync(current);

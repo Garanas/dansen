@@ -54,11 +54,11 @@ else
             </label>
         </div>
 
-        <div class="practice-grid">
+        <div class="practice-grid @(items.Count > 1 ? "with-side" : "")">
             <div class="practice-main">
                 @if (items.Count > 0)
                 {
-                    <Stage @ref="stage" Items="items" Catalog="catalog" Settings="Settings.Current" SegmentChanged="OnSegment" PlayingChanged="OnPlaying" />
+                    <Stage @ref="stage" Items="items" Catalog="catalog" Settings="Settings.Current" ShowSegments="items.Count > 1" SegmentChanged="OnSegment" ItemChanged="i => item = i" PlayingChanged="OnPlaying" />
                 }
 
                 <div class="controls card" role="group" aria-label="Afspelen">
@@ -90,52 +90,15 @@ else
                                 <button type="button" class="@(Settings.Current.Speed == speed ? "on" : "")" aria-pressed="@(Settings.Current.Speed == speed)" @onclick="() => Change(p => p.Speed = speed)">@SpeedText(speed)</button>
                             }
                         </div>
+                        <button type="button" class="round toggle @(Settings.Current.Metronome ? "on" : "")" aria-pressed="@Settings.Current.Metronome"
+                                title="@(Settings.Current.Metronome ? "Metronoom uitzetten" : "Metronoom aanzetten")" aria-label="Metronoom" @onclick="() => Change(p => p.Metronome = !p.Metronome)">
+                            <svg class="line" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.2 3h5.6l4.2 18H5zM6 16.5h12M12 16.5 16.5 7" /></svg>
+                        </button>
+                        <button type="button" class="round" title="Weergave" aria-label="Weergave instellen" aria-haspopup="dialog" @onclick="() => settings!.OpenAsync()">
+                            <svg class="line" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg>
+                        </button>
                     </div>
                     <p class="faint small">Spatie speelt af of pauzeert, de pijltjes gaan een tel terug of verder.</p>
-                </div>
-            </div>
-
-            <aside class="practice-side">
-                <div class="card settings">
-                    <h2 class="card-title">Weergave</h2>
-                    <label class="field">
-                        <span>Kijk naar</span>
-                        <div class="segmented" role="group" aria-label="Kijk naar">
-                            @foreach ((string value, string text) in Views)
-                            {
-                                <button type="button" class="@(Settings.Current.View == value ? "on" : "")" aria-pressed="@(Settings.Current.View == value)" @onclick="() => Change(p => p.View = value)">@text</button>
-                            }
-                        </div>
-                    </label>
-                    <label class="field">
-                        <span>Camera</span>
-                        <div class="segmented" role="group" aria-label="Camera">
-                            @foreach ((string value, string text) in Cameras)
-                            {
-                                <button type="button" class="@(Settings.Current.Camera == value ? "on" : "")" aria-pressed="@(Settings.Current.Camera == value)" @onclick="() => Change(p => p.Camera = value)">@text</button>
-                            }
-                        </div>
-                    </label>
-                    <label class="field">
-                        <span>Spookstappen vooruit</span>
-                        <div class="segmented" role="group" aria-label="Spookstappen vooruit">
-                            @foreach (int a in Aheads)
-                            {
-                                int ahead = a;
-                                <button type="button" class="@(Settings.Current.Ahead == ahead ? "on" : "")" aria-pressed="@(Settings.Current.Ahead == ahead)" @onclick="() => Change(p => p.Ahead = ahead)">@(ahead == 0 ? "uit" : $"{ahead} tel{(ahead == 1 ? "" : "len")}")</button>
-                            }
-                        </div>
-                    </label>
-                    <label class="field">
-                        <span>Menselijke variatie <b class="faint">@((int)Math.Round(Settings.Current.Variation * 100))%</b></span>
-                        <input type="range" min="0" max="1" step="0.05" value="@Settings.Current.Variation.ToString(System.Globalization.CultureInfo.InvariantCulture)"
-                               @onchange="e => Change(p => p.Variation = double.Parse((string)e.Value!, System.Globalization.CultureInfo.InvariantCulture))" />
-                    </label>
-                    <label class="check"><input type="checkbox" checked="@Settings.Current.Trail" @onchange="e => Change(p => p.Trail = (bool)e.Value!)" /> Spoor van de vorige stappen</label>
-                    <label class="check"><input type="checkbox" checked="@Settings.Current.Balance" @onchange="e => Change(p => p.Balance = (bool)e.Value!)" /> Evenwichtspunt en heupen</label>
-                    <label class="check"><input type="checkbox" checked="@Settings.Current.CountByCount" @onchange="e => Change(p => p.CountByCount = (bool)e.Value!)" /> Tel voor tel (stopt na elke tel)</label>
-                    <label class="check"><input type="checkbox" checked="@Settings.Current.Metronome" @onchange="e => Change(p => p.Metronome = (bool)e.Value!)" /> Metronoom</label>
-                    <p class="faint small">Deze keuzes onthoudt je browser.</p>
                 </div>
 
                 @if (current is not null)
@@ -175,8 +138,34 @@ else
                         <a class="link small" href="@Links.Edit(current)">Open in de editor</a>
                     </div>
                 }
-            </aside>
+            </div>
+
+            @if (items.Count > 1)
+            {
+                <aside class="practice-side card steps" aria-label="@(IsLesson ? "Deze les" : "Deze combinatie")">
+                    <h2 class="card-title">@(IsLesson ? "Deze les" : "Deze combinatie")</h2>
+                    <ol>
+                        @for (int i = 0; i < items.Count; i++)
+                        {
+                            int index = i;
+                            Figure? f = catalog.FindFigure(items[i].Figure);
+                            <li>
+                                <button type="button" class="@(index == item ? "on" : "")" aria-current="@(index == item ? "step" : null)" @onclick="() => stage!.GoToItemAsync(index)">
+                                    <span class="num">@(index + 1)</span>
+                                    <span class="name">@(f?.Name ?? items[i].Figure)</span>
+                                    @if (items[i].Repeat > 1)
+                                    {
+                                        <span class="badge">@(items[i].Repeat)×</span>
+                                    }
+                                </button>
+                            </li>
+                        }
+                    </ol>
+                    <p class="faint small">Klik op een pasje om daarheen te springen.</p>
+                </aside>
+            }
         </div>
+        <SettingsDialog @ref="settings" />
     </section>
 }
 
@@ -186,15 +175,15 @@ else
     [SupplyParameterFromQuery(Name = "les")] public int? LessonId { get; set; }
 
     private static readonly double[] Speeds = [0.25, 0.5, 0.75, 1];
-    private static readonly int[] Aheads = [0, 1, 2, 4];
-    private static readonly (string, string)[] Views = [("both", "beiden"), ("lead", "leider"), ("follow", "volger")];
-    private static readonly (string, string)[] Cameras = [("follow", "volgt"), ("rotate", "draait mee"), ("fixed", "vast")];
 
     private Catalog? catalog;
     private IReadOnlyList<CourseDto> courses = [];
     private IReadOnlyList<RoutineItem> items = [];
     private string? title, choice, error;
     private Stage? stage;
+    private SettingsDialog? settings;
+    private int item;
+    private string itemsKey = "";
     private bool playing;
     private Figure? current;
     private IReadOnlyList<(TipDto, CourseDto, LessonDto)> tips = [];
@@ -251,6 +240,13 @@ else
             }
         }
 
+        string key = string.Join("|", items.Select(i => $"{i.Figure}*{i.Repeat}"));
+        if (key != itemsKey)
+        {
+            itemsKey = key;
+            item = 0;
+        }
+
         await ShowAsync(items.Count > 0 ? catalog.FindFigure(items[0].Figure) : null);
     }
 
@@ -284,6 +280,8 @@ else
         current = figure;
         tips = await Lessons.TipsForAsync(figure.Dance, figure.Id);
     }
+
+    private bool IsLesson => choice?.StartsWith("les:", StringComparison.Ordinal) == true;
 
     private void OnPlaying(bool value) => playing = value;
 

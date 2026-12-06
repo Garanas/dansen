@@ -263,6 +263,14 @@ class Stage {
     this.redraw();
   }
 
+  // A piece asked for by .NET (to jump ahead): it follows any piece already on its way.
+  extend(chunk) {
+    const tl = this.tl;
+    const add = () => { if (this.tl === tl && chunk) append(tl, JSON.parse(chunk)); this.redraw(); };
+    if (this.asking && this.coming) return this.coming.then(add);
+    add();
+  }
+
   set(options) {
     this.o = { ...this.o, ...options };
     if (this.o.metro) ensureAudio();
@@ -284,6 +292,7 @@ class Stage {
   key(e) {
     if (!this.visible || this.o.pick || this.disposed) return;
     const tag = e.target.tagName;
+    if (e.target.closest && e.target.closest('dialog[open]')) return;
     if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || e.target.isContentEditable || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === ' ' && tag !== 'BUTTON' && tag !== 'A') { e.preventDefault(); this.toggle(); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); this.prev(); }
@@ -315,7 +324,7 @@ class Stage {
   more() {
     this.asking = true;
     const tl = this.tl;
-    this.dotnet.invokeMethodAsync('More', this.t + 40).then(json => {
+    this.coming = this.dotnet.invokeMethodAsync('More', this.t + 40).then(json => {
       if (this.tl === tl && json) append(tl, JSON.parse(json));
       this.asking = false;
     }).catch(() => { this.asking = false; });

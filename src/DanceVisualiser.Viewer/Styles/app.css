@@ -76,6 +76,10 @@
   .round:hover { border-color: var(--th-primary); color: var(--th-primary); }
   .round svg { width: 18px; height: 18px; }
   .controls .round svg { fill: currentColor; }
+  .round svg.line, .controls .round svg.line { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .round.on { border-color: var(--th-primary); color: var(--th-primary); background: var(--th-soft); }
+  .round.small { width: 36px; height: 36px; }
+  .round.small svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
   .cta { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; background: var(--th-primary); color: var(--th-on-primary); font-weight: 600; font-size: 15px; text-decoration: none; white-space: nowrap; transition: .15s; }
   .cta:hover { background: var(--th-primary-strong); }
   .cta.active { box-shadow: 0 0 0 3px var(--th-soft); }
@@ -215,8 +219,18 @@
   /* Practice */
   .practice-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px; }
   .choice { width: min(100%, 380px); }
-  .practice-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; }
-  .practice-main, .practice-side { display: grid; gap: 16px; }
+  .practice-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
+  .practice-grid.with-side { grid-template-columns: minmax(0, 1fr) 300px; }
+  .practice-main { display: grid; gap: 16px; }
+  .practice-side { position: sticky; top: 16px; }
+  .with-side .segs { display: none; }
+  .steps ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+  .steps button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; border: 1px solid transparent; border-radius: 12px; background: transparent; color: var(--th-ink-muted); font: 500 14px var(--font-sans); padding: 4px 10px; text-align: left; cursor: pointer; }
+  .steps button:hover { background: var(--th-raised); color: var(--th-ink); }
+  .steps button.on { background: var(--th-soft); color: var(--th-soft-ink); }
+  .steps .num { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--th-raised); font: 700 12px var(--font-display); }
+  .steps button.on .num { background: var(--th-primary); color: var(--th-on-primary); }
+  .steps .name { flex: 1; }
   .controls .play { min-width: 130px; }
   .about details summary { cursor: pointer; font-weight: 600; color: var(--th-primary); }
   .about details[open] { display: grid; gap: 6px; }
@@ -225,9 +239,15 @@
   .tips { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
   .tips li { display: grid; gap: 4px; justify-items: start; font-size: 14px; }
   @media (max-width: 1000px) {
-    .practice-grid { grid-template-columns: minmax(0, 1fr); }
-    .practice-side { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+    .practice-grid.with-side { grid-template-columns: minmax(0, 1fr); }
+    .practice-side { position: static; }
+    .with-side .segs { display: flex; }
   }
+
+  /* Dialogs (native <dialog>, opened through dansen.openDialog) */
+  .dialog { margin: auto; width: min(440px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 0; border: 1px solid var(--th-edge); border-radius: 18px; background: var(--th-surface); color: var(--th-ink); box-shadow: 0 24px 64px rgb(0 0 0 / .25); }
+  .dialog::backdrop { background: rgb(30 27 24 / .35); }
+  .dialog-body { display: grid; gap: 14px; padding: 20px; }
 
   /* Lessons */
   .course { display: grid; gap: 12px; margin-top: 8px; }
