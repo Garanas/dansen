@@ -35,5 +35,11 @@
     </div>
     <script src="js/app.js"></script>
     <script src="_framework/blazor.webassembly.js"></script>
+    <script>
+        // Always the newest site (see service-worker.js); the worker itself is never taken from the HTTP cache.
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' }).catch(() => { });
+        }
+    </script>
 </body>
 </html>

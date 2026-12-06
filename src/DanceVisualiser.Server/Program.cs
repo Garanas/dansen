@@ -90,10 +90,11 @@ app.UseStaticFiles(new StaticFileOptions
 {
     OnPrepareResponse = context =>
     {
-        // index.html, the service worker and the app's own scripts and styles are checked on every visit
-        // (cheap 304s); the framework files carry a hash in their name and are cached by the browser.
+        // index.html, the service worker and every script and style (blazor.webassembly.js and dotnet.js
+        // included: no hash in their names) are checked on every visit (cheap 304s); the other framework
+        // files carry a hash in their name and are cached by the browser.
         string name = context.File.Name;
-        if (app.Environment.IsDevelopment() || name.EndsWith(".html") || name.EndsWith(".css") || name.EndsWith(".js") && !name.Contains(".webassembly"))
+        if (app.Environment.IsDevelopment() || name.EndsWith(".html") || name.EndsWith(".css") || name.EndsWith(".js"))
         {
             context.Context.Response.Headers.CacheControl = "no-cache";
         }

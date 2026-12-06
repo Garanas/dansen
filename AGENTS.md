@@ -123,6 +123,10 @@ generated file is committed (CI and Docker have no Tailwind CLI): after changing
   rounded cards, pill navigation, light/dark/auto toggle and no other theme choice. Use the `--th-*`
   tokens from `Styles/app.css`; `stage.js` reads the same variables. Friendly, not nerdy: no
   "visualiser" in visible text.
+- **Service worker** (`wwwroot/service-worker.js`): network only, so every visit gets the newest
+  deploy; files without a hash in their name are revalidated, no offline cache and no manifest (the
+  site is not meant to be installed). Without a network a page gets a Dutch notice. Don't turn it
+  into a cache-first PWA worker: that serves the previous version after a deploy.
 - **Player settings** live in localStorage (`dansen.instellingen.v1`, `Services/Settings.cs`); the
   editor's draft in `dansen.editor.concept.v1`. Bump the key's version when the shape changes
   incompatibly.
