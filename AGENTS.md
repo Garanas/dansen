@@ -71,6 +71,9 @@ generated file is committed (CI and Docker have no Tailwind CLI): after changing
 - `git push origin main:deploy/production`: tests, builds `ghcr.io/garanas/dansen:latest` and
   `:sha-<commit>`, then SSHes to the VPS with a key forced to `dance-deploy` (pull + restart that one
   service). The run ends by checking `https://dansen.jipwijnia.nl/healthz`.
+- Every Monday `rebuild.yml` runs that same workflow on `deploy/production` again, so the .NET base
+  images' security fixes reach the site without a code change. Dependabot opens weekly pull requests
+  for NuGet packages, base images and actions (minor and patch versions).
 - Database migrations run at startup (`Database.Migrate()`); keep them additive, the volume holds
   real lessons.
 - Commit or push only when the user asks. Changes to the VPS (compose, `.env`, the deploy script)
