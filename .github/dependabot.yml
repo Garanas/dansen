@@ -1,0 +1,31 @@
+# Pull requests for updates: NuGet packages (Directory.Packages.props), the .NET base images in the
+# Dockerfile and the actions in the workflows. Weekly, grouped, minor and patch versions only: a new
+# major version (.NET 11, a new action) is a deliberate change. The Test workflow checks each one.
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      nuget:
+        patterns: ["*"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

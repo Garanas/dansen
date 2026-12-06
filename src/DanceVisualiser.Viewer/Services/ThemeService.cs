@@ -2,7 +2,7 @@ using Microsoft.JSInterop;
 
 namespace DanceVisualiser.Viewer.Services;
 
-/// <summary>Light, dark or following the system. index.html applies the saved choice before the first paint;
+/// <summary>Light, dark or following the system. js/mode.js applies the saved choice before the first paint;
 /// this keeps the toggle in step and applies changes (dansen.applyMode in wwwroot/js/app.js).</summary>
 public sealed class ThemeService(Settings settings, IJSRuntime js)
 {

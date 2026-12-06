@@ -12,6 +12,9 @@ public static class AdminPassword
     private const string Scheme = "pbkdf2-sha256";
     private const int Iterations = 210_000;
 
+    /// <summary>The documented password of Development (appsettings.Development.json); refused elsewhere.</summary>
+    public const string DevelopmentPassword = "oefenen-thuis";
+
     public static string Hash(string password)
     {
         byte[] salt = RandomNumberGenerator.GetBytes(16);
@@ -38,6 +41,11 @@ public static class AdminPassword
             return false;
         }
     }
+
+    /// <summary>A short fingerprint of the stored hash, kept in the sign-in cookie: when the password
+    /// changes, so does the stamp, and older cookies stop working. Reveals nothing of the password.</summary>
+    public static string Stamp(string? stored) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(stored ?? "")))[..16];
 
     public static bool IsConfigured(string? stored) => (stored ?? "").StartsWith(Scheme + "$", StringComparison.Ordinal);
 

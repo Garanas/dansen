@@ -47,7 +47,8 @@ github.com/Garanas/jipwijnia-vps (Traefik, compose, the deploy key).
   for good. The browser makes them at most 1600 px and a JPEG before uploading; the server only
   checks the bytes. A photo nobody uses any more is deleted with its moment or music, or when replaced.
 - **Data folder:** `/data` in the container (the `dance-data` volume on the VPS), also holding the
-  DataProtection keys of the sign-in cookie. In Development: `src/DanceVisualiser.Server/dev-data/`
+  DataProtection keys of the sign-in cookie and `backups/`: a daily copy of the database (`VACUUM INTO`,
+  `Data/DatabaseBackup.cs`, the last 7), which the VPS packs with the photos (jipwijnia-vps). In Development: `src/DanceVisualiser.Server/dev-data/`
   (not `data/`: on a case-insensitive disk that is the `Data/` source folder).
 
 ## Commands
@@ -65,7 +66,8 @@ docker build -t dansen:local .
 Development seeds example courses, diary moments and a profile with made-up text (`Data:SampleLessons`,
 each part only into an empty table) and uses the documented admin password
 `oefenen-thuis` (hash in `appsettings.Development.json`). Production gets its hash from
-`ADMIN__PASSWORDHASH`; never commit a production hash.
+`ADMIN__PASSWORDHASH`; never commit a production hash. `appsettings.Development.json` is not
+published, and the server refuses to start outside Development with the development password.
 
 The Viewer's build regenerates `wwwroot/css/app.css` when `tools/tailwindcss(.exe)` exists. The
 generated file is committed (CI and Docker have no Tailwind CLI): after changing classes in
@@ -77,6 +79,9 @@ generated file is committed (CI and Docker have no Tailwind CLI): after changing
 - `git push origin main:deploy/production`: tests, builds `ghcr.io/garanas/dansen:latest` and
   `:sha-<commit>`, then SSHes to the VPS with a key forced to `dance-deploy` (pull + restart that one
   service). The run ends by checking `https://dansen.jipwijnia.nl/healthz`.
+- Every Monday `rebuild.yml` runs that same workflow on `deploy/production` again, so the .NET base
+  images' security fixes reach the site without a code change. Dependabot opens weekly pull requests
+  for NuGet packages, base images and actions (minor and patch versions).
 - Database migrations run at startup (`Database.Migrate()`); keep them additive, the volume holds
   real lessons.
 - Commit or push only when the user asks. Changes to the VPS (compose, `.env`, the deploy script)
@@ -118,13 +123,20 @@ generated file is committed (CI and Docker have no Tailwind CLI): after changing
   itself as the body, `image/jpeg|png|webp`)
   (the default authorization policy requires the admin role) behind a `SameSite=Strict`, HttpOnly
   cookie. Validate input server-side with Dutch `ProblemDto` messages; respect the limits in
-  `Data/DanceDb.cs`. Sign-in is rate limited (10/min per address).
+  `Data/DanceDb.cs`. Sign-in is rate limited (10/min per address, per /64 for IPv6); the cookie carries a stamp of the
+  password hash, so a new `ADMIN__PASSWORDHASH` signs out every session.
 - **API routes** come from `ApiRoutes` (`Choreography/Api/ApiRoutes.cs`), never a string literal:
   one nested class per resource with `const` route patterns (`Base`, `ById` = `{id:int}`) for the
   server's `Map…` calls, and `For(id)` for the address of one item, used by `Results.Created`, the
   Viewer's `HttpClient` calls and the server tests. A new endpoint gets its route there first.
   Admin groups are `MapGroup("")` so they can take those full routes. Only tests that probe an
   invalid path on purpose keep a literal.
+- **Security headers** come from `SecurityHeaders.cs`: a Content-Security-Policy (enforced outside
+  Development, report-only in it), `X-Frame-Options: DENY`, Referrer- and Permissions-Policy. No inline
+  scripts (the CSP refuses them: put code in `wwwroot/js/`), and every outside host the browser talks
+  to (OpenStreetMap's tiles and Nominatim; the music players of YouTube, Spotify and Tidal as
+  frames) is named in the policy. Check a change for CSP
+  violations in the console of a Production run.
 - **Styling: variant A ("Licht en rustig").** Warm neutrals, one red accent, leader blue
   (`--viz-1`), follower pink (`--viz-5`), Bricolage Grotesque for headings and counts, Inter for text,
   rounded cards, pill navigation, light/dark/auto toggle and no other theme choice. Use the `--th-*`

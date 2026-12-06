@@ -11,6 +11,20 @@ internal static class AuthEndpoints
 {
     public const string AdminRole = "admin";
 
+    /// <summary>The claim holding <see cref="AdminPassword.Stamp"/> of the password the session began with.</summary>
+    public const string PasswordStampClaim = "dansen:wachtwoord";
+
+    /// <summary>Refuses a session cookie made before the password changed (or with no stamp at all).</summary>
+    public static async Task RejectOldPasswordSessions(CookieValidatePrincipalContext context)
+    {
+        string? current = context.HttpContext.RequestServices.GetRequiredService<IConfiguration>()["Admin:PasswordHash"];
+        if (!AdminPassword.IsConfigured(current) || context.Principal?.FindFirst(PasswordStampClaim)?.Value != AdminPassword.Stamp(current))
+        {
+            context.RejectPrincipal();
+            await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        }
+    }
+
     public static void MapAuthEndpoints(this IEndpointRouteBuilder app)
     {
         app.MapGet(ApiRoutes.Auth.Session, (HttpContext context, IConfiguration configuration) =>
@@ -32,7 +46,12 @@ internal static class AuthEndpoints
                 return Results.Json(new ProblemDto("Dat wachtwoord klopt niet."), statusCode: StatusCodes.Status401Unauthorized);
             }
 
-            ClaimsIdentity identity = new([new Claim(ClaimTypes.Name, "beheerder"), new Claim(ClaimTypes.Role, AdminRole)],
+            logger.LogInformation("Administrator signed in from {Address}", context.Connection.RemoteIpAddress);
+            ClaimsIdentity identity = new([
+                    new Claim(ClaimTypes.Name, "beheerder"),
+                    new Claim(ClaimTypes.Role, AdminRole),
+                    new Claim(PasswordStampClaim, AdminPassword.Stamp(hash)),
+                ],
                 CookieAuthenticationDefaults.AuthenticationScheme);
             await context.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(identity),
                 new AuthenticationProperties { IsPersistent = true });

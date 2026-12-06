@@ -7,18 +7,10 @@
     <meta name="theme-color" content="#fbf8f4" />
     <title>Dansen</title>
     <base href="/" />
-    <script>
-        // Light or dark before the first paint, from the saved setting (see wwwroot/js/app.js).
-        (function () {
-            var mode = 'auto';
-            try { mode = JSON.parse(localStorage.getItem('dansen.instellingen.v1') || '{}').mode || 'auto'; } catch (e) { }
-            if (mode !== 'light' && mode !== 'dark') mode = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-            document.documentElement.setAttribute('data-mode', mode);
-        })();
-    </script>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600&display=swap" />
+    <script src="js/mode.js"></script>
+    <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="css/fonts.css" />
     <link rel="stylesheet" href="css/app.css" />
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
 </head>
@@ -35,11 +27,6 @@
     </div>
     <script src="js/app.js"></script>
     <script src="_framework/blazor.webassembly.js"></script>
-    <script>
-        // Always the newest site (see service-worker.js); the worker itself is never taken from the HTTP cache.
-        if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' }).catch(() => { });
-        }
-    </script>
+    <script src="js/worker.js"></script>
 </body>
 </html>

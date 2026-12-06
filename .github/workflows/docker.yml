@@ -5,7 +5,8 @@
 #
 # Releasing is a deliberate step: only a push to the deploy/production branch publishes an image
 # (e.g. `git push origin main:deploy/production`); pushes to main do not. Pull requests to main
-# only build the image, to catch a broken Dockerfile early.
+# only build the image, to catch a broken Dockerfile early. rebuild.yml runs it on deploy/production
+# every week, for the base images' security fixes.
 
 name: Container image
 
@@ -59,6 +60,8 @@ jobs:
         with:
           context: .
           push: ${{ github.event_name != 'pull_request' }}
+          # Always the newest base images for their tags: security fixes arrive that way (rebuild.yml).
+          pull: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha

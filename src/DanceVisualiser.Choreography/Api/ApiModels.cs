@@ -132,7 +132,9 @@ public sealed record TimelineStart(
 [JsonSourceGenerationOptions(
     JsonSerializerDefaults.Web,
     UseStringEnumConverter = true,
-    DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
+    DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+    // A null where the type allows none ("title": null) is a 400 at the door, not a NullReferenceException later.
+    RespectNullableAnnotations = true)]
 [JsonSerializable(typeof(CatalogDto))]
 [JsonSerializable(typeof(Figure))]
 [JsonSerializable(typeof(List<CourseDto>))]
