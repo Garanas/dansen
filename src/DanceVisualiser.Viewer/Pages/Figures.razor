@@ -1,0 +1,106 @@
+@page "/"
+@page "/pasjes"
+@page "/pasjes/{Dance}"
+@inject CatalogService Catalogs
+@inject LessonsService Lessons
+
+<PageTitle>@(dance is null ? "Pasjes leren, tel voor tel" : $"{dance.Name}: pasjes") · Dansen</PageTitle>
+
+@if (catalog is null)
+{
+    <Loading Error="@error" />
+}
+else
+{
+    <section class="page">
+        @if (dance is null)
+        {
+            <p class="eyebrow">Salsa LA en bachata</p>
+            <h1>Leer dansen, tel voor tel</h1>
+            <p class="lead">Kies een pasje en zie waar je voeten op elke tel heen gaan, als leider of als volger.</p>
+        }
+        else
+        {
+            <p class="eyebrow">Dansstijl</p>
+            <h1>@dance.Name</h1>
+            <p class="lead">@dance.Description</p>
+        }
+
+        <div class="tabs" role="group" aria-label="Dansstijl">
+            <a class="tab @(dance is null ? "on" : "")" href="pasjes" aria-current="@(dance is null ? "page" : null)">Alle</a>
+            @foreach (DanceStyle d in catalog.Dances.OrderBy(d => d.Name))
+            {
+                <a class="tab @(d.Id == dance?.Id ? "on" : "")" href="@Links.Dance(d.Id)" aria-current="@(d.Id == dance?.Id ? "page" : null)">@d.Name</a>
+            }
+        </div>
+
+        @foreach (DanceStyle d in catalog.Dances.Where(d => dance is null || d.Id == dance.Id).OrderBy(d => d.Name))
+        {
+            <h2 class="section-title">@d.Name</h2>
+            <div class="card-grid">
+                @foreach (Figure f in catalog.Figures.Where(f => f.Dance == d.Id).OrderBy(f => Array.IndexOf(Levels, f.Level)).ThenBy(f => f.Name))
+                {
+                    int tips = TipCount(f);
+                    <a class="card figure-card" href="@Links.Figure(f)">
+                        <FigurePreview Figure="f" Catalog="catalog" />
+                        <div class="row between"><h3>@f.Name</h3><span class="badge">@d.Name</span></div>
+                        <p class="muted small">@f.Summary</p>
+                        <div class="row">
+                            <span class="badge">@Dutch.Level(f.Level)</span>
+                            @if (f.Sketch)
+                            {
+                                <span class="badge accent" title="Nog niet door een docent nagekeken">schets</span>
+                            }
+                            @if (tips > 0)
+                            {
+                                <span class="badge">@Dutch.Tips(tips)</span>
+                            }
+                        </div>
+                    </a>
+                }
+            </div>
+
+            @if (catalog.Routines.Any(r => r.Dance == d.Id))
+            {
+                <h3 class="subsection-title">Combinaties</h3>
+                <div class="routine-list">
+                    @foreach (Routine r in catalog.Routines.Where(r => r.Dance == d.Id))
+                    {
+                        <a class="card routine" href="@Links.Routine(r)">
+                            <span class="play-dot" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z" /></svg></span>
+                            <span><b>@r.Name</b><span class="muted small block">@r.Description</span></span>
+                        </a>
+                    }
+                </div>
+            }
+        }
+    </section>
+}
+
+@code {
+    [Parameter] public string? Dance { get; set; }
+
+    private static readonly string[] Levels = ["beginner", "gemiddeld", "gevorderd"];
+    private Catalog? catalog;
+    private DanceStyle? dance;
+    private IReadOnlyList<CourseDto> courses = [];
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            catalog = await Catalogs.GetAsync();
+            courses = await Lessons.GetAsync();
+        }
+        catch (HttpRequestException)
+        {
+            error = "De pasjes konden niet geladen worden.";
+        }
+    }
+
+    protected override void OnParametersSet() => dance = Dance is null ? null : catalog?.FindDance(Dance);
+
+    private int TipCount(Figure f) =>
+        courses.Where(c => c.Dance == f.Dance).Sum(c => c.Lessons.Sum(l => l.Tips.Count(t => t.Figure == f.Id)));
+}

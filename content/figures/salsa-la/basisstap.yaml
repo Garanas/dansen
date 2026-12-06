@@ -1,0 +1,47 @@
+# Basisstap (salsa-la). Format: content/README.md.
+id: basisstap
+name: Basisstap
+dance: salsa-la
+level: beginner
+summary: >-
+  De basis van salsa LA: voor en terug in de lijn, drie stappen per halve maat met een pauze
+  op 4 en 8.
+transcript:
+  - heading: Opstelling
+    text: >-
+      Leider en volger staan tegenover elkaar in de lijn (de slot), op een armlengte. Het
+      gewicht staat op de rechtervoet van de leider en de linkervoet van de volger.
+  - heading: Tel 1 tot 3
+    text: >-
+      De leider stapt op 1 met links naar voren; de rechtervoet blijft achter op de bal en
+      draagt even niets. Op 2 gaat het gewicht terug naar rechts, op 3 sluit links naast
+      rechts. De volger spiegelt dit: rechts naar achteren, terug naar links, rechts sluit.
+  - heading: Tel 4
+    text: >-
+      Pauze. De voeten staan stil, het lichaam niet: je blijft zacht in de knieën en klaar
+      voor 5.
+  - heading: Tel 5 tot 8
+    text: >-
+      Hetzelfde de andere kant op. De leider stapt met rechts naar achteren met links op de
+      bal, gewicht terug naar links op 6, rechts sluit op 7, pauze op 8. De volger stapt nu
+      naar voren.
+  - heading: Let op
+    text: Het gaat om kleine stappen onder je heup. Wie groot stapt, komt te laat op 3 en 7.
+
+lead:
+  - count: 1
+    left: { to: [-0.09, 0.22] }             # links voor
+    right: half                             # rechts op de bal (halve voet)
+  - count: 2
+    right: replace                          # gewicht terug op rechts
+  - count: 3
+    left: { to: [-0.09, 0] }                # links sluit
+  - count: 5
+    right: { to: [0.09, -0.22] }            # rechts achter
+    left: half                              # links op de bal (halve voet)
+  - count: 6
+    left: replace                           # gewicht terug op links
+  - count: 7
+    right: { to: [0.09, 0] }                # rechts sluit
+
+follow: opposite    # spiegelbeeld van de leider: andere voet, zelfde kant op in de zaal

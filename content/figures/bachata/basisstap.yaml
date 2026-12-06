@@ -1,0 +1,39 @@
+# Basisstap (bachata). Format: content/README.md.
+id: basisstap
+name: Basisstap
+dance: bachata
+level: beginner
+summary: Drie stappen opzij en een tik, eerst naar links en dan naar rechts, met de heup op het gewicht.
+transcript:
+  - heading: Tel 1 tot 4
+    text: >-
+      De leider stapt op 1 met links opzij, sluit rechts op 2, stapt links opzij op 3 en tikt
+      op 4 met rechts op de bal van de voet. De volger spiegelt naar haar rechts.
+  - heading: Tel 5 tot 8
+    text: Terug, rechts opzij, links sluit, rechts opzij en tik met links op 8.
+  - heading: De tik
+    text: >-
+      Op 4 en 8 draagt de tikvoet geen gewicht. De heup gaat iets op naar de kant van het
+      staande been.
+
+lead:
+  - count: 1
+    left: { to: [-0.31, 0] }                # links opzij
+  - count: 2
+    right: { to: [-0.13, 0] }               # rechts sluit
+  - count: 3
+    left: { to: [-0.53, 0] }                # links opzij
+  - count: 4
+    right: { tap: [-0.35, 0] }              # tik rechts naast links
+    hip: [-0.04, 0]                         # heupaccent
+  - count: 5
+    right: { to: [-0.13, 0] }               # rechts opzij
+  - count: 6
+    left: { to: [-0.31, 0] }                # links sluit
+  - count: 7
+    right: { to: [0.09, 0] }                # rechts opzij
+  - count: 8
+    left: { tap: [-0.09, 0] }               # tik links naast rechts
+    hip: [0.04, 0]                          # heupaccent
+
+follow: opposite    # spiegelbeeld van de leider: andere voet, zelfde kant op in de zaal

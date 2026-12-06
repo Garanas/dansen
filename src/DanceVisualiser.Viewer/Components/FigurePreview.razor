@@ -1,0 +1,58 @@
+@using System.Text.Json
+@using DanceVisualiser.Choreography.Engine
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@* The footprint pattern of one pass of a figure, without animation: the cards in the overview. *@
+<canvas class="preview" @ref="canvas" aria-hidden="true"></canvas>
+
+@code {
+    [Parameter, EditorRequired] public Figure Figure { get; set; } = null!;
+    [Parameter, EditorRequired] public Catalog Catalog { get; set; } = null!;
+
+    private ElementReference canvas;
+    private IJSObjectReference? module, drawing;
+    private string drawn = "";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        string key = Figure.Key + Figure.GetHashCode();
+        if (key == drawn)
+        {
+            return;
+        }
+
+        drawn = key;
+        module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/stage.js");
+        TimelineStream stream = new(new TimelineBuilder(Catalog.With(Figure), [new RoutineItem(Figure.Key, 1)], variation: 0));
+        string start = JsonSerializer.Serialize(stream.Start(), ApiJson.Default.TimelineStart);
+        string chunk = JsonSerializer.Serialize(stream.Next(9), ApiJson.Default.TimelineChunk);
+        if (drawing is not null)
+        {
+            await drawing.InvokeVoidAsync("dispose");
+            await drawing.DisposeAsync();
+        }
+
+        drawing = await module.InvokeAsync<IJSObjectReference>("renderStatic", canvas, start, chunk);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (drawing is not null)
+            {
+                await drawing.InvokeVoidAsync("dispose");
+                await drawing.DisposeAsync();
+            }
+
+            if (module is not null)
+            {
+                await module.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+}

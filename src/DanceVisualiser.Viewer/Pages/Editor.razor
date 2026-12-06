@@ -1,0 +1,629 @@
+@page "/editor"
+@using DanceVisualiser.Choreography.Yaml
+@inject CatalogService Catalogs
+@inject DraftStore Drafts
+@inject IJSRuntime JS
+
+<PageTitle>Pasje maken · Dansen</PageTitle>
+
+@if (catalog is null || draft is null)
+{
+    <Loading Error="@error" />
+}
+else
+{
+    <section class="page editor">
+        <div class="practice-head">
+            <div>
+                <p class="eyebrow">Editor</p>
+                <h1>Een pasje maken</h1>
+                <p class="lead">Zet het pasje tel voor tel in elkaar en kijk meteen mee op de vloer. Klaar? Download het bestand en zet het in <code>@PathHint</code>.</p>
+            </div>
+            <div class="row">
+                <label class="field compact">
+                    <span>Begin met</span>
+                    <select class="input" @onchange="StartFromAsync">
+                        <option value="">Kies…</option>
+                        <option value="new:salsa-la">Een nieuw salsapasje</option>
+                        <option value="new:bachata">Een nieuw bachatapasje</option>
+                        @foreach (DanceStyle d in catalog.Dances.OrderBy(d => d.Name))
+                        {
+                            <optgroup label="@($"Bestaand: {d.Name}")">
+                                @foreach (Figure f in catalog.Figures.Where(f => f.Dance == d.Id).OrderBy(f => f.Name))
+                                {
+                                    <option value="@($"fig:{f.Key}")">@f.Name</option>
+                                }
+                            </optgroup>
+                        }
+                    </select>
+                </label>
+                <button type="button" class="btn-secondary" @onclick="() => importing = !importing">YAML importeren</button>
+            </div>
+        </div>
+
+        @if (importing)
+        {
+            <div class="card import">
+                <label class="field">
+                    <span>Plak de YAML van een pasje, of kies een bestand</span>
+                    <textarea class="input mono" rows="8" @bind="importText" spellcheck="false"></textarea>
+                </label>
+                <div class="row">
+                    <input type="file" accept=".yaml,.yml,text/yaml" @ref="fileInput" @onchange="ReadFileAsync" />
+                    <span class="spacer"></span>
+                    <button type="button" class="btn-primary" @onclick="ImportAsync">Importeren</button>
+                </div>
+                @if (importError is not null)
+                {
+                    <p class="error">@importError</p>
+                }
+            </div>
+        }
+
+        <div class="editor-grid">
+            <div class="editor-form">
+                <div class="card">
+                    <h2 class="card-title">Over het pasje</h2>
+                    <div class="form-grid">
+                        <label class="field">
+                            <span>Naam</span>
+                            <input class="input" @bind="draft.Name" @bind:after="ChangedAsync" maxlength="80" />
+                        </label>
+                        <label class="field">
+                            <span>Id (bestandsnaam)</span>
+                            <div class="row nowrap">
+                                <input class="input mono" @bind="draft.Id" @bind:after="ChangedAsync" maxlength="60" />
+                                <button type="button" class="btn-secondary small" title="Maak het id uit de naam" @onclick="IdFromNameAsync">Uit naam</button>
+                            </div>
+                        </label>
+                        <label class="field">
+                            <span>Dans</span>
+                            <select class="input" @bind="draft.Dance" @bind:after="ChangedAsync">
+                                @foreach (DanceStyle d in catalog.Dances.OrderBy(d => d.Name))
+                                {
+                                    <option value="@d.Id">@d.Name</option>
+                                }
+                            </select>
+                        </label>
+                        <label class="field">
+                            <span>Niveau</span>
+                            <select class="input" @bind="draft.Level" @bind:after="ChangedAsync">
+                                @foreach (string level in FigureValidator.Levels)
+                                {
+                                    <option value="@level">@Dutch.Level(level)</option>
+                                }
+                            </select>
+                        </label>
+                        <label class="field">
+                            <span>Variatie (meter)</span>
+                            <input class="input" type="number" min="0" max="0.2" step="0.005" @bind="draft.Spread" @bind:after="ChangedAsync" />
+                        </label>
+                        <label class="check self-end"><input type="checkbox" @bind="draft.Sketch" @bind:after="ChangedAsync" /> Schets (nog niet nagekeken)</label>
+                        <label class="field wide">
+                            <span>Samenvatting (een of twee zinnen voor het overzicht)</span>
+                            <textarea class="input" rows="2" @bind="draft.Summary" @bind:after="ChangedAsync" maxlength="400"></textarea>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="row between">
+                        <h2 class="card-title">Uitleg</h2>
+                        <button type="button" class="btn-secondary small" @onclick="AddParagraphAsync">Alinea toevoegen</button>
+                    </div>
+                    @for (int i = 0; i < draft.Transcript.Count; i++)
+                    {
+                        ParagraphDraft paragraph = draft.Transcript[i];
+                        int index = i;
+                        <div class="paragraph">
+                            <div class="row nowrap">
+                                <input class="input" placeholder="Kopje, bijvoorbeeld: Tel 1 en 2" @bind="paragraph.Heading" @bind:after="ChangedAsync" maxlength="80" />
+                                <button type="button" class="x" title="Alinea weghalen" aria-label="Alinea weghalen" @onclick="() => RemoveParagraphAsync(index)">×</button>
+                            </div>
+                            <textarea class="input" rows="3" placeholder="Wat gebeurt er, voor leider en volger?" @bind="paragraph.Text" @bind:after="ChangedAsync"></textarea>
+                        </div>
+                    }
+                </div>
+
+                <div class="card">
+                    <div class="row between">
+                        <h2 class="card-title">De tellen</h2>
+                        <div class="segmented" role="group" aria-label="Rol">
+                            <button type="button" class="@(role == Role.Lead ? "on" : "")" aria-pressed="@(role == Role.Lead)" @onclick="() => role = Role.Lead">Leider</button>
+                            <button type="button" class="@(role == Role.Follow ? "on" : "")" aria-pressed="@(role == Role.Follow)" @onclick="() => role = Role.Follow">Volger</button>
+                        </div>
+                    </div>
+
+                    @{ PartDraft part = draft.Part(role); }
+                    <div class="row mode">
+                        @if (role == Role.Follow)
+                        {
+                            <label class="check"><input type="radio" name="mode" checked="@(part.Mode == "opposite")" @onchange='() => SetModeAsync(part, "opposite")' /> Spiegelbeeld van de leider</label>
+                        }
+                        <label class="check"><input type="radio" name="mode" checked="@(part.Mode == "same")" @onchange='() => SetModeAsync(part, "same")' /> Zelfde als een ander pasje</label>
+                        <label class="check"><input type="radio" name="mode" checked="@(part.Mode == "steps")" @onchange='() => SetModeAsync(part, "steps")' /> Eigen tellen</label>
+                    </div>
+
+                    @if (part.Mode == "same")
+                    {
+                        <label class="field">
+                            <span>Pasje</span>
+                            <select class="input" @bind="part.Reference" @bind:after="ChangedAsync">
+                                <option value="">Kies…</option>
+                                @foreach (Figure f in catalog.Figures.Where(f => f.Dance == draft.Dance && f.Id != draft.Id).OrderBy(f => f.Name))
+                                {
+                                    <option value="@f.Id">@f.Name</option>
+                                }
+                            </select>
+                        </label>
+                        <p class="faint small">De @(role == Role.Lead ? "leider" : "volger") doet hetzelfde als in dat pasje. <button type="button" class="link" @onclick="() => WriteOutAsync(part)">Schrijf de tellen uit</button> om ze aan te passen.</p>
+                    }
+                    else if (part.Mode == "opposite")
+                    {
+                        <p class="faint small">De volger doet het spiegelbeeld: de andere voet, voor wordt achter en links wordt rechts. <button type="button" class="link" @onclick="() => WriteOutAsync(part)">Schrijf de tellen uit</button> om ze aan te passen.</p>
+                    }
+                    else
+                    {
+                        <p class="faint small">
+                            Afstanden in meters vanuit je beginhouding: x naar rechts, y naar voren. Hoeken in graden, met de klok mee (−90 is een kwart linksom).
+                            Klik op <span class="pin-sample" aria-hidden="true">⌖</span> en dan op de vloer om een plek te kiezen.
+                        </p>
+                        <div class="count-rows">
+                            @foreach (CountDraft c in part.Counts)
+                            {
+                                CountDraft row = c;
+                                <div class="count-row @(row.IsEmpty ? "empty" : "")">
+                                    <div class="count-number">@row.Count<small>@(catalog.FindDance(draft.Dance)?.Marks.GetValueOrDefault(row.Count))</small></div>
+                                    <div class="feet">
+                                        @foreach (Foot foot in new[] { Foot.Left, Foot.Right })
+                                        {
+                                            FootDraft f = row.Foot(foot);
+                                            Foot which = foot;
+                                            <div class="foot-editor">
+                                                <label class="field compact">
+                                                    <span>@(which == Foot.Left ? "Links" : "Rechts")</span>
+                                                    <select class="input" @bind="f.Kind" @bind:after="ChangedAsync">
+                                                        <option value="">niets</option>
+                                                        <option value="step">stap</option>
+                                                        <option value="replace">gewicht terug</option>
+                                                        <option value="tap">tik</option>
+                                                        <option value="half">op de bal</option>
+                                                        <option value="pivot">draai op de plek</option>
+                                                    </select>
+                                                </label>
+                                                @if (f.Moves)
+                                                {
+                                                    <div class="xy">
+                                                        <label><span>x</span><input class="input num" type="number" step="0.01" @bind="f.X" @bind:after="ChangedAsync" /></label>
+                                                        <label><span>y</span><input class="input num" type="number" step="0.01" @bind="f.Y" @bind:after="ChangedAsync" /></label>
+                                                        <button type="button" class="pin @(IsTarget(row, which, "to") ? "on" : "")" title="Kies de plek op de vloer" aria-label="Kies de plek op de vloer" @onclick="() => Target(row, which, 't')">⌖</button>
+                                                    </div>
+                                                    <div class="xy">
+                                                        <label class="check small"><input type="checkbox" @bind="f.HasAngle" @bind:after="ChangedAsync" /> hoek</label>
+                                                        @if (f.HasAngle)
+                                                        {
+                                                            <input class="input num" type="number" step="15" @bind="f.Angle" @bind:after="ChangedAsync" aria-label="Hoek in graden" />
+                                                        }
+                                                    </div>
+                                                    <div class="xy">
+                                                        <label class="check small"><input type="checkbox" @bind="f.HasVia" @bind:after="ChangedAsync" /> via</label>
+                                                        @if (f.HasVia)
+                                                        {
+                                                            <input class="input num" type="number" step="0.01" @bind="f.ViaX" @bind:after="ChangedAsync" aria-label="Via x" />
+                                                            <input class="input num" type="number" step="0.01" @bind="f.ViaY" @bind:after="ChangedAsync" aria-label="Via y" />
+                                                            <button type="button" class="pin @(IsTarget(row, which, "via") ? "on" : "")" title="Kies het bochtpunt op de vloer" aria-label="Kies het bochtpunt op de vloer" @onclick="() => Target(row, which, 'v')">⌖</button>
+                                                        }
+                                                    </div>
+                                                    <label class="check small"><input type="checkbox" @bind="f.Half" @bind:after="ChangedAsync" /> op de bal (geen gewicht)</label>
+                                                }
+                                                else if (f.Kind == "pivot")
+                                                {
+                                                    <div class="xy">
+                                                        <label><span>hoek</span><input class="input num" type="number" step="15" @bind="f.Angle" @bind:after="ChangedAsync" /></label>
+                                                    </div>
+                                                }
+                                            </div>
+                                        }
+                                    </div>
+                                    <details class="count-extra" open="@(row.Balance != "" || row.Hip || row.Say != "")">
+                                        <summary>Evenwicht, heupen en tekst</summary>
+                                        <div class="extra-grid">
+                                            <label class="field compact">
+                                                <span>Evenwichtspunt</span>
+                                                <select class="input" @bind="row.Balance" @bind:after="ChangedAsync">
+                                                    <option value="">zoals het was</option>
+                                                    <option value="auto">volgt het gewicht</option>
+                                                    <option value="point">vast punt</option>
+                                                </select>
+                                            </label>
+                                            @if (row.Balance == "point")
+                                            {
+                                                <div class="xy">
+                                                    <label><span>x</span><input class="input num" type="number" step="0.01" @bind="row.BalanceX" @bind:after="ChangedAsync" /></label>
+                                                    <label><span>y</span><input class="input num" type="number" step="0.01" @bind="row.BalanceY" @bind:after="ChangedAsync" /></label>
+                                                    <button type="button" class="pin @(IsTarget(row, Foot.Left, "balance") ? "on" : "")" title="Kies het punt op de vloer" aria-label="Kies het evenwichtspunt op de vloer" @onclick="() => Target(row, Foot.Left, 'b')">⌖</button>
+                                                </div>
+                                            }
+                                            <div class="xy">
+                                                <label class="check small"><input type="checkbox" @bind="row.Hip" @bind:after="ChangedAsync" /> heupaccent</label>
+                                                @if (row.Hip)
+                                                {
+                                                    <input class="input num" type="number" step="0.01" @bind="row.HipX" @bind:after="ChangedAsync" aria-label="Heup x" />
+                                                    <input class="input num" type="number" step="0.01" @bind="row.HipY" @bind:after="ChangedAsync" aria-label="Heup y" />
+                                                }
+                                            </div>
+                                            <label class="field compact wide">
+                                                <span>Eigen tekst (anders: @(AutoText(row) is { Length: > 0 } t ? t : "geen"))</span>
+                                                <input class="input" @bind="row.Say" @bind:after="ChangedAsync" maxlength="120" />
+                                            </label>
+                                        </div>
+                                    </details>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="editor-side">
+                <div class="sticky">
+                    @if (preview is not null)
+                    {
+                        <Stage @ref="stage" Items="previewItems" Catalog="preview" Settings="previewSettings" Pick="true" ShowSegments="false" Height="clamp(260px, 42vh, 420px)" Picked="OnPickedAsync" />
+                    }
+                    @if (target is not null)
+                    {
+                        <p class="note">Klik op de vloer om de plek te kiezen voor tel @target.Value.Row.Count (@TargetText). <button type="button" class="link" @onclick="() => target = null">Annuleren</button></p>
+                    }
+
+                    <div class="card">
+                        @if (errors.Count == 0)
+                        {
+                            <p class="ok">Het pasje klopt.</p>
+                        }
+                        else
+                        {
+                            <p class="error-title">Nog @(errors.Count == 1 ? "1 punt" : $"{errors.Count} punten") om naar te kijken:</p>
+                            <ul class="errors">
+                                @foreach (string e in errors)
+                                {
+                                    <li>@e</li>
+                                }
+                            </ul>
+                        }
+                    </div>
+
+                    <div class="card yaml">
+                        <div class="row between">
+                            <h2 class="card-title">Bestand</h2>
+                            <div class="row">
+                                <button type="button" class="btn-secondary small" @onclick="CopyAsync">@(copied ? "Gekopieerd" : "Kopiëren")</button>
+                                <button type="button" class="btn-primary small" @onclick="DownloadAsync" disabled="@(errors.Count > 0)">Download @FileName</button>
+                            </div>
+                        </div>
+                        <p class="faint small">Zet het bestand in <code>@PathHint</code> en stuur het in via een pull request. De server controleert het bij het starten.</p>
+                        <pre class="mono"><code>@yaml</code></pre>
+                        <button type="button" class="link small" @onclick="ResetAsync">Concept weggooien en opnieuw beginnen</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "pasje")] public string? FigureKey { get; set; }
+
+    private Catalog? catalog;
+    private FigureDraft? draft;
+    private Role role = Role.Lead;
+    private string? error, importError;
+    private bool importing, copied;
+    private string importText = "";
+    private ElementReference fileInput;
+    private IReadOnlyList<string> errors = [];
+    private string yaml = "";
+    private string previewYaml = "";
+    private Catalog? preview;
+    private IReadOnlyList<RoutineItem> previewItems = [];
+    private Stage? stage;
+    private (CountDraft Row, Foot Foot, string What, Role Role)? target;
+
+    private readonly PlayerSettings previewSettings = new() { Variation = 0, Camera = "fixed", Ahead = 1, Speed = 0.5, Trail = true, Balance = true };
+
+    private string FileName => $"{(string.IsNullOrWhiteSpace(draft?.Id) ? "pasje" : draft.Id.Trim())}.yaml";
+
+    private string PathHint => $"content/figures/{draft?.Dance}/{FileName}";
+
+    private string TargetText => target is null ? "" : target.Value.What switch
+    {
+        "balance" => $"evenwichtspunt, {Dutch.Role(target.Value.Role == Role.Lead ? "leider" : "volger").ToLowerInvariant()}",
+        "via" => $"bochtpunt {(target.Value.Foot == Foot.Left ? "links" : "rechts")}",
+        _ => $"{(target.Value.Foot == Foot.Left ? "links" : "rechts")}, {Dutch.Role(target.Value.Role == Role.Lead ? "leider" : "volger").ToLowerInvariant()}",
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            catalog = await Catalogs.GetAsync();
+        }
+        catch (HttpRequestException)
+        {
+            error = "De pasjes konden niet geladen worden.";
+            return;
+        }
+
+        if (FigureKey is not null && catalog.FindFigure(FigureKey) is { } figure)
+        {
+            draft = FigureDraft.From(figure);
+        }
+        else
+        {
+            draft = await Drafts.LoadAsync() ?? FigureDraft.New("salsa-la");
+        }
+
+        Prepare();
+        Refresh();
+    }
+
+    /// <summary>Written-out parts get a row for each count.</summary>
+    private void Prepare()
+    {
+        foreach (PartDraft part in new[] { draft!.Lead, draft.Follow })
+        {
+            if (part.Mode == "steps")
+            {
+                part.EnsureCounts();
+            }
+        }
+
+        if (draft.Lead.Mode == "opposite")
+        {
+            draft.Lead.Mode = "steps";
+            draft.Lead.EnsureCounts();
+        }
+    }
+
+    /// <summary>Checks the figure, writes its YAML and, when it holds together, shows it on the floor.</summary>
+    private void Refresh()
+    {
+        Figure figure = draft!.ToFigure();
+        Catalog with = catalog!.With(figure);
+        errors = FigureValidator.Validate(figure, with);
+        try
+        {
+            yaml = FigureYamlWriter.Write(figure);
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
+        {
+            yaml = $"# Het bestand kan nog niet geschreven worden: {exception.Message}";
+        }
+
+        // The floor shows the figure as soon as its counts hold together, even while texts are missing.
+        if (yaml != previewYaml && Playable(with, figure))
+        {
+            previewYaml = yaml;
+            preview = with;
+            previewItems = [new RoutineItem(figure.Key, 1)];
+        }
+    }
+
+    private static bool Playable(Catalog with, Figure figure)
+    {
+        try
+        {
+            Choreography.Engine.TimelineBuilder.Build(with, [new RoutineItem(figure.Key, 1)], until: 9, variation: 0);
+            return true;
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or KeyNotFoundException or ContentException)
+        {
+            return false;
+        }
+    }
+
+    private async Task ChangedAsync()
+    {
+        copied = false;
+        Refresh();
+        await Drafts.SaveAsync(draft!);
+    }
+
+    private async Task StartFromAsync(ChangeEventArgs e)
+    {
+        string value = e.Value as string ?? "";
+        if (value.StartsWith("new:", StringComparison.Ordinal))
+        {
+            draft = FigureDraft.New(value[4..]);
+        }
+        else if (value.StartsWith("fig:", StringComparison.Ordinal) && catalog!.FindFigure(value[4..]) is { } figure)
+        {
+            draft = FigureDraft.From(figure);
+        }
+        else
+        {
+            return;
+        }
+
+        role = Role.Lead;
+        target = null;
+        Prepare();
+        await ChangedAsync();
+    }
+
+    private async Task IdFromNameAsync()
+    {
+        draft!.Id = Slug(draft.Name);
+        await ChangedAsync();
+    }
+
+    private static string Slug(string name)
+    {
+        string normalized = name.Trim().ToLowerInvariant().Normalize(System.Text.NormalizationForm.FormD);
+        System.Text.StringBuilder slug = new();
+        foreach (char ch in normalized)
+        {
+            if (ch is >= 'a' and <= 'z' or >= '0' and <= '9')
+            {
+                slug.Append(ch);
+            }
+            else if (char.IsWhiteSpace(ch) || ch is '-' or '_' or '/')
+            {
+                if (slug.Length > 0 && slug[^1] != '-')
+                {
+                    slug.Append('-');
+                }
+            }
+        }
+
+        return slug.ToString().Trim('-');
+    }
+
+    private async Task AddParagraphAsync()
+    {
+        draft!.Transcript.Add(new ParagraphDraft());
+        await ChangedAsync();
+    }
+
+    private async Task RemoveParagraphAsync(int index)
+    {
+        draft!.Transcript.RemoveAt(index);
+        await ChangedAsync();
+    }
+
+    private async Task SetModeAsync(PartDraft part, string mode)
+    {
+        if (mode == "steps" && part.Mode != "steps")
+        {
+            await WriteOutAsync(part);
+            return;
+        }
+
+        part.Mode = mode;
+        target = null;
+        await ChangedAsync();
+    }
+
+    /// <summary>Turns a mirrored or borrowed role into its own counts, as the engine resolves them.</summary>
+    private async Task WriteOutAsync(PartDraft part)
+    {
+        Role which = ReferenceEquals(part, draft!.Lead) ? Role.Lead : Role.Follow;
+        List<CountStep> steps = [];
+        try
+        {
+            Figure figure = draft.ToFigure();
+            steps = catalog!.With(figure).Steps(figure, which).ToList();
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or KeyNotFoundException or ArgumentException)
+        {
+        }
+
+        PartDraft written = PartDraft.FromSteps(steps);
+        part.Mode = "steps";
+        part.Counts = written.Counts;
+        part.EnsureCounts();
+        await ChangedAsync();
+    }
+
+    private string AutoText(CountDraft row)
+    {
+        // The engine's own wording for this count, given the counts before it.
+        Choreography.Engine.StepText text = new();
+        string result = "";
+        foreach (CountDraft c in draft!.Part(role).Counts.Where(c => !c.IsEmpty && c.Count <= row.Count).OrderBy(c => c.Count))
+        {
+            result = text.DescribeCount(c.ToStep() with { Say = null });
+        }
+
+        return row.IsEmpty ? "" : result;
+    }
+
+    private bool IsTarget(CountDraft row, Foot foot, string what) =>
+        target is { } t && ReferenceEquals(t.Row, row) && t.What == what && (what == "balance" || t.Foot == foot);
+
+    private void Target(CountDraft row, Foot foot, char what)
+    {
+        string kind = what switch { 'v' => "via", 'b' => "balance", _ => "to" };
+        target = IsTarget(row, foot, kind) ? null : (row, foot, kind, role);
+    }
+
+    /// <summary>A click on the floor: from floor metres to the dancer's own start frame. The leader starts at
+    /// the origin facing up; the follower stands at the dance's separation, turned around.</summary>
+    private async Task OnPickedAsync(Vec2 floor)
+    {
+        if (target is not { } t)
+        {
+            return;
+        }
+
+        double separation = catalog!.FindDance(draft!.Dance)?.Separation ?? 0.6;
+        Vec2 local = t.Role == Role.Lead ? floor : new Vec2(-floor.X, separation - floor.Y);
+        double x = Math.Round(local.X, 2), y = Math.Round(local.Y, 2);
+        switch (t.What)
+        {
+            case "balance":
+                t.Row.BalanceX = x;
+                t.Row.BalanceY = y;
+                break;
+            case "via":
+                t.Row.Foot(t.Foot).ViaX = x;
+                t.Row.Foot(t.Foot).ViaY = y;
+                break;
+            default:
+                t.Row.Foot(t.Foot).X = x;
+                t.Row.Foot(t.Foot).Y = y;
+                break;
+        }
+
+        target = null;
+        await ChangedAsync();
+        StateHasChanged();
+    }
+
+    private async Task ReadFileAsync()
+    {
+        string? text = await JS.InvokeAsync<string?>("dansen.readFile", fileInput);
+        if (text is null)
+        {
+            importError = "Dat bestand kon niet gelezen worden (maximaal 256 kB).";
+            return;
+        }
+
+        importText = text;
+        await ImportAsync();
+    }
+
+    private async Task ImportAsync()
+    {
+        try
+        {
+            Figure figure = ContentYaml.ParseFigure(importText, "geplakte YAML");
+            draft = FigureDraft.From(figure);
+            importError = null;
+            importing = false;
+            importText = "";
+            role = Role.Lead;
+            target = null;
+            Prepare();
+            await ChangedAsync();
+        }
+        catch (ContentException exception)
+        {
+            importError = exception.Message;
+        }
+    }
+
+    private async Task CopyAsync() => copied = await JS.InvokeAsync<bool>("dansen.copy", yaml);
+
+    private async Task DownloadAsync() => await JS.InvokeVoidAsync("dansen.download", FileName, yaml);
+
+    private async Task ResetAsync()
+    {
+        await Drafts.ClearAsync();
+        draft = FigureDraft.New(draft?.Dance ?? "salsa-la");
+        role = Role.Lead;
+        target = null;
+        Prepare();
+        await ChangedAsync();
+    }
+}

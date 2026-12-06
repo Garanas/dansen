@@ -1,0 +1,37 @@
+# Box (bachata). Format: content/README.md.
+id: box
+name: Box
+dance: bachata
+level: beginner
+summary: De bachata-basis in een vierkant, opzij, naar voren, opzij en terug, met tikken op 4 en 8.
+transcript:
+  - heading: Tel 1 tot 4
+    text: >-
+      De leider stapt links opzij, rechts sluit, links schuift een halve voet naar voren op 3
+      en rechts tikt op 4.
+  - heading: Tel 5 tot 8
+    text: Rechts opzij naar voren, links sluit, rechts terug naar achteren op 7 en een tik met links op 8.
+  - heading: Let op
+    text: Houd het vierkant klein. De volger danst exact hetzelfde vierkant in spiegelbeeld.
+
+lead:
+  - count: 1
+    left: { to: [-0.31, 0] }                # links opzij
+  - count: 2
+    right: { to: [-0.13, 0] }               # rechts sluit
+  - count: 3
+    left: { to: [-0.31, 0.24] }             # links schuin voor
+  - count: 4
+    right: { tap: [-0.13, 0.24] }           # tik rechts naast links
+    hip: [-0.04, 0]                         # heupaccent
+  - count: 5
+    right: { to: [0.09, 0.24] }             # rechts opzij
+  - count: 6
+    left: { to: [-0.09, 0.24] }             # links sluit
+  - count: 7
+    right: { to: [0.09, 0] }                # rechts achter
+  - count: 8
+    left: { tap: [-0.09, 0] }               # tik links naast rechts
+    hip: [0.04, 0]                          # heupaccent
+
+follow: opposite    # spiegelbeeld van de leider: andere voet, zelfde kant op in de zaal

@@ -1,0 +1,71 @@
+# Contrabalans (bachata). Format: content/README.md.
+id: contrabalans
+name: Contrabalans
+dance: bachata
+level: gevorderd
+sketch: true
+summary: >-
+  Samen naar achteren leunen op 2 tot 4, met het evenwichtspunt achter de hielen, en op 5
+  terug naar boven de voeten.
+transcript:
+  - heading: Tel 1 en 2
+    text: >-
+      Beiden zetten een kleine stap terug en sluiten op 2. Op 2 leunen jullie naar achteren,
+      armen lang. Het evenwichtspunt komt ongeveer 20 cm achter de hielen te liggen, en dat
+      kan alleen omdat jullie elkaar vasthouden.
+  - heading: Tel 3 en 4
+    text: Het gewicht verplaatst op de plek, op 4 een tik. De lean blijft staan.
+  - heading: Tel 5 tot 8
+    text: >-
+      Op 5 stappen jullie naar voren en komt het evenwichtspunt terug boven de voeten.
+      Daarna gewoon de basis met een tik op 8.
+  - heading: Waarom dit pasje
+    text: Dit is het voorbeeld waarom het evenwichtspunt los van de voeten in te stellen is.
+
+lead:
+  - count: 1
+    left: { to: [-0.09, -0.12] }            # links achter
+  - count: 2
+    right: { to: [0.09, -0.12] }            # rechts sluit
+    balance: [0, -0.32]                     # evenwichtspunt los van de voeten
+    say: rechts sluit achter, leun naar achteren
+  - count: 3
+    left: replace                           # gewicht terug op links
+  - count: 4
+    right: { tap: [0.09, -0.12] }           # tik rechts naast links
+    hip: [-0.04, 0]                         # heupaccent
+  - count: 5
+    right: { to: [0.09, 0] }                # rechts voor
+    balance: auto                           # evenwicht volgt weer het gewicht
+    say: rechts voor, terug boven je voeten
+  - count: 6
+    left: { to: [-0.09, 0] }                # links sluit
+  - count: 7
+    right: replace                          # gewicht terug op rechts
+  - count: 8
+    left: { tap: [-0.09, 0] }               # tik links naast rechts
+    hip: [0.04, 0]                          # heupaccent
+
+follow:
+  - count: 1
+    right: { to: [0.09, -0.12] }            # rechts achter
+  - count: 2
+    left: { to: [-0.09, -0.12] }            # links sluit
+    balance: [0, -0.32]                     # evenwichtspunt los van de voeten
+    say: links sluit achter, leun naar achteren
+  - count: 3
+    right: replace                          # gewicht terug op rechts
+  - count: 4
+    left: { tap: [-0.09, -0.12] }           # tik links naast rechts
+    hip: [0.04, 0]                          # heupaccent
+  - count: 5
+    left: { to: [-0.09, 0] }                # links voor
+    balance: auto                           # evenwicht volgt weer het gewicht
+    say: links voor, terug boven je voeten
+  - count: 6
+    right: { to: [0.09, 0] }                # rechts sluit
+  - count: 7
+    left: replace                           # gewicht terug op links
+  - count: 8
+    right: { tap: [0.09, 0] }               # tik rechts naast links
+    hip: [-0.04, 0]                         # heupaccent

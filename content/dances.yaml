@@ -1,0 +1,16 @@
+# The dance styles. A figure names its style with `dance:`; the style sets the tempo, the hold distance
+# and what the counts without a step are called. Format: content/README.md.
+dances:
+  - id: salsa-la
+    name: Salsa LA
+    bpm: 180
+    separation: 0.6          # metres between the partners in a closed hold
+    slot: true               # danced in a line: the floor shows the slot
+    marks: { 4: pauze, 8: pauze }
+    description: On1, in een lijn. Begin bij de basisstap en bouw elke les een pasje verder.
+  - id: bachata
+    name: Bachata
+    bpm: 128
+    separation: 0.42
+    marks: { 4: tik, 8: tik }
+    description: Drie stappen en een tik, met de heup op het gewicht. Dicht bij elkaar, in een kleine ruimte.

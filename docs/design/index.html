@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dansvisualiser ontwerp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a technical design for a hobby, calm and exact, with one live instrument on top
+   IDEA the printed footprint chart of a dance school: numbered steps on a floor, man in black, woman in red
+   PICTURE the live stage: both dancers' feet and hips stepping through the counts, next step dashed
+   COLOUR white floor, black ink for the man, signal red for the woman and for what is current, one grey
+   TYPE Archivo expanded 800 for titles and the huge hanging count numerals, Archivo for text
+   LAYOUT laptop: stage two thirds with the counts under it, controls one third; phone: title, stage, counts, controls */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0e0e);--ink:light-dark(#111111,#f2f2f2);--red:light-dark(#e4002b,#ff4a5f);--grey:light-dark(#686868,#a3a3a3);--rule:light-dark(#dcdcdc,#2e2e2e);--floor:light-dark(#f4f4f2,#161617);--code:light-dark(#f3f3f3,#1a1a1a)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Archivo',system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-stretch:112%;font-weight:800;letter-spacing:-.02em;text-wrap:balance}
+h1{font-size:clamp(36px,5.5vw,52px);line-height:1.05;margin:0}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 14px;max-width:30ch}
+h3{font-size:18px;line-height:1.3;margin:24px 0 6px}
+p{max-width:70ch;margin:0 0 12px}
+a{color:inherit}
+.band{padding:clamp(24px,3.5vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{border-top:10px solid var(--ink);padding-bottom:20px}
+.lede{font-size:17px;margin-top:14px}
+.note{font-size:13px;color:var(--grey)}
+.bench{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:24px;align-items:start}
+.stage{position:relative;height:clamp(340px,60vh,620px);background:var(--floor);overflow:hidden}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.ov{position:absolute;top:10px;left:14px;right:14px;display:flex;justify-content:space-between;gap:12px;font-size:14px;pointer-events:none}
+.ov b{font-stretch:112%}
+.say{position:absolute;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 18px;padding:10px 14px;background:color-mix(in srgb,var(--bg) 88%,transparent);border-top:1px solid var(--rule);font-size:15px}
+.say b{font-stretch:112%;font-weight:800;font-size:18px}
+.say span::before{content:'';display:inline-block;width:10px;height:10px;margin-right:6px;background:var(--ink)}
+.say #sayv::before{background:var(--red)}
+.counts{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));border-top:6px solid var(--ink)}
+.cnt{position:relative;padding:8px 0 16px;text-align:center;color:color-mix(in srgb,var(--grey) 45%,var(--bg))}
+.cnt b{display:block;font-stretch:112%;font-weight:800;font-size:clamp(30px,5.2vw,60px);line-height:1}
+.cnt small{display:block;height:17px;font-size:13px;color:var(--grey)}
+.cnt.done{color:var(--ink)}
+.cnt.on{color:var(--red)}
+.cnt i{position:absolute;left:12%;bottom:6px;height:4px;width:0;background:var(--red)}
+.segs{display:flex;gap:4px;margin-top:6px;overflow-x:auto}
+.segs button{flex:1 1 0;min-width:76px;min-height:44px;padding:4px 8px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);font:600 13px 'Archivo',sans-serif;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.segs button.on{background:var(--ink);color:var(--bg)}
+.panel{display:grid;gap:16px}
+.lbl{display:block;margin-bottom:6px;font-size:13px;font-weight:600;color:var(--grey)}
+select{width:100%;min-height:44px;padding:0 10px;border:1.5px solid var(--ink);border-radius:0;background:var(--bg);color:var(--ink);font:16px 'Archivo',sans-serif}
+.tp{display:grid;grid-template-columns:48px 48px minmax(0,1fr) 48px;gap:8px}
+.tp button{min-height:48px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;display:grid;place-items:center}
+.tp svg{width:20px;height:20px;fill:currentColor}
+#play{background:var(--red);border-color:var(--red);color:#fff;font:700 16px 'Archivo',sans-serif;display:flex;gap:8px;justify-content:center;align-items:center}
+.sg{display:flex;border:1.5px solid var(--ink)}
+.sg button{flex:1 1 0;min-height:44px;padding:0 6px;border:0;background:transparent;color:var(--ink);font:600 15px 'Archivo',sans-serif;cursor:pointer}
+.sg button+button{border-left:1.5px solid var(--ink)}
+.sg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--red)}
+.val{font-size:14px;font-variant-numeric:tabular-nums}
+.tg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.tg label{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px;cursor:pointer}
+.tg input{width:20px;height:20px;accent-color:var(--red)}
+.legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;font-size:13px;color:var(--grey)}
+.legend div{display:flex;align-items:center;gap:8px}
+.legend svg{width:14px;height:28px;flex:none}
+.tips{border-top:2px solid var(--ink);padding-top:10px;font-size:15px}
+.tips .les{font-weight:700;margin:0 0 4px}
+.tips ul{margin:0;padding-left:18px}
+.toc{display:flex;gap:4px 20px;overflow-x:auto;padding:0 max(5vw,16px);border-block:1px solid var(--rule);background:var(--bg);font-size:14px;white-space:nowrap}
+.toc a{flex:none;padding:12px 0;text-decoration:none}
+.toc a:hover{color:var(--red)}
+@media(min-width:900px){.toc{position:sticky;top:0;z-index:5}}
+.doc section{padding-block:clamp(28px,4vw,52px);border-top:1px solid var(--rule)}
+.doc section:first-child{border-top:0}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:9px 10px 9px 0;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+th{border-bottom:2px solid var(--ink);font-size:13px;font-weight:600;color:var(--grey)}
+code{font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+pre{margin:0;padding:14px 16px;background:var(--code);overflow-x:auto;font:13.5px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+pre code{font:inherit;overflow-wrap:normal}
+.ch{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:16px;padding:0 0 0 16px;background:var(--code);border-bottom:1px solid var(--rule);font-size:13px;color:var(--grey)}
+.copy{min-height:44px;padding:0 14px;border:0;border-left:1px solid var(--rule);background:transparent;color:var(--ink);font:600 13px 'Archivo',sans-serif;cursor:pointer}
+.scroll{overflow-x:auto}
+figure{margin:18px 0 0}
+figcaption{margin-top:8px;font-size:14px;color:var(--grey);max-width:70ch}
+.arch{display:block;width:100%;min-width:760px;height:auto;color:var(--ink)}
+.arch text{fill:currentColor;font:13px 'Archivo',sans-serif}
+.arch .t{font-weight:700;font-size:14px}
+.arch .s{font-size:12px}
+.route{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin:22px 0 10px;padding:0;list-style:none}
+.route li{position:relative;padding:26px 14px 0 0;border-top:6px solid var(--ink);font-size:15px}
+.route li:last-child{border-top-color:var(--red)}
+.route li::before{content:'';position:absolute;top:-14px;left:0;width:22px;height:22px;border-radius:50%;background:var(--bg);border:5px solid var(--ink)}
+.route li:last-child::before{border-color:var(--red)}
+.route b{display:block;font-stretch:112%;font-size:17px}
+dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 18px;margin:0}
+dt{font-weight:700}
+dd{margin:0}
+ol.q{padding-left:22px}
+ol.q li{margin-bottom:10px;max-width:75ch}
+footer{border-top:6px solid var(--ink)}
+@media(max-width:900px){.bench{grid-template-columns:minmax(0,1fr)}.panel{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.panel .full{grid-column:1/-1}}
+@media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}.route{grid-template-columns:minmax(0,1fr)}.route li{border-top:0;border-left:6px solid var(--ink);padding:0 0 18px 24px}.route li:last-child{border-left-color:var(--red)}.route li::before{top:0;left:-14px}}
+@media(max-width:600px){.stage{height:56svh;min-height:320px}.panel{grid-template-columns:minmax(0,1fr)}.say{font-size:14px}table{font-size:14px}.stack thead{display:none}.stack tr{display:block;padding:10px 0;border-bottom:1px solid var(--rule)}.stack td{display:block;border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;font-weight:600;color:var(--grey)}dl{grid-template-columns:minmax(0,1fr)}dd{margin-bottom:8px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div id="probe" hidden><i data-c="ink" style="color:var(--ink)"></i><i data-c="red" style="color:var(--red)"></i><i data-c="grey" style="color:var(--grey)"></i><i data-c="bg" style="color:var(--bg)"></i></div>
+
+<header class="band top">
+<div class="wrap">
+<h1>Dansvisualiser</h1>
+<p class="lede">Een webapp op <code>dansen.jipwijnia.nl</code> die salsa- en bachatapasjes tel voor tel afspeelt: waar elke voet landt, hoe hij staat en waar het gewicht naartoe gaat, voor leider en volger. Pasjes schrijf je als YAML-bestanden; lessen en tips staan in SQLite. Bovenaan het werkende prototype, daaronder het technische plan.</p>
+</div>
+</header>
+
+<main>
+<div class="band" id="prototype" style="padding-top:0">
+<div class="wrap bench">
+<div>
+<div class="stage" id="stage">
+<canvas id="cv" aria-label="Bovenaanzicht van de dansvloer met de voeten en evenwichtspunten van leider en volger"></canvas>
+<div class="ov"><span><b id="fig">Basisstap</b></span><span id="pass">Herhaling 1</span></div>
+<div class="say" aria-live="polite"><b id="sayc">Tel 1</b><span id="saym">Leider</span><span id="sayv">Volger</span></div>
+</div>
+<div class="counts" id="counts">
+<div class="cnt"><b>1</b><small></small><i></i></div><div class="cnt"><b>2</b><small></small><i></i></div><div class="cnt"><b>3</b><small></small><i></i></div><div class="cnt"><b>4</b><small></small><i></i></div><div class="cnt"><b>5</b><small></small><i></i></div><div class="cnt"><b>6</b><small></small><i></i></div><div class="cnt"><b>7</b><small></small><i></i></div><div class="cnt"><b>8</b><small></small><i></i></div>
+</div>
+<div class="segs" id="segs" aria-label="Pasjes in deze herhaling"></div>
+<p class="note" style="margin-top:10px">Prototype in gewoon JavaScript met dezelfde rekenregels als de geplande C#-engine. Pasjes, lessen en tips zijn voorbeelddata; de rechtsdraai, de cross body lead en de contrabalans zijn schetsen om naast je eigen les te leggen. Je instellingen blijven in deze browser bewaard.</p>
+</div>
+
+<div class="panel">
+<div class="full"><label class="lbl" for="choice">Pasje of combinatie</label><select id="choice"></select></div>
+<div class="full">
+<span class="lbl">Afspelen</span>
+<div class="tp">
+<button id="restart" type="button" aria-label="Naar het begin"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+<button id="prev" type="button" aria-label="Een tel terug"><svg viewBox="0 0 24 24"><path d="M15.5 4 7.5 12l8 8 1.5-1.5L10.5 12 17 5.5z"/></svg></button>
+<button id="play" type="button" aria-label="Afspelen"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" id="playi"><path d="M7 4v16l13-8z"/></svg><span id="playt">Afspelen</span></button>
+<button id="next" type="button" aria-label="Een tel verder"><svg viewBox="0 0 24 24"><path d="M8.5 4 7 5.5 13.5 12 7 18.5 8.5 20l8-8z"/></svg></button>
+</div>
+</div>
+<div class="full"><span class="lbl">Snelheid</span><div class="sg"><button type="button" data-speed="0.25" aria-pressed="false">¼×</button><button type="button" data-speed="0.5" aria-pressed="true">½×</button><button type="button" data-speed="0.75" aria-pressed="false">¾×</button><button type="button" data-speed="1" aria-pressed="false">1×</button></div></div>
+<div><label class="lbl" for="bpm">Tempo</label><input id="bpm" type="range" min="90" max="220" step="2" value="180"><div class="val" id="bpmv">180 bpm</div></div>
+<div><label class="lbl" for="vari">Menselijke variatie</label><input id="vari" type="range" min="0" max="100" step="5" value="35"><div class="val" id="variv">35 %</div></div>
+<div class="full"><span class="lbl">Bekijk</span><div class="sg"><button type="button" data-view="both" aria-pressed="true">Beide</button><button type="button" data-view="lead" aria-pressed="false">Leider</button><button type="button" data-view="follow" aria-pressed="false">Volger</button></div></div>
+<div class="full"><span class="lbl">Camera</span><div class="sg"><button type="button" data-cam="follow" aria-pressed="true">Volgt</button><button type="button" data-cam="rotate" aria-pressed="false">Draait mee</button><button type="button" data-cam="fixed" aria-pressed="false">Vast</button></div></div>
+<div class="full"><span class="lbl">Spookstappen vooruit</span><div class="sg"><button type="button" data-ahead="0" aria-pressed="false">Uit</button><button type="button" data-ahead="1" aria-pressed="true">1 tel</button><button type="button" data-ahead="2" aria-pressed="false">2 tellen</button><button type="button" data-ahead="4" aria-pressed="false">4 tellen</button></div></div>
+<div class="full tg">
+<label><input type="checkbox" id="trail" checked>Spoor</label>
+<label><input type="checkbox" id="hips" checked>Evenwichtspunt</label>
+<label><input type="checkbox" id="step">Tel voor tel</label>
+<label><input type="checkbox" id="metro">Metronoom</label>
+</div>
+<div class="full legend" aria-label="Legenda">
+<div><svg viewBox="0 0 20 40"><path d="M9 2c4 0 7 4 7 10 0 5-2 8-2 13 0 6-1 12-5 12s-5-4-5-9c0-4-2-8-2-13C2 7 5 2 9 2z" fill="var(--ink)"/></svg>leider, draagt gewicht</div>
+<div><svg viewBox="0 0 20 40"><path d="M9 2c4 0 7 4 7 10 0 5-2 8-2 13 0 6-1 12-5 12s-5-4-5-9c0-4-2-8-2-13C2 7 5 2 9 2z" fill="none" stroke="var(--ink)" stroke-width="2"/></svg>vrije voet</div>
+<div><svg viewBox="0 0 20 40"><path d="M9 2c4 0 7 4 7 10 0 5-2 8-2 13 0 6-1 12-5 12s-5-4-5-9c0-4-2-8-2-13C2 7 5 2 9 2z" fill="var(--red)"/></svg>volger</div>
+<div><svg viewBox="0 0 20 40"><path d="M9 2c4 0 7 4 7 10 0 5-2 8-2 13 0 6-1 12-5 12s-5-4-5-9c0-4-2-8-2-13C2 7 5 2 9 2z" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="4 3"/></svg>spookstap, met telnummer</div>
+<div><svg viewBox="0 0 20 40"><defs><clipPath id="lgball"><rect x="0" y="0" width="20" height="19"/></clipPath></defs><path d="M9 2c4 0 7 4 7 10 0 5-2 8-2 13 0 6-1 12-5 12s-5-4-5-9c0-4-2-8-2-13C2 7 5 2 9 2z" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="3 3"/><path d="M9 2c4 0 7 4 7 10 0 5-2 8-2 13 0 6-1 12-5 12s-5-4-5-9c0-4-2-8-2-13C2 7 5 2 9 2z" fill="var(--ink)" fill-opacity=".55" stroke="var(--ink)" stroke-width="2" clip-path="url(#lgball)"/></svg>halve voet: op de bal, geen gewicht</div>
+<div class="full" style="grid-column:1/-1"><svg viewBox="0 0 20 40"><ellipse cx="10" cy="20" rx="9" ry="5" fill="none" stroke="var(--ink)" stroke-width="2"/><circle cx="10" cy="20" r="2.5" fill="var(--ink)"/></svg>evenwichtspunt (heupen), los van de voeten in te stellen; de lijnen worden dikker naar de voet met het gewicht</div>
+</div>
+<div class="full tips" id="tips"></div>
+<p class="full note" style="margin:0">Spatie speelt af of pauzeert, de pijltjes gaan een tel terug of verder.</p>
+</div>
+</div>
+</div>
+
+<nav class="toc" aria-label="Secties">
+<a href="#prototype">Prototype</a><a href="#beslissingen">Beslissingen</a><a href="#architectuur">Architectuur</a><a href="#projecten">Projecten</a><a href="#model">Model</a><a href="#config">Pasjes als config</a><a href="#engine">Engine</a><a href="#variatie">Variatie</a><a href="#afspelen">Afspelen</a><a href="#api">API</a><a href="#schermen">Schermen</a><a href="#hosting">Hosting</a><a href="#testen">Testen</a><a href="#fasering">Fasering</a><a href="#vragen">Open vragen</a>
+</nav>
+
+<div class="band doc"><div class="wrap">
+
+<section id="beslissingen">
+<h2>De stack van de vault, met één verschil: deze server bewaart data</h2>
+<table class="stack">
+<thead><tr><th>Onderdeel</th><th>Keuze</th><th>Waarom</th></tr></thead>
+<tbody>
+<tr><td>Frontend</td><td>Blazor WebAssembly op .NET 10, Tailwind v4 via de standalone CLI, geen componentbibliotheek</td><td>Zelfde stack en conventies als scfa-cs-replay</td></tr>
+<tr><td>Tekenen</td><td>Canvas 2D in één ES-module, <code>stage.js</code>; Blazor stuurt aan</td><td>60 beelden per seconde zonder interop per beeld</td></tr>
+<tr><td>Engine</td><td>C#-bibliotheek <code>DanceVisualiser.Choreography</code>, pure managed code</td><td>Draait in de browser én valideert op de server; getest met MSTest</td></tr>
+<tr><td>Pasjes</td><td>YAML in <code>content/</code>, één bestand per pasje, JSON Schema voor de editor</td><td>Leesbaar, in git, elke wijziging te reviewen, CI keurt fouten af</td></tr>
+<tr><td>Lessen en tips</td><td>SQLite via EF Core 10, in het volume <code>/data</code></td><td>Eén bestand, geen databaseserver op een VPS van 1 GB</td></tr>
+<tr><td>Backend</td><td>ASP.NET Core minimal API in dezelfde container als de app</td><td>Eén image, één route in Traefik</td></tr>
+<tr><td>Variatie</td><td>Geseede ruis per herhaling, binnen een bereik per stap</td><td>Nooit twee keer gelijk, wel exact terug te spoelen</td></tr>
+<tr><td>Toegang</td><td>Alles openbaar te lezen; wijzigen na inloggen</td><td>Linkjes delen zonder drempel, maar niemand anders past je lessen aan</td></tr>
+<tr><td>Hosting</td><td>Service <code>dance</code> in de compose-stack van jipwijnia-vps</td><td>Zelfde patroon: non-root, read-only, eigen netwerk met Traefik</td></tr>
+</tbody>
+</table>
+</section>
+
+<section id="architectuur">
+<h2>Eén container levert app en API; de browser rekent en tekent</h2>
+<div class="cols">
+<p>De verdeling volgt de vault: een Blazor WebAssembly-app, geserveerd door een minimale ASP.NET Core-host, in één chiseled image achter Traefik. Het verschil zit in de state. De vault-server mag niets bewaren; deze leest de pasjes uit <code>content/</code> en bewaart lessen, tips en choreografieën in SQLite op een volume.</p>
+<p>Het rekenwerk gebeurt in de browser. De engine maakt van een choreografie een tijdlijn van keyframes, <code>stage.js</code> tekent die met <code>requestAnimationFrame</code>. Blazor hoort alleen iets als er een nieuwe tel begint, zodat telstrook, uitleg en tips meelopen zonder dat er per beeld een interop-call nodig is.</p>
+</div>
+<figure>
+<div class="scroll">
+<svg class="arch" viewBox="0 0 980 384" role="img" aria-label="De browser rekent en tekent, de server levert bestanden, pasjes en opgeslagen lessen; alleen het volume /data is schrijfbaar.">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g fill="none" stroke="currentColor" stroke-width="1.5">
+<rect x="16" y="16" width="330" height="268"/>
+<rect x="52" y="58" width="270" height="46"/>
+<rect x="52" y="218" width="270" height="46"/>
+<rect x="440" y="118" width="140" height="64"/>
+<rect x="640" y="16" width="324" height="268"/>
+<rect x="660" y="52" width="284" height="40"/>
+<rect x="660" y="104" width="284" height="40"/>
+<rect x="660" y="160" width="136" height="52"/>
+<rect x="808" y="160" width="136" height="52"/>
+<rect x="660" y="228" width="284" height="40"/>
+<rect x="660" y="318" width="284" height="50"/>
+<rect x="16" y="318" width="150" height="50"/>
+<rect x="196" y="318" width="160" height="50"/>
+<rect x="386" y="318" width="150" height="50"/>
+</g>
+<rect x="52" y="138" width="270" height="46" fill="none" stroke="var(--red)" stroke-width="2.5"/>
+<g fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#ah)">
+<path d="M187 104V136"/>
+<path d="M187 184V216"/>
+<path d="M52 241H30V81H50"/>
+<path d="M346 150H438" marker-start="url(#ah)"/>
+<path d="M580 150H638" marker-start="url(#ah)"/>
+<path d="M728 144V158"/>
+<path d="M876 144V158"/>
+<path d="M944 186H954V343H946" marker-start="url(#ah)"/>
+<path d="M166 343H194"/>
+<path d="M356 343H384"/>
+<path d="M536 343H600V250H638"/>
+</g>
+<text class="t" x="32" y="40">Browser: Blazor WebAssembly</text>
+<text x="187" y="85" text-anchor="middle">Pagina's en componenten (Razor)</text>
+<text x="187" y="165" text-anchor="middle">Choreography-engine (C#)</text>
+<text x="187" y="245" text-anchor="middle">stage.js: canvas 2D, 60 fps</text>
+<text class="s" x="197" y="125">routine, seed, variatie</text>
+<text class="s" x="197" y="205">keyframes in één interop-call</text>
+<text class="s" x="46" y="161" text-anchor="middle" transform="rotate(-90 46 161)">OnCount(tel)</text>
+<text class="s" x="393" y="142" text-anchor="middle">HTTPS</text>
+<text class="t" x="510" y="145" text-anchor="middle">Traefik</text>
+<text class="s" x="510" y="165" text-anchor="middle">HTTPS, Let's Encrypt</text>
+<text class="s" x="609" y="142" text-anchor="middle">:8080</text>
+<text class="t" x="656" y="40">Container: DanceVisualiser.Server</text>
+<text x="802" y="77" text-anchor="middle">Statische bestanden: app, js, css</text>
+<text x="802" y="129" text-anchor="middle">Minimal API /api/*, login</text>
+<text x="728" y="182" text-anchor="middle">FigureCatalog</text>
+<text class="s" x="728" y="200" text-anchor="middle">content/*.yaml</text>
+<text x="876" y="182" text-anchor="middle">EF Core 10</text>
+<text class="s" x="876" y="200" text-anchor="middle">SQLite</text>
+<text x="802" y="253" text-anchor="middle">Nachtelijke backup: VACUUM INTO</text>
+<text class="s" x="944" y="306" text-anchor="end">lezen en schrijven</text>
+<text x="802" y="339" text-anchor="middle">volume dance op /data</text>
+<text class="s" x="802" y="357" text-anchor="middle">dance.db, keys/, backups/</text>
+<text x="91" y="339" text-anchor="middle">push naar</text>
+<text class="s" x="91" y="357" text-anchor="middle">deploy/production</text>
+<text x="276" y="339" text-anchor="middle">GitHub Actions</text>
+<text class="s" x="276" y="357" text-anchor="middle">test, image bouwen</text>
+<text x="461" y="339" text-anchor="middle">GHCR</text>
+<text class="s" x="461" y="357" text-anchor="middle">cs-dance-visualiser</text>
+<text class="s" x="606" y="304">pull, up -d</text>
+</svg>
+</div>
+<figcaption>De browser doet het rekenwerk en het tekenen; de server levert bestanden, pasjes en opgeslagen lessen. Rood: de engine, het hart van de app. Alleen <code>/data</code> is schrijfbaar.</figcaption>
+</figure>
+</section>
+
+<section id="projecten">
+<h2>Drie projecten, opgezet zoals scfa-cs-replay</h2>
+<div class="cols">
+<div>
+<p>Map = project = assembly = root namespace. NuGet-versies staan alleen in <code>Directory.Packages.props</code>; <code>CLAUDE.md</code> bevat alleen <code>@AGENTS.md</code>. Afhankelijkheden lopen één kant op: <code>Server → Viewer → Choreography</code>, en <code>Server → Choreography</code> voor de validatie.</p>
+<p>De engine volgt de regels van de FileFormats-bibliotheken: hij draait in de WebAssembly-interpreter, dus geen threads, geen <code>Task.Run</code>, geen bestandssysteem. Data erin, immutable records eruit, logica in kleine statische functies.</p>
+<p>Pakketten: <code>Microsoft.AspNetCore.Components.WebAssembly</code> en <code>.Server</code> (10.0.x), <code>Microsoft.EntityFrameworkCore.Sqlite</code> en <code>.Design</code>, <code>YamlDotNet</code> (alleen in de server), MSTest.</p>
+</div>
+<div>
+<div class="ch">Mappen<button class="copy" type="button" data-for="c-tree">Kopieer</button></div>
+<pre id="c-tree"><code>cs-dance-visualiser/
+├─ DanceVisualiser.sln
+├─ Directory.Build.props      net10.0, nullable, implicit usings
+├─ Directory.Packages.props   alle NuGet-versies centraal
+├─ global.json
+├─ AGENTS.md, CLAUDE.md
+├─ Dockerfile, .dockerignore
+├─ content/
+│  ├─ dances.yaml             tempo, houdingen, tel 4 en 8
+│  ├─ figures/salsa/*.yaml    één pasje per bestand
+│  ├─ figures/bachata/*.yaml
+│  └─ schema/figure.schema.json
+├─ src/
+│  ├─ DanceVisualiser.Choreography/
+│  ├─ DanceVisualiser.Viewer/     wwwroot/js/stage.js
+│  └─ DanceVisualiser.Server/     API, catalogus, EF Core
+├─ tests/
+│  ├─ DanceVisualiser.Choreography.Tests/
+│  └─ DanceVisualiser.Server.Tests/
+├─ tools/install-tailwind.ps1
+└─ .github/workflows/  test.yml, docker.yml</code></pre>
+</div>
+</div>
+</section>
+
+<section id="model">
+<h2>Pasjes staan in bestanden, alles wat je na een les invoert in de database</h2>
+<div class="cols">
+<dl>
+<dt>Dans</dt><dd>Salsa LA (on1) of bachata: tempo, houdingen met hun afstand, wat tel 4 en 8 betekenen. In <code>content/dances.yaml</code>. Een andere stijl, zoals Cubaans of on2, wordt een eigen dans met eigen cursussen.</dd>
+<dt>Pasje</dt><dd>Acht tellen voetwerk voor leider en volger, met begin- en eindhouding. In code <code>Figure</code>, id als <code>salsa.basic</code>.</dd>
+<dt>Tel</dt><dd>1 tot en met 8; halve tellen (3.5 is "3 en") voor syncopes.</dd>
+<dt>Voetactie</dt><dd>Stap, terug (replace), tik, draai (pivot), halve voet (op de bal, zonder gewicht), of niets.</dd>
+<dt>Evenwichtspunt</dt><dd>Waar het lichaamsgewicht boven hangt. Standaard volgt het de verdeling over de voeten; per tel los in te stellen, bijvoorbeeld als je op je partner leunt.</dd>
+<dt>Rollen</dt><dd>Leider en volger in de UI, <code>Lead</code> en <code>Follow</code> in code.</dd>
+<dt>Les</dt><dd>Datum en nummer binnen een cursus, met de pasjes die je leerde en de tips.</dd>
+<dt>Tip</dt><dd>Tekst bij een les, eventueel bij een pasje, een tel en een rol.</dd>
+<dt>Choreografie</dt><dd>Pasjes achter elkaar, elk met een aantal herhalingen.</dd>
+</dl>
+<div>
+<table class="stack">
+<thead><tr><th>Tabel</th><th>Velden</th></tr></thead>
+<tbody>
+<tr><td><code>Course</code></td><td>Id, Name, School, Dance, StartsOn</td></tr>
+<tr><td><code>Lesson</code></td><td>Id, CourseId, Number, Date, Title, Notes</td></tr>
+<tr><td><code>LessonFigure</code></td><td>LessonId, FigureId, Order, Note</td></tr>
+<tr><td><code>Tip</code></td><td>Id, LessonId, FigureId?, Count?, Role?, Category, Text, CreatedAt</td></tr>
+<tr><td><code>Routine</code></td><td>Id, Name, Dance, Bpm, Seed</td></tr>
+<tr><td><code>RoutineItem</code></td><td>RoutineId, Order, FigureId, Repeat</td></tr>
+</tbody>
+</table>
+<p class="note" style="margin-top:10px">Category is voetwerk, timing, houding, leiden of styling. <code>FigureId</code> is het tekst-id uit <code>content/</code>, geen foreign key: bij het opstarten controleert de server of elke verwijzing een pasje vindt en logt wat wees is. Hernoem je een pasje, dan blijft het oude id staan onder <code>aliases</code>.</p>
+</div>
+</div>
+</section>
+
+<section id="config">
+<h2>Een pasje is een YAML-bestand met per tel wat elke voet doet</h2>
+<div class="cols">
+<div>
+<p>Coördinaten in meter, vanuit het startframe van de danser zelf: x naar rechts, y naar voren. Zo schrijf je het op zoals de docent het zegt ("links voor"). <code>follow: opposite</code> leidt het spoor van de volger af; voor figuren waarin de volger iets anders doet schrijf je haar tellen uit.</p>
+<div class="ch">content/figures/salsa/basic.yaml<button class="copy" type="button" data-for="c-yaml">Kopieer</button></div>
+<pre id="c-yaml"><code># yaml-language-server: $schema=../../schema/figure.schema.json
+id: salsa.basic
+name: Basisstap
+dance: salsa-la       # tempo en tel 4/8 komen uit dances.yaml
+level: beginner
+hold: closed          # begin en eind; afstand 0,60 m
+spread: 0.035         # variatie: straal in meter
+summary: >-
+  De basis van salsa LA: voor en terug in de lijn, drie stappen
+  per halve maat met een pauze op 4 en 8.
+transcript:           # de uitgebreide uitleg, per kop een alinea
+  - heading: Opstelling
+    text: Leider en volger staan tegenover elkaar in de lijn, op een armlengte. …
+  - heading: Tel 1 tot 3
+    text: De leider stapt op 1 met links naar voren; de rechtervoet blijft achter op de bal. …
+
+lead:
+  - count: 1
+    left: { to: [-0.09, 0.22] }    # links voor
+    right: half                    # hiel los: op de bal, geen gewicht
+  - count: 2
+    right: replace                 # gewicht terug op rechts
+  - count: 3
+    left: { to: [-0.09, 0] }       # links sluit
+  - count: 5
+    right: { to: [0.09, -0.22] }   # rechts achter
+    left: half
+  - count: 6
+    left: replace
+  - count: 7
+    right: { to: [0.09, 0] }
+
+follow: opposite      # andere voet, zelfde kant op in de zaal</code></pre>
+<div class="ch">Een tel met draai, uit salsa/cross-body-lead.yaml<button class="copy" type="button" data-for="c-yaml2">Kopieer</button></div>
+<pre id="c-yaml2"><code>  - count: 3
+    left:  { to: [0.20, -0.15], angle: -90, via: [-0.10, -0.25] }   # om rechts heen
+    right: { pivot: -90 }
+    say: links achter, ¼ draai linksom, open de lijn</code></pre>
+<div class="ch">Evenwichtspunt los van de voeten, uit bachata/contrabalans.yaml<button class="copy" type="button" data-for="c-yaml3">Kopieer</button></div>
+<pre id="c-yaml3"><code>  - count: 2
+    right: { to: [0.09, -0.12] }
+    balance: [0, -0.32]          # achter de hielen: je leunt tegen je partner in
+  - count: 5
+    right: { to: [0.09, 0] }
+    balance: auto                # weer boven je voeten, volgt het gewicht</code></pre>
+</div>
+<div>
+<table class="stack">
+<thead><tr><th>Actie</th><th>YAML</th><th>Gewicht</th></tr></thead>
+<tbody>
+<tr><td>Stap: voet verplaatst, landt op de tel</td><td><code>left: { to: [x, y], angle: 0 }</code></td><td>naar deze voet</td></tr>
+<tr><td>Terug: voet blijft, gewicht rolt terug</td><td><code>right: replace</code></td><td>naar deze voet</td></tr>
+<tr><td>Tik: voet raakt de vloer zonder gewicht</td><td><code>right: { tap: [x, y] }</code></td><td>blijft</td></tr>
+<tr><td>Draai op de bal, rechtsom positief</td><td><code>left: { pivot: 180 }</code></td><td>blijft</td></tr>
+<tr><td>Halve voet: op de bal, hiel los</td><td><code>right: half</code> of <code>{ to: [x, y], half: true }</code></td><td>nooit op deze voet</td></tr>
+<tr><td>Evenwichtspunt los van de voeten</td><td><code>balance: [x, y]</code>, terug met <code>balance: auto</code></td><td>los van het gewicht</td></tr>
+<tr><td>Rust: geen regel voor die tel</td><td>(niets)</td><td>blijft</td></tr>
+</tbody>
+</table>
+<p class="note" style="margin-top:8px">Per pasje: <code>summary</code> is één of twee zinnen voor het overzicht en de kaart; <code>transcript</code> is de uitgebreide uitleg in alinea's met een kop, getoond onder de speler naast de tips. Beide zijn verplicht: de server weigert een pasje zonder. Verder per tel: <code>via: [x, y]</code> voor een bocht, <code>hip: [x, y]</code> voor een heupaccent, <code>say</code> voor een eigen omschrijving. Zonder <code>say</code> maakt de engine er zelf een ("rechts achter", "links sluit, ¼ draai linksom").</p>
+<h3>Wat de server bij het laden afkeurt</h3>
+<ul>
+<li>Een id dat al bestaat, een onbekende dans of houding, tellen buiten 1 tot 8 of niet oplopend.</li>
+<li>Meer dan één stap met gewicht per danser per tel, of <code>replace</code> op de voet die het gewicht al draagt.</li>
+<li>Voeten die ergens dichter dan 0,10 m bij elkaar komen (gesampled om de 0,05 tel).</li>
+<li>Een eerste stap met de voet die het gewicht draagt.</li>
+<li>Gewicht op een halve voet: een stap of <code>replace</code> zet de voet weer plat, anders draagt de andere voet.</li>
+</ul>
+<p>De melding noemt bestand, tel en regel. De server start dan niet; de test in CI vangt het eerder.</p>
+<div class="ch">content/dances.yaml<button class="copy" type="button" data-for="c-dances">Kopieer</button></div>
+<pre id="c-dances"><code>salsa-la:             # Cubaans of on2 worden eigen dansen
+  name: Salsa LA (on1)
+  bpm: { default: 180, min: 150, max: 220 }
+  holds: { closed: 0.60, open: 0.90 }
+  counts: { 4: pauze, 8: pauze }
+bachata:
+  name: Bachata
+  bpm: { default: 128, min: 110, max: 150 }
+  holds: { closed: 0.42, open: 0.85 }
+  counts: { 4: tik, 8: tik }</code></pre>
+</div>
+</div>
+</section>
+
+<section id="engine">
+<h2>Van YAML naar keyframes in zes stappen, alles in wereldcoördinaten</h2>
+<ol class="route">
+<li><b>Pasje</b>YAML wordt een record, gevalideerd.</li>
+<li><b>Rolsporen</b>De volger: natural opposite of eigen tellen.</li>
+<li><b>Plakken</b>Elk pasje start in het exitframe van het vorige.</li>
+<li><b>Variatie</b>Geseede ruis binnen het bereik van elke stap.</li>
+<li><b>Keyframes</b>Voeten, gewicht en evenwichtspunt op tijd t.</li>
+<li><b>Canvas</b>Interpoleren, camera, tekenen.</li>
+</ol>
+<div class="cols">
+<div>
+<h3>Coördinaten en hoeken</h3>
+<p>Hoeken in graden, rechtsom positief en cumulatief: een hele draai is 360 en blijft 360, zodat een interpolatie nooit de korte weg terug neemt. Het frame van de volger ligt op de afstand van de houding vóór de leider, 180° gedraaid.</p>
+<h3>Natural opposite</h3>
+<p>Andere voet, x en y gespiegeld in haar frame, dezelfde hoeken. In de zaal bewegen ze dan dezelfde kant op: leider links voor, volger rechts achter.</p>
+<h3>Timing binnen een tel</h3>
+<p>Tel c van het k-de pasje valt op t = start<sub>k</sub> + c, in tellen. Een voet beweegt in [t − 0,8g, t] en landt precies op de tel; g is de tijd sinds de vorige tel van die danser (0,5 bij een en-tel). Het gewicht schuift in [t − 0,35g, t]. Easing: smoothstep; een bocht is een kwadratische Bézier door <code>via</code>.</p>
+<h3>Gewicht, halve voet en evenwichtspunt</h3>
+<p>Drie aparte sporen. Het gewicht w (deel op links) schuift bij elke stap of <code>replace</code>; een halve voet draagt nooit gewicht. Het evenwichtspunt is een eigen spoor: zonder <code>balance</code> volgt het R + w·(L − R), met <code>balance: [x, y]</code> schuift het in die tel naar een vrij punt (buiten de voeten als je leunt), met <code>balance: auto</code> terug. De overgang loopt vloeiend, ook naar en van auto. Heupaccenten (<code>hip</code>) komen erbovenop en ebben in 0,6 tel weg. De lichaamsrichting is het gemiddelde van de twee voethoeken.</p>
+</div>
+<div>
+<h3>Plakken zonder drift</h3>
+<p>Het exitframe is het midden van de geschreven eindposities van de leider plus de gemiddelde eindhoek; daar begint het volgende pasje. Na een basisstap is dat de identiteit, na een cross body lead een halve draai. Gerekend wordt met de geschreven posities, niet met de gevarieerde, dus variatie stapelt niet op.</p>
+<p>Voeten bewegen altijd vanaf waar ze echt staan. Een klein verschil tussen het eind van het ene pasje en het begin van het volgende verdwijnt zo in de eerste stap. De bouwer waarschuwt als de eindhouding niet de beginhouding is, of als de vrije voet niet de voet is waarmee het volgende pasje begint.</p>
+<h3>Camera</h3>
+<p>De camera kijkt naar het midden van de voeten van het paar (niet naar de heupen, die wiegen), één monster per tel. Die monsters worden gladgestreken met een Gaussisch venster van ongeveer een maat (σ = 3 tellen; de kijkrichting σ = 2,5) en tussen de tellen vloeiend verbonden met een Catmull-Rom-spline. Zo middelt de basisstap van acht tellen weg en staat het beeld stil, terwijl een figuur die verplaatst of draait, zoals de cross body lead, de camera rustig meeneemt: daar schuift het beeld 0,6 m door de lijn en draait het bij "draait mee" een halve slag over de hele figuur. Over de salsacombinatie legt de camera 1,4 m af in plaats van 8,3 m met het oude venster van ±3 tellen. De monsters worden per tijdlijn bewaard, en omdat alles een functie van t is, geeft terugspoelen exact hetzelfde beeld. In de weergave van één rol middelt de camera alleen de voeten van die danser.</p>
+</div>
+</div>
+<div class="ch">DanceVisualiser.Choreography, de kern<button class="copy" type="button" data-for="c-cs">Kopieer</button></div>
+<pre id="c-cs"><code>public sealed record Figure(string Id, string Name, string Dance, string Hold, double Spread,
+    IReadOnlyList&lt;CountEvent&gt; Lead, IReadOnlyList&lt;CountEvent&gt; Follow);   // follow: opposite al uitgeschreven
+
+public sealed record CountEvent(double Count, FootAction? Left, FootAction? Right, Balance? Balance, Vector2? Hip, string? Say);
+public sealed record Balance(Vector2? Point);   // null: auto, volgt het gewicht
+
+public abstract record FootAction;
+public sealed record Step(Vector2 To, double? Angle, Vector2? Via, bool Half) : FootAction;
+public sealed record Tap(Vector2 To) : FootAction;          // altijd op de bal
+public sealed record HalfFoot : FootAction;                 // hiel los op de plek, geen gewicht
+public sealed record Replace : FootAction;
+public sealed record Pivot(double Angle) : FootAction;
+
+public readonly record struct Pose(Vector2 Position, double Heading);   // meter; graden, rechtsom, cumulatief
+public sealed record FootMove(double Start, double End, Pose From, Pose To, Vector2? Via, FootMoveKind Kind, double Count);
+public sealed record DancerTrack(IReadOnlyList&lt;FootMove&gt; Left, IReadOnlyList&lt;FootMove&gt; Right,
+    IReadOnlyList&lt;WeightShift&gt; Weight, IReadOnlyList&lt;BalanceMove&gt; Balance, IReadOnlyList&lt;HipAccent&gt; Hips);
+public sealed record Timeline(IReadOnlyList&lt;Segment&gt; Segments, DancerTrack Lead, DancerTrack Follow);
+
+public static class TimelineBuilder
+{
+    public static Timeline Build(Routine routine, FigureCatalog figures, VariationOptions variation, int fromRepetition = 0);
+}</code></pre>
+<div class="ch">wwwroot/js/stage.js, de grens met Blazor<button class="copy" type="button" data-for="c-js">Kopieer</button></div>
+<pre id="c-js"><code>// Geladen met IJSRuntime.InvokeAsync&lt;IJSObjectReference&gt;("import", "./js/stage.js").
+export function create(canvas, dotnet) {
+  let lastCount = 0;
+  const stage = {
+    load(timeline) { /* keyframes als platte Float32Arrays, één keer per choreografie */ },
+    play() {}, pause() {}, seek(count) {}, setTempo(bpm, factor) {},
+    setView({ role, camera, layers }) {},
+  };
+  // Elk beeld: interpoleren en tekenen. Naar .NET alleen bij een nieuwe tel:
+  // if (count !== lastCount) dotnet.invokeMethodAsync("OnCount", segmentIndex, count);
+  return stage;
+}</code></pre>
+</section>
+
+<section id="variatie">
+<h2>Elke herhaling krijgt eigen, reproduceerbare ruis</h2>
+<div class="cols">
+<table class="stack">
+<thead><tr><th>Parameter</th><th>Standaard</th><th>Wat het doet</th></tr></thead>
+<tbody>
+<tr><td><code>spread</code></td><td>0,035 m</td><td>Straal van het doelgebied per stap: langs de stap volledig, dwars de helft</td></tr>
+<tr><td>Pasgrootte</td><td>±5 %</td><td>Per pasje en danser: wie vandaag grotere stappen neemt, doet dat het hele pasje</td></tr>
+<tr><td>Voethoek</td><td>±6°</td><td>Uitdraai van de voet</td></tr>
+<tr><td>Timing</td><td>uit</td><td>±20 ms kan, maar je leert de tel liever zuiver</td></tr>
+<tr><td>Voetafstand</td><td>min. 0,12 m</td><td>Een doel te dicht bij de andere voet wordt weggeduwd</td></tr>
+<tr><td>Schuif in de speler</td><td>0 tot 100 %</td><td>Schaalt alles hierboven; 0 is exact wat er geschreven staat</td></tr>
+</tbody>
+</table>
+<div>
+<p>De seed is <code>hash(choreografie, herhaling, positie)</code>. Dezelfde herhaling ziet er bij terugspoelen exact hetzelfde uit, de volgende net anders. De ruis is klokvormig (som van drie uniforme trekkingen) en begrensd op het bereik, dus geen stap valt buiten zijn <code>spread</code>.</p>
+<p>Een loop bouwt de tijdlijn steeds een herhaling vooruit, vanaf de echte eindstand van de vorige. Variatie 0 geeft de geschreven posities; daar rekenen de tests mee.</p>
+</div>
+</div>
+</section>
+
+<section id="afspelen">
+<h2>Langzaam leren, op tempo oefenen</h2>
+<div class="cols">
+<ul>
+<li><b>Tempo</b>: BPM per dans (salsa 180, bachata 128 om te beginnen), snelheid ¼, ½, ¾ of 1×; het effectieve aantal tellen per minuut staat erbij.</li>
+<li><b>Tel voor tel</b>: stopt op elke tel; spatie gaat door, pijltjes springen een tel.</li>
+<li><b>Loop</b>: een los pasje of een hele choreografie herhaalt, elke keer met een nieuwe seed.</li>
+<li><b>Metronoom</b>: Web Audio, accent op 1, zachter op 4 en 8. In de app ingepland op de audioklok, een kwartseconde vooruit, zodat de tik niet meeschommelt met de beeldsnelheid.</li>
+</ul>
+<ul>
+<li><b>Lagen</b>: spookstappen uit of 1, 2 of 4 tellen vooruit (gestippeld, met telnummer, verder weg vager), spoor (vorige stappen, vervagend), evenwichtspunt.</li>
+<li><b>Instellingen per apparaat</b>: spookstappen, lagen, snelheid, weergave en camera staan in <code>localStorage</code> onder <code>dansen.instellingen.v1</code>; in de app via een kleine <code>settings.js</code> en <code>IJSRuntime</code>. Het versienummer in de sleutel laat een nieuw formaat netjes opnieuw beginnen.</li>
+<li><b>Weergave</b>: beide, alleen de leider of alleen de volger (de ander vaag); camera volgt, draait mee of staat vast.</li>
+<li><b>Deelbaar</b>: de view staat in de URL, zoals in de vault: <code>?figure=salsa.basic&amp;speed=0.5&amp;view=follow&amp;t=17</code>.</li>
+</ul>
+</div>
+</section>
+
+<section id="api">
+<h2>Een kleine REST-API; lezen kan zonder login, wijzigen niet</h2>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Methode</th><th>Pad</th><th>Wat</th><th>Login</th></tr></thead>
+<tbody>
+<tr><td>GET</td><td><code>/api/dances</code></td><td>Dansen: tempo, houdingen, tel 4 en 8</td><td>nee</td></tr>
+<tr><td>GET</td><td><code>/api/figures?dance=salsa</code></td><td>Pasjes per dans: id, naam, niveau</td><td>nee</td></tr>
+<tr><td>GET</td><td><code>/api/figures/{id}</code></td><td>Volledige definitie als JSON, <code>follow</code> uitgeschreven</td><td>nee</td></tr>
+<tr><td>GET</td><td><code>/api/routines</code>, <code>/api/routines/{id}</code></td><td>Choreografieën</td><td>nee</td></tr>
+<tr><td>POST, PUT, DELETE</td><td><code>/api/routines/{id}</code></td><td>Choreografie maken, wijzigen, verwijderen</td><td>ja</td></tr>
+<tr><td>GET</td><td><code>/api/courses</code>, <code>/api/lessons/{id}</code></td><td>Cursussen met lessen; een les met pasjes en tips</td><td>nee</td></tr>
+<tr><td>POST, PUT, DELETE</td><td><code>/api/courses/{id}</code>, <code>/api/lessons/{id}</code></td><td>Aanmaken, wijzigen, verwijderen</td><td>ja</td></tr>
+<tr><td>PUT</td><td><code>/api/lessons/{id}/figures</code></td><td>Pasjes van een les, in volgorde</td><td>ja</td></tr>
+<tr><td>POST</td><td><code>/api/lessons/{id}/tips</code></td><td>Tip toevoegen; pasje, tel en rol zijn optioneel</td><td>ja</td></tr>
+<tr><td>PUT, DELETE</td><td><code>/api/tips/{id}</code></td><td>Tip wijzigen of verwijderen</td><td>ja</td></tr>
+<tr><td>POST</td><td><code>/api/auth/login</code>, <code>/logout</code></td><td>Cookie (HttpOnly, SameSite=Strict); vijf pogingen per minuut per adres</td><td></td></tr>
+<tr><td>GET, POST</td><td><code>/api/export</code>, <code>/api/import</code></td><td>Alles als één JSON-document (export openbaar, import met login)</td><td>import</td></tr>
+<tr><td>GET</td><td><code>/healthz</code></td><td>Voor de controle na een deploy</td><td>nee</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note" style="margin-top:10px">Gebruikers komen uit de configuratie (een of twee accounts, wachtwoord als hash van <code>PasswordHasher</code>); geen registratie, geen Identity-tabellen. De Data Protection-sleutels staan in <code>/data/keys</code>, anders is iedereen na een herstart uitgelogd.</p>
+</section>
+
+<section id="schermen">
+<h2>Zes schermen, gebouwd voor de telefoon na de les</h2>
+<div class="cols">
+<table class="stack">
+<thead><tr><th>Route</th><th>Scherm</th><th>Wat je er doet</th></tr></thead>
+<tbody>
+<tr><td><code>/</code></td><td>Speler</td><td>Laatste pasje of choreografie: canvas, telstrook, transport</td></tr>
+<tr><td><code>/figures</code></td><td>Pasjes</td><td>Bibliotheek per dans, filter op cursus, les en niveau</td></tr>
+<tr><td><code>/figures/{id}</code></td><td>Pasje</td><td>Speler met alle tips over dit pasje, uit alle lessen</td></tr>
+<tr><td><code>/courses/{id}</code></td><td>Cursus</td><td>Lessen op datum, met per les de pasjes</td></tr>
+<tr><td><code>/lessons/{id}</code></td><td>Les</td><td>Pasjes van die les en de tips; een tip toevoegen</td></tr>
+<tr><td><code>/routines/{id}</code></td><td>Choreografie</td><td>Blokken van acht tellen slepen en herhalen, met waarschuwingen bij een slechte aansluiting</td></tr>
+</tbody>
+</table>
+<div>
+<p>Componenten: <code>Stage.razor</code> (canvas en de JS-module), <code>CountStrip</code>, <code>Transport</code>, <code>TipForm</code> en <code>FigureCard</code> met een stilstaand beeld van tel 1, getekend door dezelfde <code>stage.js</code>.</p>
+<p>Een tip invoeren kan in twee tikken vanuit de speler: pasje en tel staan al ingevuld. Links blijven relatief aan de base (<code>href="figures/salsa.basic"</code>), zoals in de vault, zodat de app ook onder een pad werkt. De opmaak volgt de vault: Tailwind-utilities, terugkerende patronen als <code>@layer components</code>, licht en donker via <code>--th-*</code>-variabelen.</p>
+</div>
+</div>
+</section>
+
+<section id="hosting">
+<h2>Een vierde service op de VPS, ingericht als de vault</h2>
+<div class="cols">
+<div>
+<div class="ch">compose.yaml in jipwijnia-vps<button class="copy" type="button" data-for="c-compose">Kopieer</button></div>
+<pre id="c-compose"><code>  # Dance visualiser (github.com/Garanas/dansen): the Blazor app and its API,
+  # SQLite in a volume. Same restrictions as the vault; only /data is writable.
+  dance:
+    image: ${DANCE_IMAGE:-ghcr.io/garanas/dansen:latest}
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      ConnectionStrings__Dance: "Data Source=/data/dance.db"
+      Auth__Users__0__Name: ${DANCE_USER:-}
+      Auth__Users__0__PasswordHash: ${DANCE_PASSWORD_HASH:-}
+    user: "1654:1654"
+    read_only: true
+    tmpfs: [/tmp]
+    volumes:
+      - dance:/data
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+    networks: [dance]
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.dance.rule: Host(`${DANCE_HOST:-dansen.jipwijnia.nl}`)
+      traefik.http.routers.dance.entrypoints: websecure
+      traefik.http.services.dance.loadbalancer.server.port: "8080"
+
+# Also: dance in traefik's networks, networks.dance with
+# enable_ipv6: true, volumes.dance, and dansen.localhost in
+# compose.local.yaml.</code></pre>
+<div class="ch">Dockerfile, de runtime-stap<button class="copy" type="button" data-for="c-docker">Kopieer</button></div>
+<pre id="c-docker"><code>FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled AS runtime
+WORKDIR /app
+COPY --from=build /app .
+# A new named volume takes the owner of the image's folder; without
+# this, /data belongs to root and the app user cannot write to it.
+COPY --from=build --chown=1654:1654 /data-empty /data
+ENV DOTNET_gcServer=0
+EXPOSE 8080
+ENTRYPOINT ["dotnet", "DanceVisualiser.Server.dll"]</code></pre>
+</div>
+<div>
+<h3>Uitrollen, de eerste keer</h3>
+<ol>
+<li>DNS bij TransIP: A- en AAAA-record voor <code>dansen</code> naar de VPS, zoals <code>vault</code> en <code>stats</code>.</li>
+<li>In <code>/opt/vault/.env</code>: <code>DANCE_HOST</code>, <code>DANCE_IMAGE</code>, <code>DANCE_USER</code> en <code>DANCE_PASSWORD_HASH</code>. De hash maak je lokaal met <code>dotnet run --project src/DanceVisualiser.Server -- hash-password</code>; base64, dus geen <code>$</code> die Compose zou interpoleren.</li>
+<li>Het image moet op GHCR staan vóór je de nieuwe <code>compose.yaml</code> uitrolt, anders faalt <code>docker compose pull</code> voor de hele stack.</li>
+<li>Daarna de bekende stap uit de README: bestanden ophalen, <code>docker compose pull &amp;&amp; docker compose up -d</code>.</li>
+</ol>
+<h3>Image</h3>
+<p>De build-stap is die van de vault: <code>sdk:10.0</code>, een restore-laag van de csproj-bestanden, <code>SOURCE_REVISION</code> voor de commit in de footer. <code>content/</code> gaat via de csproj mee naar de output, dus wat in git staat is wat draait. Microsoft.Data.Sqlite brengt <code>e_sqlite3</code> voor linux-x64 mee en draait op de glibc van noble-chiseled; WAL- en journalbestanden komen naast de database in <code>/data</code>.</p>
+<h3>Releases</h3>
+<p>Zoals de vault: <code>git push origin main:deploy/production</code> test, bouwt en pusht <code>:latest</code> en <code>:sha-&lt;commit&gt;</code>; de <code>deploy</code>-job logt in als <code>deploy</code> met een eigen sleutel, beperkt tot <code>command="/usr/local/bin/dance-deploy"</code>, en controleert daarna <code>https://dansen.jipwijnia.nl/healthz</code>. In jipwijnia-vps komt daarvoor <code>dance-deploy.sh</code> (pull en herstart van alleen <code>dance</code>), geïnstalleerd door <code>setup.sh</code> met een eigen sudo-regel zonder argumenten, en <code>dance</code> wordt net als <code>vault</code> uitgesloten in <code>stack-update.sh</code>. De sleutel van de vault blijft precies zo smal. Terugrollen: <code>DANCE_IMAGE=…:sha-&lt;commit&gt;</code> in <code>.env</code>. Het opruimen van Cano Chaos is een losse wijziging in jipwijnia-vps.</p>
+<h3>Backups en geheugen</h3>
+<p>Het volume <code>dance</code> is state die je wilt houden, net als <code>goatcounter</code>: TransIP-snapshots, plus elke nacht <code>VACUUM INTO</code> naar <code>/data/backups</code> (14 bewaren) en een JSON-export op verzoek. Er draait nu zo'n 135 MB aan containers; een ASP.NET Core-app met EF Core en workstation-GC komt naar verwachting op 50 tot 70 MB, ruim binnen <code>mem_limit: 256m</code> en de 1 GB van de VPS.</p>
+</div>
+</div>
+</section>
+
+<section id="testen">
+<h2>De engine is pure functies, dus het meeste is met MSTest te vangen</h2>
+<div class="cols">
+<ul>
+<li><b>Engine</b>: natural opposite (voet, richting, hoek); exitframe van de basisstap is de identiteit, van de cross body lead een halve draai, twee keer is terug bij de start; variatie 0 geeft de geschreven posities; zelfde seed geeft dezelfde keyframes, een andere herhaling andere; hoeken springen nooit 360.</li>
+<li><b>Content</b>: elk YAML-bestand laadt en valideert (<code>[DynamicData]</code> over <code>content/</code>); het schema in de repo is gelijk aan wat <code>JsonSchemaExporter</code> uit de records maakt.</li>
+</ul>
+<ul>
+<li><b>Server</b>: <code>WebApplicationFactory</code> met SQLite in-memory: CRUD, wijzigen zonder login geeft 401, export gevolgd door import geeft dezelfde data, wezen worden gemeld.</li>
+<li><b>UI</b>: Playwright op 390×844 en desktop, zoals de vault: de speler start, de telstrook loopt, geen horizontale scroll.</li>
+</ul>
+</div>
+</section>
+
+<section id="fasering">
+<h2>Eerst de speler, dan wat je na een les invoert</h2>
+<table class="stack">
+<thead><tr><th>Fase</th><th>Wat</th><th>Klaar als</th></tr></thead>
+<tbody>
+<tr><td>0. Skelet</td><td>Solution, drie projecten, Dockerfile, <code>test.yml</code> en <code>docker.yml</code>, Tailwind, AGENTS.md</td><td><code>docker run</code> toont een lege app op poort 8080</td></tr>
+<tr><td>1. Voetwerkspeler</td><td>YAML-formaat, FigureCatalog, engine, <code>stage.js</code>, salsa- en bachatabasis</td><td>Dit prototype, maar in Blazor en met tests</td></tr>
+<tr><td>2. Lessen en tips</td><td>SQLite, EF Core, API, login, cursus- en lesschermen; uitrol op <code>dansen.jipwijnia.nl</code></td><td>Je voert na de les een tip in op je telefoon</td></tr>
+<tr><td>3. Choreografieën</td><td>Bouwer, controle op aansluiting, variatie per herhaling, deelbare URL's</td><td>Een dans van zes of meer pasjes speelt in een loop</td></tr>
+<tr><td>4. Verder</td><td>Editor (voetstappen per tel slepen, YAML eruit), armen en schouders, signalen, houding, offline als PWA</td><td>Te plannen na fase 3</td></tr>
+</tbody>
+</table>
+</section>
+
+<section id="vragen">
+<h2>Besluiten van 6 december</h2>
+<ol class="q">
+<li><b>Subdomein</b>: <code>dansen.jipwijnia.nl</code>.</li>
+<li><b>Taal</b>: Nederlands in de UI; code en identifiers Engels.</li>
+<li><b>Stijl</b>: salsa LA (on1). Een andere stijl wordt later een eigen dans in <code>dances.yaml</code> met een eigen groep lessen.</li>
+<li><b>Zichtbaarheid</b>: voorlopig alles openbaar te lezen. Aanname: wijzigen blijft achter een login, anders kan iedereen je lessen aanpassen.</li>
+<li><b>Rolnamen</b>: leider en volger.</li>
+<li><b>Uitrol</b>: zoals de vault, met een eigen beperkte deploy-sleutel. Cano Chaos verdwijnt uit de stack.</li>
+<li><b>Evenwichtspunt</b>: een eigen spoor, los van de voeten in te stellen per tel.</li>
+<li><b>Spookstappen</b>: instelbaar (uit, 1, 2 of 4 tellen) en per apparaat bewaard in <code>localStorage</code>.</li>
+<li><b>Halve voet</b>: op de bal staan; die voet draagt geen gewicht.</li>
+</ol>
+</section>
+
+</div></div>
+</main>
+
+<footer class="band"><div class="wrap note">Ontwerp, 6 december 2026. Gebaseerd op scfa-cs-replay (stack en conventies) en jipwijnia-vps (hosting).</div></footer>
+
+<script>
+{
+/* ENGINE START */
+const D2R=Math.PI/180,SPREAD=.035,MIN=.12;
+const DANCES={
+  salsa:{bpm:180,sep:.6,mark:{4:'pauze',8:'pauze'},slot:true},
+  bachata:{bpm:128,sep:.42,mark:{4:'tik',8:'tik'},slot:false}};
+// Same shape as the YAML: coordinates in metres in the dancer's own start frame (x right, y forward),
+// angles in degrees, clockwise, cumulative.
+const FIG={
+  'salsa-basic':{name:'Basisstap',dance:'salsa',follow:'opposite',lead:[
+    {c:1,L:{to:[-.09,.22]},R:'half'},{c:2,R:'replace'},{c:3,L:{to:[-.09,0]}},
+    {c:5,R:{to:[.09,-.22]},L:'half'},{c:6,L:'replace'},{c:7,R:{to:[.09,0]}}]},
+  'salsa-side':{name:'Zijwaartse basis',dance:'salsa',follow:'opposite',lead:[
+    {c:1,L:{to:[-.33,0]}},{c:2,R:'replace'},{c:3,L:{to:[-.09,0]}},
+    {c:5,R:{to:[.33,0]}},{c:6,L:'replace'},{c:7,R:{to:[.09,0]}}]},
+  'salsa-turn':{name:'Rechtsdraai',dance:'salsa',sketch:true,lead:'salsa-basic',follow:[
+    {c:1,R:{to:[.09,-.22]}},{c:2,L:'replace'},{c:3,R:{to:[.09,0]}},
+    {c:5,L:{to:[0,.12],a:180},R:{pivot:180},say:'links voor, ½ draai rechtsom'},
+    {c:6,R:{to:[.1,.05],a:360},L:{pivot:360},say:'rechts, draai af: ½ rechtsom'},
+    {c:7,L:{to:[-.08,.02]}}]},
+  'salsa-cbl':{name:'Cross body lead',dance:'salsa',sketch:true,lead:[
+    {c:1,L:{to:[-.09,.22]}},{c:2,R:'replace'},
+    {c:3,L:{to:[.2,-.15],a:-90,via:[-.1,-.25]},R:{pivot:-90},say:'links achter, ¼ draai linksom: open de lijn'},
+    {c:5,R:{to:[.22,.04],a:-120},say:'rechts klein achter, verder linksom'},
+    {c:6,L:{to:[.24,-.1],a:-180},say:'links, draai af naar de lijn'},
+    {c:7,R:{to:[.06,-.1],a:-180},say:'rechts sluit'}],
+   follow:[
+    {c:1,R:{to:[.09,-.22]}},{c:2,L:'replace'},
+    {c:3,R:{to:[.13,.3]},say:'rechts voor, de lijn in'},
+    {c:5,L:{to:[.1,.72]},say:'links voor, langs hem'},
+    {c:6,R:{to:[-.12,1.12],a:-180},say:'rechts voor, ½ draai linksom'},
+    {c:7,L:{to:[0,1.38],a:-180},say:'links achter'}]},
+  'bachata-basic':{name:'Basisstap',dance:'bachata',follow:'opposite',lead:[
+    {c:1,L:{to:[-.31,0]}},{c:2,R:{to:[-.13,0]}},{c:3,L:{to:[-.53,0]}},
+    {c:4,R:{tap:true,to:[-.35,0]},hip:[-.04,0]},
+    {c:5,R:{to:[-.13,0]}},{c:6,L:{to:[-.31,0]}},{c:7,R:{to:[.09,0]}},
+    {c:8,L:{tap:true,to:[-.09,0]},hip:[.04,0]}]},
+  'bachata-box':{name:'Box',dance:'bachata',follow:'opposite',lead:[
+    {c:1,L:{to:[-.31,0]}},{c:2,R:{to:[-.13,0]}},{c:3,L:{to:[-.31,.24]}},
+    {c:4,R:{tap:true,to:[-.13,.24]},hip:[-.04,0]},
+    {c:5,R:{to:[.09,.24]}},{c:6,L:{to:[-.09,.24]}},{c:7,R:{to:[.09,0]}},
+    {c:8,L:{tap:true,to:[-.09,0]},hip:[.04,0]}]},
+  'bachata-lean':{name:'Contrabalans',dance:'bachata',sketch:true,lead:[
+    {c:1,L:{to:[-.09,-.12]}},{c:2,R:{to:[.09,-.12]},bal:[0,-.32],say:'rechts sluit achter, leun naar achteren'},{c:3,L:'replace'},
+    {c:4,R:{tap:true,to:[.09,-.12]},hip:[-.04,0]},{c:5,R:{to:[.09,0]},bal:'auto',say:'rechts voor, terug boven je voeten'},
+    {c:6,L:{to:[-.09,0]}},{c:7,R:'replace'},{c:8,L:{tap:true,to:[-.09,0]},hip:[.04,0]}],
+   follow:[
+    {c:1,R:{to:[.09,-.12]}},{c:2,L:{to:[-.09,-.12]},bal:[0,-.32],say:'links sluit achter, leun naar achteren'},{c:3,R:'replace'},
+    {c:4,L:{tap:true,to:[-.09,-.12]},hip:[.04,0]},{c:5,L:{to:[-.09,0]},bal:'auto',say:'links voor, terug boven je voeten'},
+    {c:6,R:{to:[.09,0]}},{c:7,L:'replace'},{c:8,R:{tap:true,to:[.09,0]},hip:[-.04,0]}]}};
+const ROUT=[
+  {id:'salsa-combo',name:'Salsa: basis, rechtsdraai, cross body lead',items:[['salsa-basic',2],['salsa-turn',1],['salsa-basic',1],['salsa-cbl',1],['salsa-basic',1],['salsa-cbl',1]]},
+  {id:'bachata-combo',name:'Bachata: basis, box, contrabalans',items:[['bachata-basic',2],['bachata-box',1],['bachata-lean',1]]}];
+
+function rot(x,y,h){const c=Math.cos(h*D2R),s=Math.sin(h*D2R);return[x*c+y*s,-x*s+y*c];}
+function compose(P,q){const r=rot(q[0],q[1],P.h);return{x:P.x+r[0],y:P.y+r[1],h:P.h+q[2]};}
+function rng32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function hash(a,b){let h=Math.imul(a^0x9e3779b9,0x85ebca6b)^Math.imul(b+0x632be5ab,0xc2b2ae35);h^=h>>>16;h=Math.imul(h,0x7feb352d);h^=h>>>15;return h>>>0;}
+const leadEv=f=>typeof f.lead==='string'?FIG[f.lead].lead:f.lead;
+const followEv=f=>f.follow==='opposite'?opposite(leadEv(f)):f.follow;
+// Natural opposite: the other foot, mirrored in her own frame, same angles: both move the same way across the floor.
+function opposite(evs){return evs.map(e=>{const o={c:e.c};if(e.hip)o.hip=[-e.hip[0],-e.hip[1]];if(e.bal)o.bal=e.bal==='auto'?'auto':[-e.bal[0],-e.bal[1]];
+  for(const[f,g]of[['L','R'],['R','L']]){const v=e[f];if(!v)continue;if(typeof v==='string'){o[g]=v;continue;}
+    const w={...v};if(v.to)w.to=[-v.to[0],-v.to[1]];if(v.via)w.via=[-v.via[0],-v.via[1]];o[g]=w;}
+  return o;});}
+function actions(ev){const out=[];for(const foot of['L','R']){const v=ev[foot];if(!v)continue;
+  if(v==='replace'||v==='half')out.push({foot,kind:v});
+  else if(v.pivot!==undefined)out.push({foot,kind:'pivot',a:v.pivot});
+  else out.push({foot,kind:v.tap?'tap':'step',to:v.to,a:v.a,via:v.via,half:v.tap?v.half!==false:!!v.half});}return out;}
+const FOOT={L:'links',R:'rechts'};
+function turnText(d){const q=Math.round(Math.abs(d)/90);if(!q)return'';return`, ${['','¼','½','¾','hele'][Math.min(q,4)]} draai ${d<0?'linksom':'rechtsom'}`;}
+function describe(act,lp,la){const f=FOOT[act.foot],o=act.foot==='L'?'R':'L';
+  if(act.kind==='replace')return`gewicht terug op ${f}`;
+  if(act.kind==='half')return`${f} op de bal (halve voet)`;
+  if(act.kind==='pivot')return`draai op ${f}${turnText(act.a-la[act.foot])}`;
+  const p=lp[act.foot],dx=act.to[0]-p[0],dy=act.to[1]-p[1],b=rot(dx,dy,-(la.L+la.R)/2),q=lp[o];
+  let s;
+  if(act.kind==='tap')s=`tik ${f} naast ${FOOT[o]}`;
+  else if(Math.hypot(dx,dy)<.06)s=`${f} op de plek`;
+  else if(Math.hypot(act.to[0]-q[0],act.to[1]-q[1])<.24)s=`${f} sluit`;
+  else{const A=Math.abs(Math.atan2(b[0],b[1])/D2R);s=`${f} ${A<30?'voor':A>150?'achter':A>=60&&A<=120?'opzij':A<60?'schuin voor':'schuin achter'}`;}
+  return s+(act.a!==undefined?turnText(act.a-la[act.foot]):'')+(act.half&&act.kind==='step'?', op de bal':'');}
+function mkD(){const f=()=>({m:[],x:0,y:0,a:0,h:false,i:null});return{L:f(),R:f(),W:{m:[],w:.5,i:.5},B:{m:[],cur:'auto'},taps:[],hips:[]};}
+function placeStart(D,F,evs){for(const[k,x]of[['L',-.09],['R',.09]]){const p=rot(x,0,F.h),ft=D[k];ft.x=F.x+p[0];ft.y=F.y+p[1];ft.a=F.h;ft.i={x:ft.x,y:ft.y,a:ft.a,half:false};}
+  const first=evs.flatMap(actions).find(a=>a.kind==='step');D.W.w=D.W.i=first&&first.foot==='L'?0:1;}
+function newTL(items,seed,vari){const f0=FIG[items[0][0]];
+  const tl={items,seed,vari,dance:f0.dance,segs:[],end:0,n:0,frame:{x:0,y:0,h:0},perPass:items.reduce((s,it)=>s+it[1],0),D:{lead:mkD(),follow:mkD()},notes:new Map()};
+  placeStart(tl.D.lead,tl.frame,leadEv(f0));placeStart(tl.D.follow,compose(tl.frame,[0,DANCES[f0.dance].sep,180]),followEv(f0));return tl;}
+function addFig(tl,id){const f=FIG[id],d=DANCES[f.dance],P=tl.frame,start=tl.end,k=tl.n++;
+  const rnd=rng32(hash(tl.seed,k)),v=tl.vari,g=()=>(rnd()+rnd()+rnd()-1.5)/1.5;
+  let exit=[0,0,0];
+  for(const[role,F,evs]of[['lead',P,leadEv(f)],['follow',compose(P,[0,d.sep,180]),followEv(f)]]){
+    const D=tl.D[role],lp={L:[-.09,0],R:[.09,0]},la={L:0,R:0},stride=1+.05*v*g();let prev=start;
+    for(const ev of[...evs].sort((a,b)=>a.c-b.c)){
+      const T=start+ev.c,gap=Math.max(.25,Math.min(1,T-prev)),dur=.8*gap,texts=[];
+      for(const act of actions(ev)){const ft=D[act.foot],other=D[act.foot==='L'?'R':'L'];
+        texts.push(describe(act,lp,la));
+        const m={t0:T-dur,t1:T,x0:ft.x,y0:ft.y,a0:ft.a,x1:ft.x,y1:ft.y,a1:ft.a,k:act.kind,c:ev.c,h0:ft.h,h1:act.kind==='half'?true:act.kind==='pivot'?ft.h:!!act.half};
+        if(act.kind==='step'||act.kind==='tap'){
+          const p=lp[act.foot],dx=act.to[0]-p[0],dy=act.to[1]-p[1],len=Math.hypot(dx,dy);
+          let tx=p[0]+stride*dx,ty=p[1]+stride*dy;
+          if(v>0){const ux=len>.02?dx/len:0,uy=len>.02?dy/len:1,al=SPREAD*v*g(),pe=SPREAD*.5*v*g();tx+=ux*al-uy*pe;ty+=uy*al+ux*pe;}
+          const w=rot(tx,ty,F.h);let wx=F.x+w[0],wy=F.y+w[1];
+          const ox=wx-other.x,oy=wy-other.y,od=Math.hypot(ox,oy);
+          if(od<MIN&&od>1e-6){wx=other.x+ox/od*MIN;wy=other.y+oy/od*MIN;}
+          const la1=act.a!==undefined?act.a:la[act.foot];
+          m.x1=wx;m.y1=wy;m.a1=F.h+la1+(v>0?6*v*g():0);
+          if(act.via){const q=rot(act.via[0],act.via[1],F.h);m.vx=F.x+q[0];m.vy=F.y+q[1];}
+          lp[act.foot]=act.to;la[act.foot]=la1;
+          if(act.kind==='tap')D.taps.push({t:T,x:wx,y:wy});
+        }else if(act.kind==='pivot'){m.a1=F.h+act.a;la[act.foot]=act.a;}
+        ft.m.push(m);ft.x=m.x1;ft.y=m.y1;ft.a=m.a1;ft.h=m.h1;
+        // A half foot (on the ball) never carries weight: a flat step or replace takes it, a half foot hands it to the other foot.
+        const onThis=act.foot==='L'?D.W.w>.5:D.W.w<.5;let w1=null;
+        if((act.kind==='step'&&!act.half)||act.kind==='replace')w1=act.foot==='L'?1:0;
+        else if(m.h1&&onThis)w1=act.foot==='L'?0:1;
+        if(w1!==null&&w1!==D.W.w){D.W.m.push({t0:T-.35*gap,t1:T,w0:D.W.w,w1});D.W.w=w1;}}
+      if(ev.bal){const to=ev.bal==='auto'?'auto':(()=>{const q=rot(ev.bal[0],ev.bal[1],F.h);return[F.x+q[0],F.y+q[1]];})();D.B.m.push({t0:T-dur,t1:T,from:D.B.cur,to});D.B.cur=to;}
+      if(ev.hip){const h=rot(ev.hip[0],ev.hip[1],F.h);D.hips.push({t:T,x:h[0],y:h[1]});}
+      const key=Math.round(T*2),n=tl.notes.get(key)||{};n[role]=ev.say||texts.join(', ');tl.notes.set(key,n);
+      prev=T;}
+    // The exit frame comes from the written positions, not the varied ones, so variation never accumulates.
+    if(role==='lead')exit=[(lp.L[0]+lp.R[0])/2,(lp.L[1]+lp.R[1])/2,(la.L+la.R)/2];}
+  tl.segs.push({id,name:f.name,sketch:!!f.sketch,start,len:8,k});tl.end=start+8;tl.frame=compose(P,exit);}
+function addPass(tl){for(const[id,r]of tl.items)for(let i=0;i<r;i++)addFig(tl,id);}
+function ensure(tl,t){while(tl.end<t)addPass(tl);}
+function idx(m,t){let lo=0,hi=m.length-1,i=-1;while(lo<=hi){const k=(lo+hi)>>1;if(m[k].t0<=t){i=k;lo=k+1;}else hi=k-1;}return i;}
+function at(ft,t){const i=idx(ft.m,t);if(i<0)return{x:ft.i.x,y:ft.i.y,a:ft.i.a,up:0,half:false};const q=ft.m[i];
+  if(t>=q.t1)return{x:q.x1,y:q.y1,a:q.a1,up:0,half:q.h1};
+  const u=(t-q.t0)/(q.t1-q.t0),e=u*u*(3-2*u);let x,y;
+  if(q.vx!==undefined){const s=1-e;x=s*s*q.x0+2*s*e*q.vx+e*e*q.x1;y=s*s*q.y0+2*s*e*q.vy+e*e*q.y1;}
+  else{x=q.x0+(q.x1-q.x0)*e;y=q.y0+(q.y1-q.y0)*e;}
+  const up=(q.k==='step'||q.k==='tap')?Math.sin(Math.PI*u):q.k==='replace'?.3*Math.sin(Math.PI*u):0;
+  return{x,y,a:q.a0+(q.a1-q.a0)*e,up,half:u<.5?q.h0:q.h1};}
+function atW(W,t){const i=idx(W.m,t);if(i<0)return W.i;const q=W.m[i];if(t>=q.t1)return q.w1;const u=(t-q.t0)/(q.t1-q.t0);return q.w0+(q.w1-q.w0)*u*u*(3-2*u);}
+function pose(tl,role,t){const D=tl.D[role],L=at(D.L,t),R=at(D.R,t),w=atW(D.W,t),ax=R.x+(L.x-R.x)*w,ay=R.y+(L.y-R.y)*w;
+  // The balance point is its own track: auto follows the weight, a point holds it anywhere (leaning on the partner).
+  const val=v=>v==='auto'?[ax,ay]:v,i=idx(D.B.m,t);let hx=ax,hy=ay;
+  if(i>=0){const q=D.B.m[i],b=val(q.to);if(t>=q.t1){hx=b[0];hy=b[1];}else{const a=val(q.from),u=(t-q.t0)/(q.t1-q.t0),e=u*u*(3-2*u);hx=a[0]+(b[0]-a[0])*e;hy=a[1]+(b[1]-a[1])*e;}}
+  for(const p of D.hips){const s=t-p.t;if(s>-.6&&s<.6){const b=.5+.5*Math.cos(Math.PI*s/.6);hx+=p.x*b;hy+=p.y*b;}}
+  return{L,R,w,hx,hy,h:(L.a+R.a)/2};}
+/* ENGINE END */
+
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const CHOICES=[...ROUT.map(r=>({...r,group:'Combinaties'})),...Object.keys(FIG).map(id=>({id:'fig-'+id,name:`${FIG[id].dance==='salsa'?'Salsa':'Bachata'}: ${FIG[id].name.toLowerCase()}`,items:[[id,1]],group:'Losse pasjes in een loop'}))];
+const LES={
+  'salsa-basic':['Salsa beginners 1, les 1',['Stap klein: de voet landt onder je heup, niet ervoor.','Op 4 en 8 rusten je voeten, niet je lichaam.']],
+  'salsa-side':['Salsa beginners 1, les 1',['Op 2 en 6 rol je het gewicht terug; de voet komt amper van de vloer.']],
+  'salsa-turn':['Salsa beginners 1, les 2',['Volger: kijk zo lang mogelijk naar je partner en draai je hoofd als laatste.','Leider: houd je eigen basis klein terwijl zij draait.']],
+  'salsa-cbl':['Salsa beginners 1, les 3',['Leider: stap op 3 echt uit de lijn, anders loopt ze tegen je aan.','Volger: loop recht door; de draai komt pas op 6.']],
+  'bachata-basic':['Bachata beginners, les 1',['De heup volgt het gewicht; de tik op 4 en 8 komt uit de knie.']],
+  'bachata-box':['Bachata beginners, les 2',['Houd de box klein: voor en achter is een halve voet.']]};
+const SOLE=[[-.014,.132],[.008,.13],[.03,.118],[.044,.094],[.048,.058],[.044,.018],[.037,-.03],[.036,-.075],[.03,-.112],[.012,-.13],[-.01,-.13],[-.028,-.114],[-.033,-.078],[-.028,-.04],[-.03,0],[-.038,.05],[-.04,.09],[-.032,.118]];
+const cv=$('#cv'),ctx=cv.getContext('2d'),cnts=$$('.cnt');
+const st={choice:'salsa-combo',speed:.5,view:'both',cam:'follow',vari:.35,bpm:180,ahead:1,trail:true,hips:true,step:false,metro:false};
+const KEY='dansen.instellingen.v1',KEEP=['speed','view','cam','vari','ahead','trail','hips','step'];
+try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');for(const k of KEEP)if(k in s&&typeof s[k]===typeof st[k])st[k]=s[k];}catch(e){}
+function save(){try{const o={};for(const k of KEEP)o[k]=st[k];localStorage.setItem(KEY,JSON.stringify(o));}catch(e){}}
+let tl,t=.001,playing=false,lastTs=0,lastT=-1,lastPass=-1,lastFig='',audio=null,dpr=1,S=null,K=100,FS=12,C={},benchSeen=true;
+const choice=()=>CHOICES.find(c=>c.id===st.choice);
+function rebuild(keep){tl=newTL(choice().items,7,st.vari);if(!keep)t=.001;ensure(tl,t+16);lastT=-1;lastPass=-1;lastFig='';}
+function colors(){for(const el of $$('#probe i'))C[el.dataset.c]=getComputedStyle(el).color;}
+
+function sole(x,y,a,side,sc,oy){const n=SOLE.length,p=SOLE.map(q=>{const r=rot((side==='L'?-q[0]:q[0])*sc,q[1]*sc,a),s=S(x+r[0],y+r[1]);return[s[0],s[1]+(oy||0)];});
+  ctx.beginPath();ctx.moveTo((p[n-1][0]+p[0][0])/2,(p[n-1][1]+p[0][1])/2);
+  for(let i=0;i<n;i++){const q=p[(i+1)%n];ctx.quadraticCurveTo(p[i][0],p[i][1],(p[i][0]+q[0])/2,(p[i][1]+q[1])/2);}ctx.closePath();}
+function label(x,y,txt,col,al,oy){const p=S(x,y);ctx.globalAlpha=al;ctx.fillStyle=col;ctx.font=`700 ${FS}px Archivo, system-ui, sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(txt,p[0],p[1]+(oy||0));}
+function line(a,b){ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();}
+// The camera looks at a per-count sample of the couple (the feet, not the swaying hips), smoothed over about
+// a bar: the eight-count basic averages out, a figure that travels or turns (the cross body lead) moves it.
+function camRaw(tl,n,view){const t=Math.max(.001,n),a=pose(tl,'lead',t),b=pose(tl,'follow',t);
+  const ds=view==='lead'?[a]:view==='follow'?[b]:[a,b];let x=0,y=0;for(const p of ds){x+=p.L.x+p.R.x;y+=p.L.y+p.R.y;}
+  return[x/(2*ds.length),y/(2*ds.length),a.h];}
+function camKey(tl,n,view){const key='cam_'+view;const K=tl[key]||(tl[key]=new Map());let v=K.get(n);if(v)return v;
+  let sx=0,sy=0,sh=0,sw=0,hw=0;
+  for(let j=-10;j<=10;j++){const r=camRaw(tl,Math.max(0,n+j),view),w=Math.exp(-j*j/18),wh=Math.exp(-j*j/12.5);sx+=r[0]*w;sy+=r[1]*w;sw+=w;sh+=r[2]*wh;hw+=wh;}
+  v=[sx/sw,sy/sw,sh/hw];K.set(n,v);return v;}
+function camera(){const o=st;const sep=DANCES[tl.dance].sep;if(o.cam==='fixed')return{x:0,y:sep/2,h:0};
+  const n=Math.floor(t),u=t-n,P=[n-1,n,n+1,n+2].map(k=>camKey(tl,Math.max(0,k),o.view));
+  const cr=i=>{const p0=P[0][i],p1=P[1][i],p2=P[2][i],p3=P[3][i];return .5*(2*p1+(-p0+p2)*u+(2*p0-5*p1+4*p2-p3)*u*u+(-p0+3*p1-3*p2+p3)*u*u*u);};
+  return{x:cr(0),y:cr(1),h:o.cam==='rotate'?cr(2):0};}
+function grid(cam,W,H){const R=Math.hypot(W,H)/(2*K)+.5;ctx.lineWidth=1;ctx.strokeStyle=C.grey;
+  for(let ax=0;ax<2;ax++){const c0=ax?cam.y:cam.x;
+    for(let g=Math.floor((c0-R)/.5)*.5;g<=c0+R;g+=.5){ctx.globalAlpha=Math.abs(g-Math.round(g))<1e-6?.22:.08;
+      line(ax?S(cam.x-R,g):S(g,cam.y-R),ax?S(cam.x+R,g):S(g,cam.y+R));}}
+  if(DANCES[tl.dance].slot){const a=S(-.2,cam.y-R),b=S(.2,cam.y-R),c=S(.2,cam.y+R),d=S(-.2,cam.y+R);
+    ctx.globalAlpha=.07;ctx.fillStyle=C.grey;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.lineTo(c[0],c[1]);ctx.lineTo(d[0],d[1]);ctx.fill();}}
+function trail(D,P,col,al){for(const f of['L','R']){const m=D[f].m,cur=P[f];let n=0;
+  for(let i=idx(m,t);i>=0&&n<3;i--){const q=m[i];if(q.t1>t)continue;if(t-q.t1>7)break;if(q.k!=='step'&&q.k!=='tap')continue;
+    if(Math.hypot(q.x1-cur.x,q.y1-cur.y)<.03)continue;n++;const fade=1-(t-q.t1)/7;
+    sole(q.x1,q.y1,q.a1,f,1);ctx.globalAlpha=al*.07*fade;ctx.fillStyle=col;ctx.fill();ctx.globalAlpha=al*.3*fade;ctx.lineWidth=1;ctx.strokeStyle=col;ctx.stroke();
+    label(q.x1,q.y1,q.c,col,al*.5*fade);}}}
+function ghost(D,col,al){if(!st.ahead)return;const end=Math.floor(t)+st.ahead+1e-6;ctx.setLineDash([5,4]);
+  for(const f of['L','R']){const m=D[f].m;let i=idx(m,t);if(i<0||m[i].t1<=t)i++;
+    for(;i<m.length;i++){const q=m[i];if(q.t1>end)break;if(q.k!=='step'&&q.k!=='tap')continue;
+      const far=1-(Math.ceil(q.t1-t-1e-9)-1)/(st.ahead+.5);sole(q.x1,q.y1,q.a1,f,1);ctx.globalAlpha=al*.9*far;ctx.lineWidth=1.5;ctx.strokeStyle=col;ctx.stroke();label(q.x1,q.y1,q.c,col,al*far);}}
+  ctx.setLineDash([]);}
+function dancer(D,P,col,al){
+  if(st.hips){const h=S(P.hx,P.hy);ctx.strokeStyle=col;
+    for(const f of['L','R']){const ws=f==='L'?P.w:1-P.w;ctx.globalAlpha=al*(.15+.5*ws);ctx.lineWidth=1+3*ws;line(h,S(P[f].x,P[f].y));}}
+  for(const f of['L','R']){const F=P[f],ws=f==='L'?P.w:1-P.w,oy=-6*F.up;
+    if(F.up>.02){sole(F.x,F.y,F.a,f,1);ctx.globalAlpha=al*.22*F.up;ctx.fillStyle=C.grey;ctx.fill();}
+    const sc=1+.08*F.up;
+    if(F.half){// On the ball: the heel is dashed, only the front of the foot is filled.
+      sole(F.x,F.y,F.a,f,sc,oy);ctx.setLineDash([3,3]);ctx.globalAlpha=al*.7;ctx.lineWidth=1.2;ctx.strokeStyle=col;ctx.stroke();ctx.setLineDash([]);
+      ctx.save();const cq=[[-.08,-.005],[.08,-.005],[.08,.16],[-.08,.16]].map(([px,py])=>{const r=rot(px,py,F.a),s=S(F.x+r[0],F.y+r[1]);return[s[0],s[1]+oy];});
+      ctx.beginPath();ctx.moveTo(cq[0][0],cq[0][1]);for(const p of cq.slice(1))ctx.lineTo(p[0],p[1]);ctx.closePath();ctx.clip();
+      sole(F.x,F.y,F.a,f,sc,oy);ctx.globalAlpha=al*.55;ctx.fillStyle=col;ctx.fill();ctx.globalAlpha=al;ctx.lineWidth=1.6;ctx.stroke();ctx.restore();
+      const b=rot(0,.07,F.a);label(F.x+b[0],F.y+b[1],f,col,al,oy);continue;}
+    sole(F.x,F.y,F.a,f,sc,oy);ctx.globalAlpha=al*(.1+.9*ws);ctx.fillStyle=col;ctx.fill();
+    ctx.globalAlpha=al;ctx.lineWidth=1.6;ctx.strokeStyle=col;ctx.stroke();label(F.x,F.y,f,ws>.55?C.bg:col,al,oy);}
+  if(st.hips){const N=28;ctx.beginPath();
+    for(let i=0;i<=N;i++){const th=i/N*2*Math.PI,r=rot(.16*Math.cos(th),.085*Math.sin(th),P.h),p=S(P.hx+r[0],P.hy+r[1]);i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]);}
+    ctx.globalAlpha=al*.9;ctx.lineWidth=2;ctx.strokeStyle=col;ctx.stroke();
+    const a=rot(0,.14,P.h),b=rot(-.035,.08,P.h),c=rot(.035,.08,P.h),pa=S(P.hx+a[0],P.hy+a[1]),pb=S(P.hx+b[0],P.hy+b[1]),pc=S(P.hx+c[0],P.hy+c[1]);
+    ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(pa[0],pa[1]);ctx.lineTo(pb[0],pb[1]);ctx.lineTo(pc[0],pc[1]);ctx.fill();
+    const h=S(P.hx,P.hy);ctx.beginPath();ctx.arc(h[0],h[1],Math.max(3,K*.018),0,2*Math.PI);ctx.fill();}
+  for(let i=D.taps.length-1;i>=0;i--){const tp=D.taps[i];if(tp.t>t)continue;const u=(t-tp.t)/.5;if(u>1)break;
+    const p=S(tp.x,tp.y);ctx.globalAlpha=al*(1-u);ctx.lineWidth=2;ctx.strokeStyle=col;ctx.beginPath();ctx.arc(p[0],p[1],K*(.07+.12*u),0,2*Math.PI);ctx.stroke();}}
+function draw(){const W=cv.clientWidth,H=cv.clientHeight;if(!W||!H)return;
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  K=Math.min(W,H)/1.9;FS=Math.round(Math.max(11,Math.min(16,K*.05)));
+  const cam=camera(),c=Math.cos(cam.h*D2R),s=Math.sin(cam.h*D2R),oy=H*.02;
+  S=(x,y)=>{const dx=x-cam.x,dy=y-cam.y;return[W/2+K*(dx*c-dy*s),H/2-oy-K*(dx*s+dy*c)];};
+  grid(cam,W,H);
+  const A=pose(tl,'lead',t),B=pose(tl,'follow',t),aL=st.view==='follow'?.18:1,aF=st.view==='lead'?.18:1;
+  if(st.trail){trail(tl.D.lead,A,C.ink,aL);trail(tl.D.follow,B,C.red,aF);}
+  ghost(tl.D.lead,C.ink,aL);ghost(tl.D.follow,C.red,aF);
+  const lead=[tl.D.lead,A,C.ink,aL],fol=[tl.D.follow,B,C.red,aF];
+  for(const d of st.view==='lead'?[fol,lead]:[lead,fol])dancer(...d);
+  ctx.globalAlpha=1;}
+
+function curSeg(T){const s=tl.segs;let lo=0,hi=s.length-1,r=s[0];while(lo<=hi){const k=(lo+hi)>>1;if(s[k].start<T){r=s[k];lo=k+1;}else hi=k-1;}return r;}
+function renderSegs(p){const box=$('#segs');box.textContent='';
+  for(const s of tl.segs.filter(x=>Math.floor(x.k/tl.perPass)===p)){const b=document.createElement('button');b.type='button';b.dataset.k=s.k;b.textContent=s.name;b.title='Spring naar '+s.name;b.style.flexGrow=s.len;
+    b.addEventListener('click',()=>{t=s.start+.001;lastT=-1;});box.appendChild(b);}}
+function renderTips(id){const box=$('#tips'),L=LES[id];box.textContent='';if(!L)return;
+  const h=document.createElement('p');h.className='les';h.textContent='Uit de les: '+L[0];box.appendChild(h);
+  const ul=document.createElement('ul');for(const tx of L[1]){const li=document.createElement('li');li.textContent=tx;ul.appendChild(li);}box.appendChild(ul);
+  const n=document.createElement('p');n.className='note';n.style.margin='6px 0 0';n.textContent='Voorbeelddata; in de app komen deze uit je eigen lessen.';box.appendChild(n);}
+function ui(){const T=Math.max(1,Math.ceil(t-1e-9)),c=(T-1)%8+1,u=Math.min(1,Math.max(0,t-(T-1)));
+  if(T!==lastT){lastT=T;const seg=curSeg(T),pass=Math.floor(seg.k/tl.perPass),d=DANCES[tl.dance];
+    cnts.forEach((el,i)=>{el.className='cnt'+(i+1<c?' done':i+1===c?' on':'');el.querySelector('small').textContent=d.mark[i+1]||'';el.querySelector('i').style.width='0';});
+    if(pass!==lastPass){lastPass=pass;renderSegs(pass);}
+    $$('#segs button').forEach(b=>b.classList.toggle('on',+b.dataset.k===seg.k));
+    const n=tl.notes.get(T*2)||{},rest=d.mark[c]||'blijf staan';
+    $('#sayc').textContent='Tel '+c;$('#saym').textContent='Leider: '+(n.lead||rest);$('#sayv').textContent='Volger: '+(n.follow||rest);
+    $('#fig').textContent=seg.name+(seg.sketch?' (schets)':'');$('#pass').textContent='Herhaling '+(pass+1);
+    if(seg.id!==lastFig){lastFig=seg.id;renderTips(seg.id);}}
+  cnts[c-1].querySelector('i').style.width=(u*76)+'%';}
+function updPlay(){$('#playt').textContent=playing?'Pauze':'Afspelen';$('#play').setAttribute('aria-label',playing?'Pauzeren':'Afspelen');
+  $('#playi').innerHTML=playing?'<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>':'<path d="M7 4v16l13-8z"/>';}
+function bpmText(){$('#bpmv').textContent=`${st.bpm} bpm × ${String(st.speed).replace('.',',')} = ${Math.round(st.bpm*st.speed)} tellen per minuut`;}
+function ensureAudio(){try{if(!audio)audio=new(window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume().catch(()=>{});}catch(e){audio=null;}}
+function click(T){if(!audio)return;const c=(T-1)%8+1,o=audio.createOscillator(),g=audio.createGain(),now=audio.currentTime;
+  o.frequency.value=c===1?1568:(c===4||c===8)?660:1046;g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(c===1?.35:.18,now+.005);g.gain.exponentialRampToValueAtTime(.0001,now+.07);
+  o.connect(g).connect(audio.destination);o.start(now);o.stop(now+.08);}
+function frame(ts){const dt=lastTs?Math.min(.1,(ts-lastTs)/1000):0;lastTs=ts;
+  if(playing){let nt=t+dt*st.bpm/60*st.speed;const f0=Math.floor(t),f1=Math.floor(nt);
+    if(f1>f0){if(st.metro)click(f1);if(st.step){nt=f1;playing=false;updPlay();}}t=nt;}
+  ensure(tl,t+16);draw();ui();requestAnimationFrame(frame);}
+
+const sel=$('#choice');
+for(const grp of['Combinaties','Losse pasjes in een loop']){const og=document.createElement('optgroup');og.label=grp;
+  for(const ch of CHOICES.filter(x=>x.group===grp)){const o=document.createElement('option');o.value=ch.id;o.textContent=ch.name;og.appendChild(o);}sel.appendChild(og);}
+sel.value=st.choice;
+sel.addEventListener('change',()=>{st.choice=sel.value;st.bpm=DANCES[FIG[choice().items[0][0]].dance].bpm;$('#bpm').value=st.bpm;bpmText();rebuild(false);});
+for(const[name,parse]of[['speed',Number],['view',String],['cam',String],['ahead',Number]]){const bs=$$(`[data-${name}]`);
+  bs.forEach(x=>x.setAttribute('aria-pressed',String(parse(x.dataset[name])===st[name])));
+  bs.forEach(b=>b.addEventListener('click',()=>{st[name]=parse(b.dataset[name]);bs.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));bpmText();save();}));}
+$('#vari').value=Math.round(st.vari*100);$('#variv').textContent=Math.round(st.vari*100)+' %';
+for(const id of['trail','hips','step'])$('#'+id).checked=st[id];
+$('#vari').addEventListener('input',e=>{st.vari=e.target.value/100;$('#variv').textContent=e.target.value+' %';rebuild(true);save();});
+$('#bpm').addEventListener('input',e=>{st.bpm=+e.target.value;bpmText();});
+for(const id of['trail','hips','step','metro'])$('#'+id).addEventListener('change',e=>{st[id]=e.target.checked;if(id==='metro'&&st.metro)ensureAudio();save();});
+$('#play').addEventListener('click',()=>{playing=!playing;if(playing&&st.metro)ensureAudio();updPlay();});
+$('#prev').addEventListener('click',()=>{playing=false;t=Math.ceil(t-1e-9)-1;if(t<1)t=.001;updPlay();});
+$('#next').addEventListener('click',()=>{playing=false;t=Math.floor(t)+1;updPlay();});
+$('#restart').addEventListener('click',()=>{t=.001;lastT=-1;});
+document.addEventListener('keydown',e=>{const tg=e.target.tagName;if(!benchSeen||tg==='INPUT'||tg==='SELECT'||tg==='TEXTAREA')return;
+  if(e.key===' '&&tg!=='BUTTON'){e.preventDefault();$('#play').click();}
+  else if(e.key==='ArrowLeft'){e.preventDefault();$('#prev').click();}
+  else if(e.key==='ArrowRight'){e.preventDefault();$('#next').click();}});
+const seen=new IntersectionObserver(es=>{benchSeen=es[0].isIntersecting;});seen.observe($('#stage'));
+const ro=new ResizeObserver(()=>{dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(cv.clientWidth*dpr);cv.height=Math.round(cv.clientHeight*dpr);});ro.observe(cv);
+colors();
+const themeWatch=new MutationObserver(colors);themeWatch.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',colors);
+for(const b of $$('.copy'))b.addEventListener('click',()=>{const txt=$('#'+b.dataset.for).textContent;
+  navigator.clipboard.writeText(txt).then(()=>{b.textContent='Gekopieerd';setTimeout(()=>{b.textContent='Kopieer';},1600);},()=>{b.textContent='Niet gelukt';});});
+for(const tb of $$('table.stack')){const hs=[...tb.querySelectorAll('thead th')].map(h=>h.textContent);for(const r of tb.querySelectorAll('tbody tr'))[...r.cells].forEach((c,i)=>{c.dataset.l=hs[i]||'';});}
+rebuild(false);
+if(matchMedia('(prefers-reduced-motion: reduce)').matches){t=2.6;playing=false;}else playing=true;
+updPlay();bpmText();requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

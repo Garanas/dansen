@@ -1,0 +1,301 @@
+@page "/oefenen"
+@using DanceVisualiser.Choreography.Engine
+@implements IDisposable
+@inject CatalogService Catalogs
+@inject LessonsService Lessons
+@inject Settings Settings
+@inject NavigationManager Nav
+
+<PageTitle>@(title ?? "Oefenen") · Dansen</PageTitle>
+
+@if (catalog is null)
+{
+    <Loading Error="@error" />
+}
+else
+{
+    <section class="page practice">
+        <div class="practice-head">
+            <div>
+                <p class="eyebrow">Oefenen</p>
+                <h1>@(title ?? "Kies wat je wilt oefenen")</h1>
+            </div>
+            <label class="field choice">
+                <span>Wat wil je oefenen?</span>
+                <select class="input" value="@choice" @onchange="ChooseAsync">
+                    @foreach (DanceStyle d in catalog.Dances.OrderBy(d => d.Name))
+                    {
+                        <optgroup label="@($"{d.Name}: combinaties")">
+                            @foreach (Routine r in catalog.Routines.Where(r => r.Dance == d.Id))
+                            {
+                                <option value="@($"combinatie:{r.Id}")">@r.Name</option>
+                            }
+                        </optgroup>
+                        @if (courses.Any(c => c.Dance == d.Id && c.Lessons.Any(l => l.Figures.Count > 0)))
+                        {
+                            <optgroup label="@($"{d.Name}: lessen")">
+                                @foreach (CourseDto c in courses.Where(c => c.Dance == d.Id))
+                                {
+                                    @foreach (LessonDto l in c.Lessons.Where(l => l.Figures.Count > 0).OrderBy(l => l.Number))
+                                    {
+                                        <option value="@($"les:{l.Id}")">@c.Name, les @l.Number: @l.Title</option>
+                                    }
+                                }
+                            </optgroup>
+                        }
+                        <optgroup label="@($"{d.Name}: losse pasjes")">
+                            @foreach (Figure f in catalog.Figures.Where(f => f.Dance == d.Id).OrderBy(f => f.Name))
+                            {
+                                <option value="@($"pasje:{f.Key}")">@f.Name</option>
+                            }
+                        </optgroup>
+                    }
+                </select>
+            </label>
+        </div>
+
+        <div class="practice-grid">
+            <div class="practice-main">
+                @if (items.Count > 0)
+                {
+                    <Stage @ref="stage" Items="items" Catalog="catalog" Settings="Settings.Current" SegmentChanged="OnSegment" PlayingChanged="OnPlaying" />
+                }
+
+                <div class="controls card" role="group" aria-label="Afspelen">
+                    <div class="row">
+                        <button type="button" class="round" title="Vorige tel (←)" aria-label="Vorige tel" @onclick="() => stage!.PreviousAsync()">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9 12z" /></svg>
+                        </button>
+                        <button type="button" class="btn-primary play" @onclick="() => stage!.ToggleAsync()" aria-label="@(playing ? "Pauzeer" : "Speel af")">
+                            @if (playing)
+                            {
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z" /></svg><span>Pauze</span>
+                            }
+                            else
+                            {
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z" /></svg><span>Speel af</span>
+                            }
+                        </button>
+                        <button type="button" class="round" title="Volgende tel (→)" aria-label="Volgende tel" @onclick="() => stage!.NextAsync()">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l11-7z" /></svg>
+                        </button>
+                        <button type="button" class="round" title="Opnieuw" aria-label="Opnieuw beginnen" @onclick="() => stage!.RestartAsync()">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V1L7 6l5 5V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z" /></svg>
+                        </button>
+                        <span class="spacer"></span>
+                        <div class="segmented" role="group" aria-label="Snelheid">
+                            @foreach (double s in Speeds)
+                            {
+                                double speed = s;
+                                <button type="button" class="@(Settings.Current.Speed == speed ? "on" : "")" aria-pressed="@(Settings.Current.Speed == speed)" @onclick="() => Change(p => p.Speed = speed)">@SpeedText(speed)</button>
+                            }
+                        </div>
+                    </div>
+                    <p class="faint small">Spatie speelt af of pauzeert, de pijltjes gaan een tel terug of verder.</p>
+                </div>
+            </div>
+
+            <aside class="practice-side">
+                <div class="card settings">
+                    <h2 class="card-title">Weergave</h2>
+                    <label class="field">
+                        <span>Kijk naar</span>
+                        <div class="segmented" role="group" aria-label="Kijk naar">
+                            @foreach ((string value, string text) in Views)
+                            {
+                                <button type="button" class="@(Settings.Current.View == value ? "on" : "")" aria-pressed="@(Settings.Current.View == value)" @onclick="() => Change(p => p.View = value)">@text</button>
+                            }
+                        </div>
+                    </label>
+                    <label class="field">
+                        <span>Camera</span>
+                        <div class="segmented" role="group" aria-label="Camera">
+                            @foreach ((string value, string text) in Cameras)
+                            {
+                                <button type="button" class="@(Settings.Current.Camera == value ? "on" : "")" aria-pressed="@(Settings.Current.Camera == value)" @onclick="() => Change(p => p.Camera = value)">@text</button>
+                            }
+                        </div>
+                    </label>
+                    <label class="field">
+                        <span>Spookstappen vooruit</span>
+                        <div class="segmented" role="group" aria-label="Spookstappen vooruit">
+                            @foreach (int a in Aheads)
+                            {
+                                int ahead = a;
+                                <button type="button" class="@(Settings.Current.Ahead == ahead ? "on" : "")" aria-pressed="@(Settings.Current.Ahead == ahead)" @onclick="() => Change(p => p.Ahead = ahead)">@(ahead == 0 ? "uit" : $"{ahead} tel{(ahead == 1 ? "" : "len")}")</button>
+                            }
+                        </div>
+                    </label>
+                    <label class="field">
+                        <span>Menselijke variatie <b class="faint">@((int)Math.Round(Settings.Current.Variation * 100))%</b></span>
+                        <input type="range" min="0" max="1" step="0.05" value="@Settings.Current.Variation.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                               @onchange="e => Change(p => p.Variation = double.Parse((string)e.Value!, System.Globalization.CultureInfo.InvariantCulture))" />
+                    </label>
+                    <label class="check"><input type="checkbox" checked="@Settings.Current.Trail" @onchange="e => Change(p => p.Trail = (bool)e.Value!)" /> Spoor van de vorige stappen</label>
+                    <label class="check"><input type="checkbox" checked="@Settings.Current.Balance" @onchange="e => Change(p => p.Balance = (bool)e.Value!)" /> Evenwichtspunt en heupen</label>
+                    <label class="check"><input type="checkbox" checked="@Settings.Current.CountByCount" @onchange="e => Change(p => p.CountByCount = (bool)e.Value!)" /> Tel voor tel (stopt na elke tel)</label>
+                    <label class="check"><input type="checkbox" checked="@Settings.Current.Metronome" @onchange="e => Change(p => p.Metronome = (bool)e.Value!)" /> Metronoom</label>
+                    <p class="faint small">Deze keuzes onthoudt je browser.</p>
+                </div>
+
+                @if (current is not null)
+                {
+                    <div class="card about">
+                        <div class="row between">
+                            <h2 class="card-title">@current.Name</h2>
+                            <span class="badge">@Dutch.Level(current.Level)</span>
+                        </div>
+                        <p>@current.Summary</p>
+                        @if (current.Sketch)
+                        {
+                            <p class="note">Dit pasje is een schets: nog niet nagekeken door een docent.</p>
+                        }
+                        <details>
+                            <summary>Uitleg, stap voor stap</summary>
+                            @foreach (TranscriptParagraph p in current.Transcript)
+                            {
+                                <h3>@p.Heading</h3>
+                                <p>@p.Text</p>
+                            }
+                        </details>
+                        @if (tips.Count > 0)
+                        {
+                            <h3 class="subsection-title">Tips uit de les</h3>
+                            <ul class="tips">
+                                @foreach ((TipDto tip, CourseDto course, LessonDto lesson) in tips)
+                                {
+                                    <li>
+                                        <span class="badge">@Dutch.Role(tip.Role)@(tip.Count is null ? "" : $", tel {tip.Count}")</span>
+                                        <span>@tip.Text</span>
+                                        <span class="faint small block">@course.Name, les @lesson.Number</span>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                        <a class="link small" href="@Links.Edit(current)">Open in de editor</a>
+                    </div>
+                }
+            </aside>
+        </div>
+    </section>
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "pasje")] public string? FigureKey { get; set; }
+    [SupplyParameterFromQuery(Name = "combinatie")] public string? RoutineId { get; set; }
+    [SupplyParameterFromQuery(Name = "les")] public int? LessonId { get; set; }
+
+    private static readonly double[] Speeds = [0.25, 0.5, 0.75, 1];
+    private static readonly int[] Aheads = [0, 1, 2, 4];
+    private static readonly (string, string)[] Views = [("both", "beiden"), ("lead", "leider"), ("follow", "volger")];
+    private static readonly (string, string)[] Cameras = [("follow", "volgt"), ("rotate", "draait mee"), ("fixed", "vast")];
+
+    private Catalog? catalog;
+    private IReadOnlyList<CourseDto> courses = [];
+    private IReadOnlyList<RoutineItem> items = [];
+    private string? title, choice, error;
+    private Stage? stage;
+    private bool playing;
+    private Figure? current;
+    private IReadOnlyList<(TipDto, CourseDto, LessonDto)> tips = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        Settings.Changed += StateHasChanged;
+        try
+        {
+            catalog = await Catalogs.GetAsync();
+            courses = await Lessons.GetAsync();
+        }
+        catch (HttpRequestException)
+        {
+            error = "De pasjes konden niet geladen worden.";
+        }
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (catalog is null)
+        {
+            return;
+        }
+
+        if (LessonId is int lessonId && courses.SelectMany(c => c.Lessons.Select(l => (c, l))).FirstOrDefault(x => x.l.Id == lessonId) is ({ } course, { } lesson)
+            && lesson.Figures.Any(f => catalog.FindFigure(course.Dance, f) is not null))
+        {
+            choice = $"les:{lesson.Id}";
+            title = $"{course.Name}, les {lesson.Number}";
+            items = lesson.Figures.Where(f => catalog.FindFigure(course.Dance, f) is not null).Select(f => new RoutineItem($"{course.Dance}/{f}", 1)).ToList();
+        }
+        else if (FigureKey is not null && catalog.FindFigure(FigureKey) is { } figure)
+        {
+            choice = $"pasje:{figure.Key}";
+            title = figure.Name;
+            items = [new RoutineItem(figure.Key, 1)];
+        }
+        else
+        {
+            Routine? routine = catalog.Routines.FirstOrDefault(r => r.Id == RoutineId)
+                ?? catalog.Routines.FirstOrDefault(r => r.Dance == "salsa-la") ?? catalog.Routines.FirstOrDefault();
+            if (routine is not null)
+            {
+                choice = $"combinatie:{routine.Id}";
+                title = routine.Name;
+                items = routine.Items.Select(i => new RoutineItem($"{routine.Dance}/{i.Figure}", i.Repeat)).ToList();
+            }
+            else if (catalog.Figures.FirstOrDefault() is { } first)
+            {
+                choice = $"pasje:{first.Key}";
+                title = first.Name;
+                items = [new RoutineItem(first.Key, 1)];
+            }
+        }
+
+        await ShowAsync(items.Count > 0 ? catalog.FindFigure(items[0].Figure) : null);
+    }
+
+    private void ChooseAsync(ChangeEventArgs e)
+    {
+        string value = e.Value as string ?? "";
+        int colon = value.IndexOf(':');
+        if (colon < 0)
+        {
+            return;
+        }
+
+        string kind = value[..colon], id = value[(colon + 1)..];
+        Nav.NavigateTo(kind switch
+        {
+            "les" => Links.Lesson(int.Parse(id)),
+            "pasje" => $"oefenen?pasje={Uri.EscapeDataString(id)}",
+            _ => $"oefenen?combinatie={Uri.EscapeDataString(id)}",
+        });
+    }
+
+    private async Task OnSegment(Segment segment) => await ShowAsync(catalog?.FindFigure(segment.FigureKey));
+
+    private async Task ShowAsync(Figure? figure)
+    {
+        if (figure is null || figure.Key == current?.Key)
+        {
+            return;
+        }
+
+        current = figure;
+        tips = await Lessons.TipsForAsync(figure.Dance, figure.Id);
+    }
+
+    private void OnPlaying(bool value) => playing = value;
+
+    private Task Change(Action<PlayerSettings> change) => Settings.UpdateAsync(change);
+
+    private static string SpeedText(double speed) => speed switch
+    {
+        0.25 => "¼",
+        0.5 => "½",
+        0.75 => "¾",
+        _ => "1×",
+    };
+
+    public void Dispose() => Settings.Changed -= StateHasChanged;
+}

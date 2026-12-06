@@ -1,0 +1,64 @@
+# Cross body lead (salsa-la). Format: content/README.md.
+id: cross-body-lead
+name: Cross body lead
+dance: salsa-la
+level: beginner
+sketch: true
+summary: >-
+  De leider opent de lijn op 3, de volger loopt erdoorheen en draait; na acht tellen staan
+  jullie omgekeerd in de slot.
+transcript:
+  - heading: Tel 1 en 2
+    text: Beide beginnen als de basis, de leider links naar voren en terug op rechts; de volger spiegelt.
+  - heading: Tel 3
+    text: >-
+      De leider stapt met links achter en opzij en draait een kwart linksom. Daarmee haalt hij
+      zich uit de lijn en maakt hij een gang open. De volger stapt met rechts naar voren, de
+      lijn in.
+  - heading: Tel 5
+    text: De volger loopt met links langs de leider. Hij zet rechts klein achter en draait verder linksom.
+  - heading: Tel 6 en 7
+    text: >-
+      De volger stapt rechts voor en draait een halve slag linksom, links zet ze achter op 7.
+      De leider draait af naar de lijn en sluit.
+  - heading: Resultaat
+    text: >-
+      Jullie hebben van plek gewisseld en kijken elkaar weer aan, een halve draai verder. Twee
+      keer achter elkaar brengt je terug op je beginplek.
+
+lead:
+  - count: 1
+    left: { to: [-0.09, 0.22] }             # links voor
+  - count: 2
+    right: replace                          # gewicht terug op rechts
+  - count: 3
+    left: { to: [0.2, -0.15], angle: -90, via: [-0.1, -0.25] }  # om rechts heen, ¼ draai linksom
+    right: { pivot: -90 }                   # draai op rechts, ¼ draai linksom
+    say: "links achter, ¼ draai linksom: open de lijn"
+  - count: 5
+    right: { to: [0.22, 0.04], angle: -120 }
+    say: rechts klein achter, verder linksom
+  - count: 6
+    left: { to: [0.24, -0.1], angle: -180 }
+    say: links, draai af naar de lijn
+  - count: 7
+    right: { to: [0.06, -0.1], angle: -180 }
+    say: rechts sluit
+
+follow:
+  - count: 1
+    right: { to: [0.09, -0.22] }            # rechts achter
+  - count: 2
+    left: replace                           # gewicht terug op links
+  - count: 3
+    right: { to: [0.13, 0.3] }
+    say: rechts voor, de lijn in
+  - count: 5
+    left: { to: [0.1, 0.72] }
+    say: links voor, langs hem
+  - count: 6
+    right: { to: [-0.12, 1.12], angle: -180 }
+    say: rechts voor, ½ draai linksom
+  - count: 7
+    left: { to: [0, 1.38], angle: -180 }
+    say: links achter

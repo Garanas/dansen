@@ -1,0 +1,22 @@
+# Fixed combinations of figures of one dance, played in a loop on the practice page.
+# Format: content/README.md.
+routines:
+  - id: salsa-basis-draai-cbl
+    name: "Salsa: basis, rechtsdraai, cross body lead"
+    dance: salsa-la
+    description: De eerste lessen achter elkaar, met twee cross body leads die je terugbrengen op je plek.
+    items:
+      - { figure: basisstap, repeat: 2 }
+      - { figure: rechtsdraai }
+      - { figure: basisstap }
+      - { figure: cross-body-lead }
+      - { figure: basisstap }
+      - { figure: cross-body-lead }
+  - id: bachata-basis-box-contrabalans
+    name: "Bachata: basis, box, contrabalans"
+    dance: bachata
+    description: Van de basis naar de box en een contrabalans.
+    items:
+      - { figure: basisstap, repeat: 2 }
+      - { figure: box }
+      - { figure: contrabalans }

@@ -1,0 +1,42 @@
+# Rechtsdraai (salsa-la). Format: content/README.md.
+id: rechtsdraai
+name: Rechtsdraai
+dance: salsa-la
+level: beginner
+sketch: true
+summary: Een volle draai rechtsom voor de volger op 5-6-7, terwijl de leider zijn basisstap blijft doen.
+transcript:
+  - heading: Tel 1 tot 3
+    text: >-
+      Beiden dansen de eerste helft van de basis. De leider brengt op 3 de linkerhand omhoog
+      als voorbereiding.
+  - heading: Tel 5
+    text: >-
+      De volger stapt met links naar voren en draait een halve slag rechtsom op de bal van de
+      voet; de rechtervoet pivoteert mee.
+  - heading: Tel 6
+    text: Met rechts maakt ze de draai af, nog een halve slag, zodat ze weer naar de leider kijkt.
+  - heading: Tel 7 en 8
+    text: Links sluit bij op 7, pauze op 8. De leider danst ondertussen zijn eigen achterwaartse basis.
+  - heading: Schets
+    text: De handen en de spot zitten nog niet in het model; de voeten wel.
+
+lead: basisstap    # dezelfde tellen als in dat pasje
+
+follow:
+  - count: 1
+    right: { to: [0.09, -0.22] }            # rechts achter
+  - count: 2
+    left: replace                           # gewicht terug op links
+  - count: 3
+    right: { to: [0.09, 0] }                # rechts sluit
+  - count: 5
+    left: { to: [0, 0.12], angle: 180 }     # links voor, ½ draai rechtsom
+    right: { pivot: 180 }                   # draai op rechts, ½ draai rechtsom
+    say: links voor, ½ draai rechtsom
+  - count: 6
+    right: { to: [0.1, 0.05], angle: 360 }  # rechts sluit, ½ draai rechtsom
+    left: { pivot: 360 }                    # draai op links, ½ draai rechtsom
+    say: "rechts, draai af: ½ rechtsom"
+  - count: 7
+    left: { to: [-0.08, 0.02] }             # links sluit

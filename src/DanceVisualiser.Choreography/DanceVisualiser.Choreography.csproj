@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The dance model, its YAML files and the timeline engine. Pure .NET: runs on the server (loading and
+       validating content/) and in the browser (the player and the figure editor, WebAssembly). -->
+  <PropertyGroup>
+    <IsTrimmable>true</IsTrimmable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="YamlDotNet" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="DanceVisualiser.Choreography.Tests" />
+  </ItemGroup>
+</Project>

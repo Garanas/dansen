@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- Serves the app (DanceVisualiser.Viewer), the catalog from content/ and the lessons and tips (SQLite). -->
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DanceVisualiser.Viewer\DanceVisualiser.Viewer.csproj" />
+    <ProjectReference Include="..\DanceVisualiser.Choreography\DanceVisualiser.Choreography.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="DanceVisualiser.Server.Tests" />
+  </ItemGroup>
+
+</Project>

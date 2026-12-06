@@ -1,0 +1,15 @@
+<Router AppAssembly="@typeof(App).Assembly">
+    <Found Context="routeData">
+        <RouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)" />
+        <FocusOnNavigate RouteData="@routeData" Selector="h1" />
+    </Found>
+    <NotFound>
+        <PageTitle>Niet gevonden · Dansen</PageTitle>
+        <LayoutView Layout="@typeof(MainLayout)">
+            <section class="page">
+                <h1>Deze pagina bestaat niet</h1>
+                <p class="lead">Misschien is het pasje verhuisd. <a class="link" href="">Bekijk alle pasjes</a>.</p>
+            </section>
+        </LayoutView>
+    </NotFound>
+</Router>

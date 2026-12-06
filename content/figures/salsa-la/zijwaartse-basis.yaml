@@ -1,0 +1,31 @@
+# Zijwaartse basis (salsa-la). Format: content/README.md.
+id: zijwaartse-basis
+name: Zijwaartse basis
+dance: salsa-la
+level: beginner
+summary: De basisstap zijwaarts, open naar links op 1 en naar rechts op 5, zonder de lijn te verlaten.
+transcript:
+  - heading: Tel 1 tot 3
+    text: >-
+      De leider zet op 1 links een schouderbreedte opzij, rolt op 2 het gewicht terug naar
+      rechts en sluit op 3 links bij. De volger doet het met rechts naar haar rechterkant.
+  - heading: Tel 5 tot 7
+    text: Nu opent rechts naar rechts op 5, terug naar links op 6 en sluit op 7. Op 4 en 8 is het pauze.
+  - heading: Let op
+    text: Op 2 en 6 komt de voet nauwelijks van de vloer; het is een gewichtsverplaatsing, geen stap.
+
+lead:
+  - count: 1
+    left: { to: [-0.33, 0] }                # links opzij
+  - count: 2
+    right: replace                          # gewicht terug op rechts
+  - count: 3
+    left: { to: [-0.09, 0] }                # links sluit
+  - count: 5
+    right: { to: [0.33, 0] }                # rechts opzij
+  - count: 6
+    left: replace                           # gewicht terug op links
+  - count: 7
+    right: { to: [0.09, 0] }                # rechts sluit
+
+follow: opposite    # spiegelbeeld van de leider: andere voet, zelfde kant op in de zaal

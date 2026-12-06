@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/DanceVisualiser.Choreography/DanceVisualiser.Choreography.csproj" />
+    <Project Path="src/DanceVisualiser.Server/DanceVisualiser.Server.csproj" />
+    <Project Path="src/DanceVisualiser.Viewer/DanceVisualiser.Viewer.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/DanceVisualiser.Choreography.Tests/DanceVisualiser.Choreography.Tests.csproj" />
+    <Project Path="tests/DanceVisualiser.Server.Tests/DanceVisualiser.Server.Tests.csproj" />
+  </Folder>
+</Solution>

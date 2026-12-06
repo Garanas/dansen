@@ -1,0 +1,14 @@
+**/bin/
+**/obj/
+**/TestResults/
+**/dev-data
+.git/
+.github/
+.vs/
+.vscode/
+.idea/
+.claude/
+tools/
+tests/
+docs/
+**/*.user

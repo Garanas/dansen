@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Leer salsa en bachata, tel voor tel: zie waar je voeten heen gaan, als leider of als volger." />
+    <meta name="theme-color" content="#fbf8f4" />
+    <title>Dansen</title>
+    <base href="/" />
+    <script>
+        // Light or dark before the first paint, from the saved setting (see wwwroot/js/app.js).
+        (function () {
+            var mode = 'auto';
+            try { mode = JSON.parse(localStorage.getItem('dansen.instellingen.v1') || '{}').mode || 'auto'; } catch (e) { }
+            if (mode !== 'light' && mode !== 'dark') mode = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-mode', mode);
+        })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600&display=swap" />
+    <link rel="stylesheet" href="css/app.css" />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+</head>
+<body>
+    <div id="app">
+        <div class="splash" role="status">
+            <svg viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="11" cy="17" rx="5" ry="9" transform="rotate(-12 11 17)" /><ellipse cx="22" cy="13" rx="5" ry="9" transform="rotate(10 22 13)" /></svg>
+            <p>Dansen laden…</p>
+        </div>
+    </div>
+    <div id="blazor-error-ui" role="alert">
+        Er ging iets mis. <a href="" class="reload">Opnieuw laden</a>
+        <button type="button" class="dismiss" aria-label="Sluiten">×</button>
+    </div>
+    <script src="js/app.js"></script>
+    <script src="_framework/blazor.webassembly.js"></script>
+</body>
+</html>

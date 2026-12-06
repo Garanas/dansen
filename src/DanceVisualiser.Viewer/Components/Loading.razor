@@ -1,0 +1,16 @@
+@* Shown while the catalog loads, or when it could not. *@
+<section class="page">
+    @if (Error is null)
+    {
+        <p class="muted loading"><span class="dot" aria-hidden="true"></span> Laden…</p>
+    }
+    else
+    {
+        <h1>Er ging iets mis</h1>
+        <p class="lead">@Error Probeer het later nog eens.</p>
+    }
+</section>
+
+@code {
+    [Parameter] public string? Error { get; set; }
+}

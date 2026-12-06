@@ -1,0 +1,35 @@
+@inject NavigationManager Nav
+@implements IDisposable
+
+<header class="site-header">
+    <div class="container header-bar">
+        <a class="logo" href="">
+            <Logo />
+            <span>Dansen</span>
+        </a>
+        <nav class="main-nav" aria-label="Hoofdmenu">
+            <NavLink class="nav-link" href="pasjes" Match="NavLinkMatch.Prefix">Pasjes</NavLink>
+            <NavLink class="nav-link" href="lessen">Lessen</NavLink>
+            <NavLink class="nav-link" href="uitleg">Hoe werkt het?</NavLink>
+        </nav>
+        <div class="header-end">
+            <ModeToggle />
+            <a class="cta @(OnPractice ? "active" : "")" href="oefenen">Begin met oefenen</a>
+        </div>
+    </div>
+    <nav class="container mobile-nav" aria-label="Hoofdmenu">
+        <NavLink class="nav-link" href="pasjes" Match="NavLinkMatch.Prefix">Pasjes</NavLink>
+        <NavLink class="nav-link" href="lessen">Lessen</NavLink>
+        <NavLink class="nav-link" href="uitleg">Hoe werkt het?</NavLink>
+    </nav>
+</header>
+
+@code {
+    private bool OnPractice => Nav.ToBaseRelativePath(Nav.Uri).StartsWith("oefenen", StringComparison.Ordinal);
+
+    protected override void OnInitialized() => Nav.LocationChanged += Changed;
+
+    private void Changed(object? sender, LocationChangedEventArgs e) => StateHasChanged();
+
+    public void Dispose() => Nav.LocationChanged -= Changed;
+}

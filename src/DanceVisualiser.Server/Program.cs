@@ -1,0 +1,154 @@
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Threading.RateLimiting;
+using DanceVisualiser.Choreography.Api;
+using DanceVisualiser.Choreography.Model;
+using DanceVisualiser.Choreography.Yaml;
+using DanceVisualiser.Server;
+using DanceVisualiser.Server.Api;
+using DanceVisualiser.Server.Data;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.EntityFrameworkCore;
+
+if (args is ["hash-password", ..])
+{
+    return AdminPassword.RunCommand();
+}
+
+WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
+
+// The figures, dances and routines from content/: read and checked once. A broken figure stops the
+// server here, with every problem listed, rather than showing up in the app.
+string contentPath = ServerPaths.Content(builder.Configuration["Content:Path"] ?? "content", builder.Environment.ContentRootPath);
+Catalog catalog = ContentLoader.Load(contentPath);
+byte[] catalogJson = JsonSerializer.SerializeToUtf8Bytes(CatalogDto.From(catalog), ApiJson.Default.CatalogDto);
+string catalogTag = $"\"{Convert.ToHexString(SHA256.HashData(catalogJson))[..16]}\"";
+builder.Services.AddSingleton(catalog);
+
+// Lessons and tips (SQLite) and the keys that protect the sign-in cookie, both in the data folder: on the
+// VPS a volume at /data, so they survive a new image.
+string dataPath = Path.GetFullPath(builder.Configuration["Data:Path"] ?? "/data", builder.Environment.ContentRootPath);
+Directory.CreateDirectory(dataPath);
+builder.Services.AddDbContext<DanceDb>(options => options.UseSqlite($"Data Source={Path.Combine(dataPath, "dansen.db")}", sqlite => sqlite.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)));
+builder.Services.AddDataProtection()
+    .SetApplicationName("dansen")
+    .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(dataPath, "keys")));
+
+builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.TypeInfoResolverChain.Insert(0, ApiJson.Default));
+
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>
+{
+    options.Cookie.Name = "dansen.beheer";
+    options.Cookie.HttpOnly = true;
+    // Strict, and every change is a JSON request: another site cannot make a signed-in browser change lessons.
+    options.Cookie.SameSite = SameSiteMode.Strict;
+    options.Cookie.SecurePolicy = builder.Environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
+    options.ExpireTimeSpan = TimeSpan.FromDays(14);
+    options.SlidingExpiration = true;
+    // An API answers 401 and 403; there is no sign-in page to redirect to.
+    options.Events.OnRedirectToLogin = context => { context.Response.StatusCode = StatusCodes.Status401Unauthorized; return Task.CompletedTask; };
+    options.Events.OnRedirectToAccessDenied = context => { context.Response.StatusCode = StatusCodes.Status403Forbidden; return Task.CompletedTask; };
+});
+builder.Services.AddAuthorizationBuilder()
+    .SetDefaultPolicy(new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder().RequireRole(AuthEndpoints.AdminRole).Build());
+
+// Guessing the password: ten tries a minute per address. Behind Traefik the address comes from
+// X-Forwarded-For (ASPNETCORE_FORWARDEDHEADERS_ENABLED=true, as compose.yaml sets).
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("login", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
+});
+
+WebApplication app = builder.Build();
+
+using (IServiceScope scope = app.Services.CreateScope())
+{
+    DanceDb db = scope.ServiceProvider.GetRequiredService<DanceDb>();
+    db.Database.Migrate();
+    if (app.Configuration.GetValue<bool>("Data:SampleLessons"))
+    {
+        SampleLessons.AddTo(db);
+    }
+}
+
+if (!AdminPassword.IsConfigured(app.Configuration["Admin:PasswordHash"]))
+{
+    app.Logger.LogWarning("Admin:PasswordHash is not set: nobody can sign in to change lessons and tips.");
+}
+
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.UseBlazorFrameworkFiles();
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = context =>
+    {
+        // index.html, the service worker and the app's own scripts and styles are checked on every visit
+        // (cheap 304s); the framework files carry a hash in their name and are cached by the browser.
+        string name = context.File.Name;
+        if (app.Environment.IsDevelopment() || name.EndsWith(".html") || name.EndsWith(".css") || name.EndsWith(".js") && !name.Contains(".webassembly"))
+        {
+            context.Context.Response.Headers.CacheControl = "no-cache";
+        }
+    },
+});
+
+app.MapGet("/api/catalog", (HttpContext context) =>
+{
+    context.Response.Headers.CacheControl = "no-cache";
+    context.Response.Headers.ETag = catalogTag;
+    if (context.Request.Headers.IfNoneMatch == catalogTag)
+    {
+        return Results.StatusCode(StatusCodes.Status304NotModified);
+    }
+
+    return Results.Bytes(catalogJson, "application/json");
+});
+
+app.MapAuthEndpoints();
+app.MapLessonEndpoints();
+app.MapGet("/healthz", () => Results.Text("ok"));
+
+// Unknown API paths are a 404; every other path is a page of the app.
+app.Map("/api/{**rest}", () => Results.NotFound());
+app.MapFallbackToFile("index.html", new StaticFileOptions
+{
+    OnPrepareResponse = context => context.Context.Response.Headers.CacheControl = "no-cache",
+});
+
+app.Run();
+return 0;
+
+/// <summary>Exposed for the integration tests (WebApplicationFactory).</summary>
+public partial class Program;
+
+internal static class ServerPaths
+{
+    /// <summary>The content folder: next to the app when published (/app/content in the image), else the
+    /// repository's content/ found by walking up, for `dotnet run` and the tests.</summary>
+    public static string Content(string configured, string contentRoot)
+    {
+        string direct = Path.GetFullPath(configured, contentRoot);
+        if (Directory.Exists(direct) || Path.IsPathRooted(configured))
+        {
+            return direct;
+        }
+
+        for (DirectoryInfo? dir = new(contentRoot); dir is not null; dir = dir.Parent)
+        {
+            string candidate = Path.Combine(dir.FullName, configured);
+            if (File.Exists(Path.Combine(candidate, "dances.yaml")))
+            {
+                return candidate;
+            }
+        }
+
+        return direct;
+    }
+}

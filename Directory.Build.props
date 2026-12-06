@@ -1,0 +1,9 @@
+<Project>
+  <!-- Imported by every project below this folder; tests/Directory.Build.props adds the test packages. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,245 @@
+@using System.Text.Json
+@using DanceVisualiser.Choreography.Engine
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@* The dance floor with its counts: the engine builds the timeline here, wwwroot/js/stage.js draws and
+   plays it. The clock runs in JavaScript; this component hears about every new count. *@
+<div class="card stagecard">
+    <div class="stage" style="@(Height is null ? null : $"height:{Height}")">
+        <canvas @ref="canvas" aria-label="Bovenaanzicht van de dansvloer met leider en volger"></canvas>
+        @if (ShowOverlay && segment is not null)
+        {
+            <div class="stage-overlay">
+                <span class="badge accent">@segment.Name@(segment.Sketch ? " (schets)" : "")</span>
+                @if (timeline is { PerPass: > 1 } || pass > 0)
+                {
+                    <span class="badge">Herhaling @(pass + 1)</span>
+                }
+            </div>
+        }
+    </div>
+    <div class="counts" @ref="counts">
+        @for (int i = 1; i <= 8; i++)
+        {
+            int c = i;
+            <div class="cnt @(c < count ? "done" : c == count ? "on" : "")">
+                <b>@c</b><small>@(dance?.Marks.GetValueOrDefault(c) ?? "")</small><i></i>
+            </div>
+        }
+    </div>
+    <div class="say" aria-live="polite">
+        <div class="say-row"><span class="chip lead"></span><span class="who">Leider</span><span class="what">@SayLead</span></div>
+        <div class="say-row"><span class="chip follow"></span><span class="who">Volger</span><span class="what">@SayFollow</span></div>
+    </div>
+    @if (ShowSegments && timeline is not null)
+    {
+        <div class="segs">
+            @foreach (Segment s in timeline.Segments.Where(s => s.Index / timeline.PerPass == pass))
+            {
+                Segment target = s;
+                <button type="button" class="@(segment?.Index == s.Index ? "on" : "")" @onclick="() => SeekAsync(target.Start + 0.001)">@s.Name</button>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    /// <summary>The figures to play in a loop, by key.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<RoutineItem> Items { get; set; } = [];
+    [Parameter, EditorRequired] public Catalog Catalog { get; set; } = null!;
+    [Parameter, EditorRequired] public PlayerSettings Settings { get; set; } = new();
+    /// <summary>Counts per minute at full speed; the dance's tempo when not set.</summary>
+    [Parameter] public double? Bpm { get; set; }
+    [Parameter] public bool ShowSegments { get; set; } = true;
+    [Parameter] public bool ShowOverlay { get; set; } = true;
+    [Parameter] public bool AutoPlay { get; set; } = true;
+    /// <summary>The editor: a click on the floor reports where, in metres.</summary>
+    [Parameter] public bool Pick { get; set; }
+    [Parameter] public string? Height { get; set; }
+    [Parameter] public EventCallback<Segment> SegmentChanged { get; set; }
+    [Parameter] public EventCallback<bool> PlayingChanged { get; set; }
+    [Parameter] public EventCallback<Vec2> Picked { get; set; }
+
+    private ElementReference canvas, counts;
+    private IJSObjectReference? module, stage;
+    private DotNetObjectReference<Stage>? self;
+    private TimelineStream? stream;
+    private Timeline? timeline;
+    private DanceStyle? dance;
+    private Segment? segment;
+    private int count = 1, pass;
+    private string itemsKey = "";
+    private double variation = -1;
+    private string optionsKey = "";
+
+    public bool Playing { get; private set; }
+    public string SayLead { get; private set; } = "";
+    public string SayFollow { get; private set; } = "";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (stage is null)
+        {
+            return;
+        }
+
+        await SyncAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/stage.js");
+        self = DotNetObjectReference.Create(this);
+        stage = await module.InvokeAsync<IJSObjectReference>("create", canvas, counts, self, Options());
+        await SyncAsync();
+        if (AutoPlay && !await module.InvokeAsync<bool>("prefersReducedMotion"))
+        {
+            await stage.InvokeVoidAsync("play");
+        }
+        else
+        {
+            await stage.InvokeVoidAsync("seek", 2.6);
+        }
+    }
+
+    /// <summary>Rebuilds the timeline when the figures or the variation changed, and passes on new options.</summary>
+    private async Task SyncAsync()
+    {
+        if (stage is null || Items.Count == 0)
+        {
+            return;
+        }
+
+        string key = string.Join("|", Items.Select(i => $"{i.Figure}*{i.Repeat}")) + "#" + Catalog.GetHashCode();
+        if (key != itemsKey || Math.Abs(Settings.Variation - variation) > 1e-9)
+        {
+            bool keepTime = key == itemsKey;
+            itemsKey = key;
+            variation = Settings.Variation;
+            TimelineBuilder builder = new(Catalog, Items, seed: 7, variation: Settings.Variation);
+            stream = new TimelineStream(builder);
+            timeline = stream.Timeline;
+            dance = timeline.Dance;
+            string start = JsonSerializer.Serialize(stream.Start(), ApiJson.Default.TimelineStart);
+            string chunk = JsonSerializer.Serialize(stream.Next(48), ApiJson.Default.TimelineChunk);
+            await stage.InvokeVoidAsync("load", start, chunk, keepTime);
+            if (!keepTime)
+            {
+                segment = null;
+                pass = 0;
+                count = 1;
+            }
+
+            optionsKey = "";
+        }
+
+        Dictionary<string, object> options = Options();
+        string optionsNow = string.Join(",", options.Select(o => $"{o.Key}={o.Value}"));
+        if (optionsNow != optionsKey)
+        {
+            optionsKey = optionsNow;
+            await stage.InvokeVoidAsync("set", options);
+        }
+    }
+
+    private Dictionary<string, object> Options() => new()
+    {
+        ["speed"] = Settings.Speed,
+        ["bpm"] = Bpm ?? dance?.Bpm ?? 120,
+        ["view"] = Settings.View,
+        ["cam"] = Pick ? "fixed" : Settings.Camera,
+        ["ahead"] = Settings.Ahead,
+        ["trail"] = Settings.Trail,
+        ["hips"] = Settings.Balance,
+        ["step"] = Settings.CountByCount,
+        ["metro"] = Settings.Metronome,
+        ["pick"] = Pick,
+    };
+
+    public async Task PlayAsync() { if (stage is not null) await stage.InvokeVoidAsync("play"); }
+
+    public async Task PauseAsync() { if (stage is not null) await stage.InvokeVoidAsync("pause"); }
+
+    public async Task ToggleAsync() { if (stage is not null) await stage.InvokeVoidAsync("toggle"); }
+
+    public async Task NextAsync() { if (stage is not null) await stage.InvokeVoidAsync("next"); }
+
+    public async Task PreviousAsync() { if (stage is not null) await stage.InvokeVoidAsync("prev"); }
+
+    public async Task RestartAsync() { if (stage is not null) await stage.InvokeVoidAsync("restart"); }
+
+    public async Task SeekAsync(double t) { if (stage is not null) await stage.InvokeVoidAsync("seek", t); }
+
+    [JSInvokable]
+    public string More(double until) =>
+        stream is null ? "" : JsonSerializer.Serialize(stream.Next(until), ApiJson.Default.TimelineChunk);
+
+    [JSInvokable]
+    public async Task OnCount(int t)
+    {
+        if (timeline is null)
+        {
+            return;
+        }
+
+        count = (t - 1) % 8 + 1;
+        Segment? current = timeline.Segments.LastOrDefault(s => s.Start < t) ?? timeline.Segments.FirstOrDefault();
+        CountNote? note = timeline.Notes.GetValueOrDefault(t);
+        string rest = dance?.Marks.GetValueOrDefault(count) ?? "blijf staan";
+        SayLead = string.IsNullOrEmpty(note?.Lead) ? rest : note.Lead;
+        SayFollow = string.IsNullOrEmpty(note?.Follow) ? rest : note.Follow;
+        if (current is not null)
+        {
+            pass = current.Index / timeline.PerPass;
+            if (current.Index != segment?.Index)
+            {
+                bool changed = current.FigureKey != segment?.FigureKey;
+                segment = current;
+                if (changed)
+                {
+                    await SegmentChanged.InvokeAsync(current);
+                }
+            }
+        }
+
+        StateHasChanged();
+    }
+
+    [JSInvokable]
+    public async Task OnPlaying(bool playing)
+    {
+        Playing = playing;
+        await PlayingChanged.InvokeAsync(playing);
+    }
+
+    [JSInvokable]
+    public async Task OnPick(double x, double y) => await Picked.InvokeAsync(new Vec2(x, y));
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (stage is not null)
+            {
+                await stage.InvokeVoidAsync("dispose");
+                await stage.DisposeAsync();
+            }
+
+            if (module is not null)
+            {
+                await module.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+
+        self?.Dispose();
+    }
+}

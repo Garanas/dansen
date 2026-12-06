@@ -1,0 +1,352 @@
+@page "/beheer"
+@implements IDisposable
+@inject CatalogService Catalogs
+@inject LessonsService LessonData
+@inject SessionService Sessions
+
+<PageTitle>Lessen beheren · Dansen</PageTitle>
+
+@if (catalog is null)
+{
+    <Loading Error="@error" />
+}
+else if (!Sessions.Session.IsAdmin)
+{
+    <section class="page narrow">
+        <p class="eyebrow">Beheer</p>
+        <h1>Lessen beheren</h1>
+        @if (!Sessions.Session.LoginAvailable)
+        {
+            <p class="lead">Inloggen staat uit: er is op deze server geen beheerderswachtwoord ingesteld.</p>
+        }
+        else
+        {
+            <p class="lead">Log in om lessen en tips toe te voegen of aan te passen. Bekijken kan iedereen.</p>
+            <form class="card login" @onsubmit="LoginAsync" @onsubmit:preventDefault>
+                <label class="field">
+                    <span>Wachtwoord</span>
+                    <input class="input" type="password" autocomplete="current-password" @bind="password" required />
+                </label>
+                @if (message is not null)
+                {
+                    <p class="error" role="alert">@message</p>
+                }
+                <button type="submit" class="btn-primary" disabled="@busy">Inloggen</button>
+            </form>
+        }
+    </section>
+}
+else
+{
+    <section class="page">
+        <div class="row between">
+            <div>
+                <p class="eyebrow">Beheer</p>
+                <h1>Lessen beheren</h1>
+            </div>
+            <button type="button" class="btn-secondary" @onclick="LogoutAsync">Uitloggen</button>
+        </div>
+        @if (message is not null)
+        {
+            <p class="error" role="alert">@message</p>
+        }
+
+        <div class="card">
+            <h2 class="card-title">@(courseForm.Id is null ? "Nieuwe cursus" : "Cursus aanpassen")</h2>
+            <div class="form-grid">
+                <label class="field"><span>Naam</span><input class="input" @bind="courseForm.Name" maxlength="120" /></label>
+                <label class="field">
+                    <span>Dans</span>
+                    <select class="input" @bind="courseForm.Dance">
+                        @foreach (DanceStyle d in catalog.Dances.OrderBy(d => d.Name))
+                        {
+                            <option value="@d.Id">@d.Name</option>
+                        }
+                    </select>
+                </label>
+                <label class="field"><span>Dansschool</span><input class="input" @bind="courseForm.School" maxlength="120" /></label>
+                <label class="field wide"><span>Omschrijving</span><textarea class="input" rows="2" @bind="courseForm.Description" maxlength="2000"></textarea></label>
+            </div>
+            <div class="row">
+                <button type="button" class="btn-primary" disabled="@busy" @onclick="SaveCourseAsync">Opslaan</button>
+                @if (courseForm.Id is not null)
+                {
+                    <button type="button" class="btn-secondary" @onclick="() => courseForm = new()">Annuleren</button>
+                }
+            </div>
+        </div>
+
+        @foreach (CourseDto course in courses)
+        {
+            <article class="course">
+                <div class="row between">
+                    <h2 class="section-title">@course.Name <span class="faint">· @catalog.FindDance(course.Dance)?.Name</span></h2>
+                    <div class="row">
+                        <button type="button" class="btn-secondary small" @onclick="() => EditCourse(course)">Aanpassen</button>
+                        <button type="button" class="btn-secondary small danger" @onclick='() => DeleteAsync($"api/courses/{course.Id}", $"de cursus {course.Name} met alle lessen en tips")'>Verwijderen</button>
+                    </div>
+                </div>
+
+                @foreach (LessonDto lesson in course.Lessons.OrderBy(l => l.Number))
+                {
+                    <div class="card lesson-admin">
+                        <div class="row between">
+                            <h3>Les @lesson.Number: @lesson.Title @(lesson.Date is DateOnly d ? $"({Dutch.Date(d)})" : "")</h3>
+                            <div class="row">
+                                <button type="button" class="btn-secondary small" @onclick="() => EditLesson(course, lesson)">Aanpassen</button>
+                                <button type="button" class="btn-secondary small danger" @onclick='() => DeleteAsync($"api/lessons/{lesson.Id}", $"les {lesson.Number} met de tips")'>Verwijderen</button>
+                            </div>
+                        </div>
+                        <p class="faint small">@string.Join(", ", lesson.Figures.Select(f => catalog.FindFigure(course.Dance, f)?.Name ?? f))</p>
+                        <ul class="tips">
+                            @foreach (TipDto tip in lesson.Tips)
+                            {
+                                <li>
+                                    <span class="badge">@Dutch.Role(tip.Role)@(tip.Count is null ? "" : $", tel {tip.Count}")</span>
+                                    <span>@tip.Text</span>
+                                    <span class="faint small block">@(tip.Figure is null ? "algemeen" : catalog.FindFigure(course.Dance, tip.Figure)?.Name ?? tip.Figure)@(string.IsNullOrEmpty(tip.Category) ? "" : $" · {tip.Category}")</span>
+                                    <span class="row">
+                                        <button type="button" class="link small" @onclick="() => EditTip(course, lesson, tip)">aanpassen</button>
+                                        <button type="button" class="link small" @onclick='() => DeleteAsync($"api/tips/{tip.Id}", "deze tip")'>verwijderen</button>
+                                    </span>
+                                </li>
+                            }
+                        </ul>
+                        @if (tipForm.LessonId == lesson.Id)
+                        {
+                            <div class="tip-form">
+                                <label class="field">
+                                    <span>Pasje</span>
+                                    <select class="input" @bind="tipForm.Figure">
+                                        <option value="">algemeen</option>
+                                        @foreach (Figure f in catalog.Figures.Where(f => f.Dance == course.Dance).OrderBy(f => f.Name))
+                                        {
+                                            <option value="@f.Id">@f.Name</option>
+                                        }
+                                    </select>
+                                </label>
+                                <label class="field">
+                                    <span>Tel</span>
+                                    <select class="input" @bind="tipForm.Count">
+                                        <option value="0">geen</option>
+                                        @for (int i = 1; i <= 8; i++)
+                                        {
+                                            <option value="@i">@i</option>
+                                        }
+                                    </select>
+                                </label>
+                                <label class="field">
+                                    <span>Voor</span>
+                                    <select class="input" @bind="tipForm.Role">
+                                        @foreach (string r in TipRoles.All)
+                                        {
+                                            <option value="@r">@Dutch.Role(r)</option>
+                                        }
+                                    </select>
+                                </label>
+                                <label class="field"><span>Soort</span><input class="input" @bind="tipForm.Category" placeholder="houding, timing…" maxlength="40" /></label>
+                                <label class="field wide"><span>Tip</span><textarea class="input" rows="2" @bind="tipForm.Text" maxlength="400"></textarea></label>
+                                <div class="row wide">
+                                    <button type="button" class="btn-primary small" disabled="@busy" @onclick="SaveTipAsync">@(tipForm.Id is null ? "Tip toevoegen" : "Tip opslaan")</button>
+                                    <button type="button" class="btn-secondary small" @onclick="() => tipForm = new()">Annuleren</button>
+                                </div>
+                            </div>
+                        }
+                        else
+                        {
+                            <button type="button" class="link small" @onclick="() => tipForm = new() { LessonId = lesson.Id }">Tip toevoegen</button>
+                        }
+                    </div>
+                }
+
+                @if (lessonForm.CourseId == course.Id)
+                {
+                    <div class="card lesson-admin">
+                        <h3>@(lessonForm.Id is null ? "Nieuwe les" : "Les aanpassen")</h3>
+                        <div class="form-grid">
+                            <label class="field"><span>Nummer</span><input class="input" type="number" min="1" max="999" @bind="lessonForm.Number" /></label>
+                            <label class="field"><span>Datum</span><input class="input" type="date" @bind="lessonForm.Date" /></label>
+                            <label class="field wide"><span>Titel</span><input class="input" @bind="lessonForm.Title" maxlength="120" /></label>
+                            <label class="field wide"><span>Notities</span><textarea class="input" rows="2" @bind="lessonForm.Notes" maxlength="2000"></textarea></label>
+                        </div>
+                        <fieldset class="figure-picks">
+                            <legend>Pasjes in deze les</legend>
+                            @foreach (Figure f in catalog.Figures.Where(f => f.Dance == course.Dance).OrderBy(f => f.Name))
+                            {
+                                string id = f.Id;
+                                <label class="check"><input type="checkbox" checked="@lessonForm.Figures.Contains(id)" @onchange="e => Toggle(id, (bool)e.Value!)" /> @f.Name</label>
+                            }
+                        </fieldset>
+                        <div class="row">
+                            <button type="button" class="btn-primary" disabled="@busy" @onclick="SaveLessonAsync">Opslaan</button>
+                            <button type="button" class="btn-secondary" @onclick="() => lessonForm = new()">Annuleren</button>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <button type="button" class="btn-secondary small" @onclick="() => NewLesson(course)">Les toevoegen</button>
+                }
+            </article>
+        }
+    </section>
+}
+
+@code {
+    private Catalog? catalog;
+    private IReadOnlyList<CourseDto> courses = [];
+    private string? error, message;
+    private string password = "";
+    private bool busy;
+    private CourseForm courseForm = new();
+    private LessonForm lessonForm = new();
+    private TipForm tipForm = new();
+
+    private sealed class CourseForm
+    {
+        public int? Id;
+        public string Name = "", Dance = "salsa-la", School = "", Description = "";
+    }
+
+    private sealed class LessonForm
+    {
+        public int? Id;
+        public int CourseId;
+        public int Number = 1;
+        public DateOnly? Date;
+        public string Title = "", Notes = "";
+        public List<string> Figures = [];
+    }
+
+    private sealed class TipForm
+    {
+        public int? Id;
+        public int LessonId;
+        public string Figure = "", Role = TipRoles.Both, Category = "", Text = "";
+        public int Count;
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        Sessions.Changed += StateHasChanged;
+        try
+        {
+            catalog = await Catalogs.GetAsync();
+            await Sessions.RefreshAsync();
+            await ReloadAsync();
+        }
+        catch (HttpRequestException)
+        {
+            error = "De gegevens konden niet geladen worden.";
+        }
+    }
+
+    private async Task ReloadAsync()
+    {
+        LessonData.Invalidate();
+        courses = await LessonData.GetAsync();
+    }
+
+    private async Task LoginAsync()
+    {
+        busy = true;
+        message = await Sessions.LoginAsync(password);
+        password = "";
+        busy = false;
+    }
+
+    private async Task LogoutAsync()
+    {
+        await Sessions.LogoutAsync();
+        message = null;
+    }
+
+    private void EditCourse(CourseDto course) =>
+        courseForm = new CourseForm { Id = course.Id, Name = course.Name, Dance = course.Dance, School = course.School, Description = course.Description };
+
+    private void NewLesson(CourseDto course) =>
+        lessonForm = new LessonForm { CourseId = course.Id, Number = course.Lessons.Count == 0 ? 1 : course.Lessons.Max(l => l.Number) + 1, Date = DateOnly.FromDateTime(DateTime.Today) };
+
+    private void EditLesson(CourseDto course, LessonDto lesson) =>
+        lessonForm = new LessonForm { Id = lesson.Id, CourseId = course.Id, Number = lesson.Number, Date = lesson.Date, Title = lesson.Title, Notes = lesson.Notes, Figures = [.. lesson.Figures] };
+
+    private void EditTip(CourseDto course, LessonDto lesson, TipDto tip) =>
+        tipForm = new TipForm { Id = tip.Id, LessonId = lesson.Id, Figure = tip.Figure ?? "", Count = tip.Count ?? 0, Role = tip.Role, Category = tip.Category, Text = tip.Text };
+
+    private void Toggle(string figure, bool on)
+    {
+        lessonForm.Figures.Remove(figure);
+        if (on)
+        {
+            lessonForm.Figures.Add(figure);
+        }
+    }
+
+    private async Task SaveCourseAsync()
+    {
+        await RunAsync(async () =>
+        {
+            Result<CourseDto> result = await Sessions.SaveCourseAsync(courseForm.Id, new CourseInput(courseForm.Name, courseForm.Dance, courseForm.School, courseForm.Description));
+            if (result.Ok)
+            {
+                courseForm = new();
+            }
+
+            return result.Error;
+        });
+    }
+
+    private async Task SaveLessonAsync()
+    {
+        await RunAsync(async () =>
+        {
+            Result<LessonDto> result = await Sessions.SaveLessonAsync(lessonForm.Id,
+                new LessonInput(lessonForm.CourseId, lessonForm.Number, lessonForm.Date, lessonForm.Title, lessonForm.Notes, lessonForm.Figures));
+            if (result.Ok)
+            {
+                lessonForm = new();
+            }
+
+            return result.Error;
+        });
+    }
+
+    private async Task SaveTipAsync()
+    {
+        await RunAsync(async () =>
+        {
+            Result<TipDto> result = await Sessions.SaveTipAsync(tipForm.Id, new TipInput(
+                tipForm.LessonId, tipForm.Figure == "" ? null : tipForm.Figure, tipForm.Count == 0 ? null : tipForm.Count,
+                tipForm.Role, tipForm.Category, tipForm.Text));
+            if (result.Ok)
+            {
+                tipForm = new();
+            }
+
+            return result.Error;
+        });
+    }
+
+    private async Task DeleteAsync(string path, string what)
+    {
+        // A plain confirm() keeps a slip of the finger from removing a course.
+        if (!await JS.InvokeAsync<bool>("confirm", $"Weet je zeker dat je {what} wilt verwijderen?"))
+        {
+            return;
+        }
+
+        await RunAsync(() => Sessions.DeleteAsync(path));
+    }
+
+    private async Task RunAsync(Func<Task<string?>> action)
+    {
+        busy = true;
+        message = await action();
+        await ReloadAsync();
+        busy = false;
+    }
+
+    [Inject] private IJSRuntime JS { get; set; } = null!;
+
+    public void Dispose() => Sessions.Changed -= StateHasChanged;
+}
