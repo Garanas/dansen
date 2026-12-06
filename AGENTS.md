@@ -58,7 +58,8 @@ docker build -t dansen:local .
 Development seeds example courses, diary moments and a profile with made-up text (`Data:SampleLessons`,
 each part only into an empty table) and uses the documented admin password
 `oefenen-thuis` (hash in `appsettings.Development.json`). Production gets its hash from
-`ADMIN__PASSWORDHASH`; never commit a production hash.
+`ADMIN__PASSWORDHASH`; never commit a production hash. `appsettings.Development.json` is not
+published, and the server refuses to start outside Development with the development password.
 
 The Viewer's build regenerates `wwwroot/css/app.css` when `tools/tailwindcss(.exe)` exists. The
 generated file is committed (CI and Docker have no Tailwind CLI): after changing classes in

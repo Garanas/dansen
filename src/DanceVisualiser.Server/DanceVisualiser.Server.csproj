@@ -12,6 +12,12 @@
     <ProjectReference Include="..\DanceVisualiser.Choreography\DanceVisualiser.Choreography.csproj" />
   </ItemGroup>
 
+  <!-- The Development settings (sample data, the documented password "oefenen-thuis") stay out of the
+       published app and so out of the image. -->
+  <ItemGroup>
+    <Content Update="appsettings.Development.json" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+
   <ItemGroup>
     <InternalsVisibleTo Include="DanceVisualiser.Server.Tests" />
   </ItemGroup>

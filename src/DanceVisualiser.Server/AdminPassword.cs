@@ -12,6 +12,9 @@ public static class AdminPassword
     private const string Scheme = "pbkdf2-sha256";
     private const int Iterations = 210_000;
 
+    /// <summary>The documented password of Development (appsettings.Development.json); refused elsewhere.</summary>
+    public const string DevelopmentPassword = "oefenen-thuis";
+
     public static string Hash(string password)
     {
         byte[] salt = RandomNumberGenerator.GetBytes(16);

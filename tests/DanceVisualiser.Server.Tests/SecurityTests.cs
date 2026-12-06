@@ -127,6 +127,34 @@ public sealed class SecurityTests
     public void TheRateLimitCountsIPv6PerNetwork(string address, string key) =>
         Assert.AreEqual(key, ClientAddress.PartitionKey(IPAddress.Parse(address)));
 
+    [TestMethod]
+    public void TheDevelopmentPasswordIsRefusedOutsideDevelopment()
+    {
+        WebApplicationFactory<Program> server = Server(AdminPassword.Hash(AdminPassword.DevelopmentPassword));
+        InvalidOperationException problem = Assert.ThrowsException<InvalidOperationException>(() => server.CreateClient());
+        StringAssert.Contains(problem.Message, "development password");
+    }
+
+    [TestMethod]
+    public void TheDevelopmentSettingsAreNotPublished()
+    {
+        string project = File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "DanceVisualiser.Server", "DanceVisualiser.Server.csproj"));
+        StringAssert.Contains(project, "<Content Update=\"appsettings.Development.json\" CopyToPublishDirectory=\"Never\" />");
+    }
+
+    private static string RepositoryRoot()
+    {
+        for (DirectoryInfo? dir = new(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+        {
+            if (File.Exists(Path.Combine(dir.FullName, "content", "dances.yaml")))
+            {
+                return dir.FullName;
+            }
+        }
+
+        throw new DirectoryNotFoundException("The repository root (content/dances.yaml) was not found.");
+    }
+
     private static string? Header(HttpResponseMessage response, string name) =>
         response.Headers.TryGetValues(name, out IEnumerable<string>? values) || response.Content.Headers.TryGetValues(name, out values)
             ? string.Join(", ", values)

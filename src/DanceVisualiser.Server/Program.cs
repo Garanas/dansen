@@ -71,6 +71,14 @@ builder.Services.AddRateLimiter(options =>
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
 });
 
+// The development password is public (README, appsettings.Development.json): refuse to run with it
+// anywhere else, rather than serve a site anyone can change.
+if (!builder.Environment.IsDevelopment() && AdminPassword.Verify(AdminPassword.DevelopmentPassword, builder.Configuration["Admin:PasswordHash"]))
+{
+    throw new InvalidOperationException(
+        $"Admin:PasswordHash is the hash of the development password, in the {builder.Environment.EnvironmentName} environment. Make a new one with hash-password.");
+}
+
 WebApplication app = builder.Build();
 
 using (IServiceScope scope = app.Services.CreateScope())
