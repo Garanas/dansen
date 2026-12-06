@@ -35,6 +35,8 @@ string dataPath = Path.GetFullPath(builder.Configuration["Data:Path"] ?? "/data"
 Directory.CreateDirectory(dataPath);
 builder.Services.AddDbContext<DanceDb>(options => options.UseSqlite($"Data Source={Path.Combine(dataPath, "dansen.db")}", sqlite => sqlite.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)));
 builder.Services.AddSingleton(new PhotoStore(Path.Combine(dataPath, "photos")));
+builder.Services.AddHostedService(services => new DatabaseBackup(
+    services.GetRequiredService<IServiceScopeFactory>(), Path.Combine(dataPath, "backups"), services.GetRequiredService<ILogger<DatabaseBackup>>()));
 builder.Services.AddDataProtection()
     .SetApplicationName("dansen")
     .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(dataPath, "keys")));

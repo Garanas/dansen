@@ -40,7 +40,8 @@ github.com/Garanas/jipwijnia-vps (Traefik, compose, the deploy key).
   for good. The browser makes them at most 1600 px and a JPEG before uploading; the server only
   checks the bytes. A photo nobody uses any more is deleted with its moment or when replaced.
 - **Data folder:** `/data` in the container (the `dance-data` volume on the VPS), also holding the
-  DataProtection keys of the sign-in cookie. In Development: `src/DanceVisualiser.Server/dev-data/`
+  DataProtection keys of the sign-in cookie and `backups/`: a daily copy of the database (`VACUUM INTO`,
+  `Data/DatabaseBackup.cs`, the last 7), which the VPS packs with the photos (jipwijnia-vps). In Development: `src/DanceVisualiser.Server/dev-data/`
   (not `data/`: on a case-insensitive disk that is the `Data/` source folder).
 
 ## Commands
