@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stijlen, hub en details · Dansen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Inter:wght@400..700&display=swap" rel="stylesheet">
+<style>
+/* A study of the styles pages: a "Stijlen" overview, a hub per style, and the figure and lesson pages
+   behind it, in three versions. The site's own look (variant A, "Licht en rustig"); tokens copied from
+   src/DanceVisualiser.Viewer/Styles/app.css. The mock site sits in a frame with container queries, so
+   the phone width shows the real wrapping. Reference only. */
+:root {
+  color-scheme: light;
+  --th-base: #fbf8f4; --th-surface: #ffffff; --th-raised: #f6f2ec; --th-edge: #ece5dc;
+  --th-ink: #1e1b18; --th-ink-muted: #5e5750; --th-ink-faint: #6f675f; --th-band: #f3eee7;
+  --th-primary: #c2362f; --th-primary-strong: #a82c26; --th-on-primary: #fff;
+  --th-soft: #f6e9e4; --th-soft-ink: #a82c26; --th-floor: #f4efe8; --th-ok: #2f7d4f;
+  --viz-1: #2a6fd0; --viz-5: #d4467e;
+  --display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+}
+:root[data-mode=dark] {
+  color-scheme: dark;
+  --th-base: #171412; --th-surface: #201c19; --th-raised: #2a2521; --th-edge: #3a332d;
+  --th-ink: #f3eee8; --th-ink-muted: #c4bab0; --th-ink-faint: #a1978c; --th-band: #1c1916;
+  --th-primary: #ef7468; --th-primary-strong: #f48d83; --th-on-primary: #2a0d0a;
+  --th-soft: #3a2420; --th-soft-ink: #f6a49b; --th-floor: #1d1916; --th-ok: #6cc08e;
+  --viz-1: #5b9bf0; --viz-5: #e8709f;
+}
+* { box-sizing: border-box; min-width: 0; }
+html { background: var(--th-band); color: var(--th-ink); font: 15px/1.5 Inter, ui-sans-serif, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+body { margin: 0; }
+h1, h2, h3, h4 { font-family: var(--display); letter-spacing: -.01em; margin: 0; }
+p { margin: 0; }
+a { color: inherit; }
+button { font: inherit; color: inherit; }
+
+/* ---------- The study's own chrome ---------- */
+.study { max-width: 1320px; margin: 0 auto; padding: 28px 20px 64px; }
+.study-head { display: flex; flex-wrap: wrap; align-items: end; gap: 16px 32px; }
+.study-head h1 { font-size: 30px; font-weight: 700; letter-spacing: -.02em; }
+.study-head p { color: var(--th-ink-muted); max-width: 72ch; margin-top: 6px; }
+.study-tools { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+.seg { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--th-surface); border: 1px solid var(--th-edge); }
+.seg button { border: 0; background: none; font: 500 13px Inter, sans-serif; color: var(--th-ink-muted); padding: 6px 14px; border-radius: 999px; cursor: pointer; }
+.seg button[aria-pressed=true] { background: var(--th-soft); color: var(--th-soft-ink); }
+.picker-label { font: 600 12px Inter, sans-serif; text-transform: uppercase; letter-spacing: .06em; color: var(--th-ink-faint); margin: 22px 0 8px; }
+.versions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.screens { display: flex; flex-wrap: wrap; gap: 8px; }
+.tab { text-align: left; border: 1px solid var(--th-edge); background: var(--th-surface); border-radius: 16px; padding: 14px 16px; cursor: pointer; transition: .15s; }
+.tab:hover { border-color: var(--th-primary); }
+.tab[aria-selected=true] { border-color: var(--th-primary); box-shadow: 0 0 0 3px var(--th-soft); }
+.tab b { font: 700 17px var(--display); display: block; }
+.tab span { font-size: 13px; color: var(--th-ink-muted); }
+.tab .letter { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--th-primary); color: var(--th-on-primary); font: 700 13px var(--display); margin-right: 8px; vertical-align: 2px; }
+.screens .tab { padding: 9px 16px; border-radius: 999px; }
+.screens .tab b { font-size: 15px; display: inline; }
+.screens .tab span { margin-left: 6px; }
+.notes { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin: 16px 0; font-size: 14px; }
+.notes > div { background: var(--th-surface); border: 1px solid var(--th-edge); border-radius: 14px; padding: 12px 16px; }
+.notes h2 { font: 600 12px Inter, sans-serif; text-transform: uppercase; letter-spacing: .06em; color: var(--th-ink-faint); margin-bottom: 4px; }
+.notes ul { margin: 0; padding-left: 18px; color: var(--th-ink-muted); }
+.example-banner { margin: 0 0 16px; border-radius: 14px; background: var(--th-soft); color: var(--th-soft-ink); padding: 10px 16px; font-size: 14px; }
+@media (max-width: 900px) { .versions, .notes { grid-template-columns: 1fr; } }
+
+.frame { margin: 0 auto; border: 1px solid var(--th-edge); border-radius: 16px; overflow: hidden; background: var(--th-base); box-shadow: 0 20px 50px -30px rgb(0 0 0 / .35); container-type: inline-size; transition: max-width .3s; max-width: 100%; }
+.frame.phone { max-width: 390px; }
+.urlbar { display: flex; align-items: center; gap: 8px; padding: 9px 14px; background: var(--th-raised); border-bottom: 1px solid var(--th-edge); font-size: 12px; color: var(--th-ink-faint); }
+.urlbar i { width: 10px; height: 10px; border-radius: 50%; background: var(--th-edge); }
+.urlbar span { margin-left: 10px; background: var(--th-surface); border-radius: 999px; padding: 3px 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- The mock site (as in app.css) ---------- */
+.site { min-height: 640px; display: flex; flex-direction: column; }
+.container { width: 100%; max-width: 1184px; margin: 0 auto; padding: 0 32px; }
+@container (max-width: 640px) { .container { padding: 0 16px; } }
+.site-header { border-bottom: 1px solid var(--th-edge); background: var(--th-surface); }
+.header-bar { display: flex; align-items: center; gap: 32px; height: 72px; }
+.logo { display: flex; align-items: center; gap: 10px; white-space: nowrap; font: 700 24px var(--display); letter-spacing: -.01em; text-decoration: none; }
+.logo svg { width: 28px; height: 28px; fill: var(--th-primary); }
+.main-nav { display: flex; gap: 4px; flex: 1; }
+.nav-link { display: inline-flex; align-items: center; min-height: 44px; border-radius: 999px; padding: 0 16px; font-weight: 500; color: var(--th-ink-muted); text-decoration: none; white-space: nowrap; }
+.nav-link:hover { background: var(--th-raised); color: var(--th-ink); }
+.nav-link.active { background: var(--th-soft); color: var(--th-soft-ink); }
+.header-end { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+.round { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--th-edge); background: var(--th-surface); color: var(--th-ink-muted); }
+.round svg { width: 18px; height: 18px; }
+.mobile-nav { display: none; gap: 4px; padding-bottom: 8px; overflow-x: auto; }
+@container (max-width: 760px) { .main-nav { display: none; } .mobile-nav { display: flex; } .header-bar { gap: 12px; } }
+.main { flex: 1; padding: 40px 0 64px; }
+.site-footer { border-top: 1px solid var(--th-edge); background: var(--th-band); font-size: 13px; color: var(--th-ink-faint); padding: 18px 0 22px; }
+
+.eyebrow { font-size: 13px; font-weight: 600; color: var(--th-primary); margin-bottom: 6px; }
+.lead { font-size: 18px; color: var(--th-ink-muted); max-width: 58ch; }
+.muted { color: var(--th-ink-muted); }
+.faint { color: var(--th-ink-faint); }
+.small { font-size: 13px; }
+.h1 { font-size: clamp(30px, 5cqi, 46px); font-weight: 700; line-height: 1.08; letter-spacing: -.02em; text-wrap: balance; }
+.label { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--th-ink-faint); margin-bottom: 10px; }
+.card { display: flex; flex-direction: column; gap: 8px; border-radius: 20px; border: 1px solid var(--th-edge); background: var(--th-surface); padding: 22px; text-decoration: none; transition: border-color .15s, box-shadow .2s; }
+a.card:hover { border-color: var(--th-primary); box-shadow: 0 18px 40px -26px color-mix(in srgb, var(--th-primary) 60%, transparent); }
+.card h3 { font-size: 21px; font-weight: 700; line-height: 1.2; }
+.card .meta { font-size: 13px; font-weight: 600; color: var(--th-primary); }
+.go { margin-top: auto; padding-top: 8px; font-size: 14px; font-weight: 600; color: var(--th-primary); text-decoration: none; }
+.go::after { content: " →"; display: inline-block; transition: transform .2s; }
+a:hover .go::after, a.go:hover::after { transform: translateX(4px); }
+.badge { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; border: 1px solid var(--th-edge); background: var(--th-raised); padding: 2px 10px; font-size: 12px; font-weight: 500; color: var(--th-ink-muted); white-space: nowrap; }
+.badge.lvl-gevorderd { color: var(--th-primary); }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.stack { display: grid; gap: 12px; }
+.crumb { font-size: 14px; color: var(--th-ink-faint); margin-bottom: 16px; display: flex; flex-wrap: wrap; gap: 6px; }
+.crumb a { color: var(--th-ink-muted); text-decoration: none; }
+.crumb a:hover { color: var(--th-primary); }
+.crumb i { font-style: normal; opacity: .6; }
+.sec { margin-top: 44px; }
+.sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.sec-head h2 { font-size: 22px; }
+.sec-head a { font-size: 14px; font-weight: 600; color: var(--th-primary); text-decoration: none; }
+.kind { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 600; background: var(--th-raised); color: var(--th-ink-muted); border: 1px solid var(--th-edge); white-space: nowrap; }
+.kind::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.kind.les { color: var(--viz-1); } .kind.feest { color: var(--th-primary); } .kind.workshop { color: #b7791f; } .kind.oefenen { color: var(--viz-5); } .kind.nieuw { color: var(--th-ok); }
+:root[data-mode=dark] .kind.workshop { color: #e3b05a; }
+.fig { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 3px 10px 3px 6px; border: 1px solid var(--th-edge); background: var(--th-surface); font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.fig svg { width: 16px; height: 16px; fill: var(--th-primary); }
+.fig:hover { border-color: var(--th-primary); }
+.date { font-size: 13px; color: var(--th-ink-faint); }
+.photo { border-radius: 16px; background: repeating-linear-gradient(135deg, var(--th-raised) 0 14px, var(--th-floor) 14px 28px); display: grid; place-items: center; color: var(--th-ink-faint); font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; min-height: 140px; }
+.empty { border: 1px dashed var(--th-edge); border-radius: 20px; padding: 22px; color: var(--th-ink-muted); font-size: 14px; }
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 40px; border-top: 1px solid var(--th-edge); padding-top: 22px; }
+.pager a { text-decoration: none; display: grid; gap: 2px; }
+.pager a.next { text-align: right; grid-column: 2; }
+.pager b { font: 700 17px var(--display); }
+.pager a:hover b { color: var(--th-primary); }
+.facts { display: flex; flex-wrap: wrap; gap: 8px; }
+.facts span { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; background: var(--th-surface); border: 1px solid var(--th-edge); padding: 5px 12px; font-size: 13px; color: var(--th-ink-muted); }
+.facts b { font: 700 14px var(--display); color: var(--th-ink); }
+
+/* Tips, everywhere: a count bubble, the text, who and where it came from. */
+.tip { display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: start; }
+.tip + .tip { padding-top: 12px; border-top: 1px solid var(--th-edge); }
+.cnt { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--th-soft); color: var(--th-soft-ink); font: 700 16px var(--display); }
+.tip p { font-size: 15px; }
+.tip .src { font-size: 12px; color: var(--th-ink-faint); margin-top: 3px; }
+.role { font-weight: 600; }
+.role.l { color: var(--viz-1); } .role.v { color: var(--viz-5); }
+
+/* The floor: a live top-down view of both dancers' feet. */
+.floor { position: relative; background: var(--th-floor); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; }
+.floor svg { display: block; width: 100%; flex: 1; min-height: 0; }
+.floor .slot { stroke: var(--th-edge); stroke-width: .006; stroke-dasharray: .03 .03; fill: none; }
+.floor .grid { fill: var(--th-edge); }
+.foot.l { fill: var(--viz-1); } .foot.v { fill: var(--viz-5); }
+.foot.rest { opacity: .45; }
+.foot.tap { fill: none; stroke-width: .012; opacity: .9; } .foot.tap.l { stroke: var(--viz-1); } .foot.tap.v { stroke: var(--viz-5); }
+.counts { display: flex; justify-content: center; gap: 4px; padding: 8px 10px 4px; font: 700 15px var(--display); color: var(--th-ink-faint); }
+.counts span { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; transition: .15s; }
+.counts span.on { background: var(--th-primary); color: var(--th-on-primary); }
+.counts span.mark { font-weight: 500; opacity: .7; }
+.say { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 16px; padding: 2px 12px 12px; font-size: 13px; color: var(--th-ink-muted); min-height: 2.6em; }
+.say i { font-style: normal; display: inline-flex; align-items: center; gap: 6px; }
+.say i::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--viz-1); }
+.say i.v::before { background: var(--viz-5); }
+.legend { display: flex; gap: 14px; font-size: 13px; color: var(--th-ink-muted); }
+.legend i { font-style: normal; display: inline-flex; align-items: center; gap: 6px; }
+.legend i::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--viz-1); }
+.legend i.v::before { background: var(--viz-5); }
+.floor-tag { position: absolute; top: 10px; left: 12px; font-size: 12px; font-weight: 600; color: var(--th-ink-faint); background: color-mix(in srgb, var(--th-surface) 80%, transparent); border-radius: 999px; padding: 2px 10px; }
+.c-dance-switch { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); display: inline-flex; padding: 3px; border-radius: 999px; background: var(--th-surface); border: 1px solid var(--th-edge); z-index: 1; }
+.c-dance-switch button { border: 0; background: none; font: 600 13px Inter, sans-serif; color: var(--th-ink-muted); padding: 5px 14px; border-radius: 999px; cursor: pointer; }
+.c-dance-switch button[aria-pressed=true] { background: var(--th-soft); color: var(--th-soft-ink); }
+.player { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 12px 12px; }
+.player span { display: inline-flex; align-items: center; min-height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--th-edge); background: var(--th-surface); font-size: 13px; font-weight: 600; color: var(--th-ink-muted); }
+.player span.on { background: var(--th-primary); border-color: transparent; color: var(--th-on-primary); }
+
+/* ---------- A: Rustige kaarten ---------- */
+.a-styles { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 28px; }
+.a-style { padding: 0; overflow: hidden; gap: 0; }
+.a-style .floor { height: 250px; border-radius: 0; border-bottom: 1px solid var(--th-edge); }
+.a-style .body { padding: 22px 24px 24px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+.a-style h2 { font-size: 30px; letter-spacing: -.02em; }
+.a-hub-head { display: grid; grid-template-columns: 1.05fr 1fr; gap: 36px; align-items: center; }
+.a-hub-head .floor { height: 300px; }
+.a-hub-head .lead { margin-top: 12px; }
+.a-hub-head .facts { margin-top: 18px; }
+.a-figs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.figcard { padding: 0; overflow: hidden; gap: 0; }
+.figcard .floor { height: 130px; border-radius: 0; }
+.figcard .body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.figcard h3 { font-size: 18px; }
+.figcard p { font-size: 13px; color: var(--th-ink-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.lrows { display: grid; gap: 0; padding: 6px 22px; }
+.lrow { display: grid; grid-template-columns: 54px 120px 1fr auto; gap: 16px; align-items: center; padding: 14px 0; text-decoration: none; }
+.lrow + .lrow { border-top: 1px solid var(--th-edge); }
+.lrow .n { font: 700 24px var(--display); color: var(--th-ink-faint); }
+.lrow b { font: 700 17px var(--display); }
+.lrow:hover b { color: var(--th-primary); }
+.a-stories { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.a-two { display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; align-items: start; }
+.a-fig { display: grid; grid-template-columns: 1.3fr 1fr; gap: 32px; align-items: start; }
+.a-fig .floor { height: 440px; }
+.a-fig .side { display: grid; gap: 16px; }
+.a-les-figs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.a-les-fig { display: grid; grid-template-columns: 160px 1fr; gap: 0; padding: 0; overflow: hidden; }
+.a-les-fig .floor { border-radius: 0; height: 100%; min-height: 150px; }
+.a-les-fig .body { padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+@container (max-width: 900px) {
+  .a-styles, .a-hub-head, .a-two, .a-fig, .a-les-figs, .a-stories { grid-template-columns: 1fr; }
+  .a-figs { grid-template-columns: 1fr 1fr; }
+  .a-fig .floor { height: 340px; }
+  .lrow { grid-template-columns: 40px 1fr; } .lrow .date, .lrow .row { grid-column: 2; }
+}
+
+/* ---------- B: Eén plek per stijl ---------- */
+.b-intro { max-width: 760px; }
+.b-bands { display: grid; gap: 24px; margin-top: 28px; }
+.b-band { display: grid; grid-template-columns: 1fr 1fr; padding: 0; overflow: hidden; gap: 0; }
+.b-band .floor { height: 100%; min-height: 320px; border-radius: 0; }
+.b-band .body { padding: 36px; display: flex; flex-direction: column; gap: 14px; justify-content: center; }
+.b-band h2 { font-size: clamp(30px, 4.4cqi, 44px); letter-spacing: -.02em; line-height: 1.05; }
+.b-band.flip .floor { order: 2; }
+.b-band .why { font-size: 15px; border-left: 3px solid var(--th-primary); padding-left: 14px; color: var(--th-ink); }
+.b-hero { background: var(--th-soft); border-radius: 28px; padding: 32px 36px; display: grid; grid-template-columns: 1.2fr 1fr; gap: 32px; align-items: center; }
+.b-hero .eyebrow { color: var(--th-soft-ink); }
+.b-hero .lead { color: var(--th-ink); opacity: .8; margin-top: 10px; }
+.b-hero .floor { height: 250px; background: var(--th-surface); }
+.subnav { position: sticky; top: 0; z-index: 2; margin: 18px 0 28px; padding: 8px 0; background: var(--th-base); display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--th-edge); }
+.subnav a { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 16px; border-radius: 999px; text-decoration: none; font-weight: 500; color: var(--th-ink-muted); white-space: nowrap; }
+.subnav a:hover { background: var(--th-raised); color: var(--th-ink); }
+.subnav a[aria-current] { background: var(--th-ink); color: var(--th-base); }
+.subnav small { font-size: 12px; opacity: .7; }
+.b-over { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.b-over .wide { grid-column: span 2; }
+.b-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.b-figrow { display: grid; grid-template-columns: 120px 1fr; padding: 0; overflow: hidden; gap: 0; }
+.b-figrow .floor { border-radius: 0; height: 100%; min-height: 120px; }
+.b-figrow .body { padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
+.b-figrow h3 { font-size: 18px; }
+.b-course { display: grid; grid-template-columns: 260px 1fr; gap: 28px; align-items: start; }
+.b-stage { height: 460px; }
+.b-fig-grid { display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 16px; margin-top: 20px; align-items: start; }
+.counts-table { display: grid; gap: 0; font-size: 14px; }
+.counts-table div { display: grid; grid-template-columns: 26px 1fr 1fr; gap: 10px; padding: 7px 0; align-items: baseline; }
+.counts-table div + div { border-top: 1px solid var(--th-edge); }
+.counts-table b { font: 700 16px var(--display); }
+.counts-table .l { color: var(--viz-1); } .counts-table .v { color: var(--viz-5); }
+.b-note { background: var(--th-surface); border: 1px solid var(--th-edge); border-radius: 28px; padding: 36px; max-width: 860px; margin: 0 auto; }
+.b-note .h1 { margin: 8px 0 12px; }
+.b-block { display: grid; grid-template-columns: 220px 1fr; gap: 24px; padding: 24px 0; border-top: 1px solid var(--th-edge); }
+.b-block .floor { height: 180px; }
+@container (max-width: 900px) {
+  .b-band, .b-hero, .b-over, .b-list, .b-course, .b-fig-grid, .b-block { grid-template-columns: 1fr; }
+  .b-band.flip .floor { order: 0; } .b-band .floor { min-height: 240px; } .b-band .body { padding: 24px; }
+  .b-over .wide { grid-column: auto; } .b-hero { padding: 24px; } .b-note { padding: 22px; } .b-stage { height: 340px; }
+}
+
+/* ---------- C: Mijn pad ---------- */
+.c-top { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: center; }
+.c-top .floor { height: 320px; }
+.c-compare { display: grid; grid-template-columns: 180px 1fr 1fr; margin-top: 32px; border: 1px solid var(--th-edge); border-radius: 20px; background: var(--th-surface); overflow: hidden; }
+.c-compare > div { padding: 14px 20px; border-top: 1px solid var(--th-edge); }
+.c-compare > .h { border-top: 0; padding-top: 22px; }
+.c-compare > .h h2 { font-size: 26px; }
+.c-compare .k { font-size: 13px; font-weight: 600; color: var(--th-ink-faint); background: var(--th-raised); }
+.c-compare .end { padding-bottom: 22px; }
+.c-hub { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 40px; align-items: start; }
+.c-progress { display: flex; gap: 4px; margin-top: 16px; }
+.c-progress i { flex: 1; height: 8px; border-radius: 4px; background: var(--th-edge); }
+.c-progress i.done { background: var(--th-ok); } .c-progress i.busy { background: var(--th-primary); }
+.month { font: 700 15px var(--display); color: var(--th-ink-faint); margin: 28px 0 12px 32px; }
+.month:first-of-type { margin-top: 0; }
+.tl { position: relative; padding-left: 32px; display: grid; gap: 12px; }
+.tl::before { content: ""; position: absolute; left: 8px; top: 8px; bottom: 8px; width: 2px; background: var(--th-edge); border-radius: 2px; }
+.entry { position: relative; }
+.entry::before { content: ""; position: absolute; left: -31px; top: 22px; width: 14px; height: 14px; border-radius: 50%; background: var(--th-surface); border: 3px solid var(--th-primary); }
+.entry.les::before { border-color: var(--viz-1); }
+.entry .card { gap: 8px; padding: 18px 20px; }
+.entry h3 { font-size: 19px; }
+.entry .top { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.newfig { color: var(--th-ok); font-size: 13px; font-weight: 600; }
+.aside { position: sticky; top: 16px; display: grid; gap: 16px; }
+.aside h2 { font-size: 17px; }
+.steps { display: grid; gap: 4px; }
+.step { display: grid; grid-template-columns: 20px 1fr auto; gap: 10px; align-items: center; font-size: 14px; padding: 6px 8px; margin: 0 -8px; border-radius: 10px; text-decoration: none; }
+a.step:hover { background: var(--th-raised); }
+.step .dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--th-edge); }
+.step.done .dot { background: var(--th-ok); border-color: transparent; }
+.step.busy .dot { border-color: var(--th-primary); background: conic-gradient(var(--th-primary) 0 50%, transparent 0); }
+.step span:last-child { font-size: 12px; color: var(--th-ink-faint); }
+.lvl-head { font: 700 13px var(--display); color: var(--th-ink-faint); margin: 10px 0 2px; }
+.c-fig { display: grid; grid-template-columns: 1.25fr 1fr; gap: 32px; align-items: start; }
+.c-fig .floor { height: 400px; }
+.pick { display: flex; justify-content: center; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
+.pick button { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--th-edge); background: var(--th-surface); font: 700 16px var(--display); color: var(--th-ink-muted); cursor: pointer; position: relative; }
+.pick button.has::after { content: ""; position: absolute; top: 2px; right: 2px; width: 8px; height: 8px; border-radius: 50%; background: var(--th-primary); }
+.pick button[aria-pressed=true] { background: var(--th-primary); color: var(--th-on-primary); border-color: transparent; }
+.pick button.all { width: auto; padding: 0 14px; font: 600 13px Inter, sans-serif; border-radius: 999px; }
+.ctip[hidden] { display: none; }
+.story { display: grid; gap: 0; }
+.story .st { display: grid; grid-template-columns: 92px 1fr; gap: 14px; padding: 12px 0; text-decoration: none; }
+.story .st + .st { border-top: 1px solid var(--th-edge); }
+.story b { font: 700 16px var(--display); }
+a.st:hover b { color: var(--th-primary); }
+.c-les { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 40px; align-items: start; }
+.lesbar { display: flex; gap: 6px; margin: 18px 0 6px; }
+.lesbar a { flex: 1; display: grid; gap: 2px; text-decoration: none; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--th-edge); background: var(--th-surface); font-size: 12px; color: var(--th-ink-faint); }
+.lesbar a b { font: 700 15px var(--display); color: var(--th-ink); }
+.lesbar a[aria-current] { border-color: var(--th-primary); box-shadow: 0 0 0 3px var(--th-soft); }
+.lesbar a:hover { border-color: var(--th-primary); }
+@container (max-width: 900px) {
+  .c-top, .c-hub, .c-fig, .c-les { grid-template-columns: 1fr; } .aside { position: static; }
+  .c-compare { grid-template-columns: 1fr 1fr; } .c-compare .k { grid-column: 1 / -1; padding-block: 6px; } .c-compare .h0 { display: none; }
+  .c-fig .floor { height: 320px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="study">
+  <header class="study-head">
+    <div>
+      <h1>Stijlen, een hub per stijl, en de details</h1>
+      <p>Pasjes en Lessen worden één ingang: <b>Stijlen</b>. Daar kies je salsa of bachata, komt in de hub van die stijl
+        (pasjes, lessen, dagboek, oefenen) en klikt door naar één pasje of één les. Drie versies van die hele route;
+        klik in de site zelf door, alles linkt naar het juiste scherm.</p>
+    </div>
+    <div class="study-tools">
+      <div class="seg" role="group" aria-label="Menu">
+        <button type="button" data-nav="stijlen" aria-pressed="true">Menu: Stijlen</button>
+        <button type="button" data-nav="direct" aria-pressed="false">Menu: Salsa · Bachata</button>
+      </div>
+      <div class="seg" role="group" aria-label="Breedte">
+        <button type="button" data-width="desk" aria-pressed="true">Laptop</button>
+        <button type="button" data-width="phone" aria-pressed="false">Telefoon</button>
+      </div>
+      <div class="seg" role="group" aria-label="Weergave">
+        <button type="button" data-mode="light" aria-pressed="false">Licht</button>
+        <button type="button" data-mode="dark" aria-pressed="false">Donker</button>
+        <button type="button" data-mode="auto" aria-pressed="true">Auto</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="picker-label">Versie</div>
+  <div class="versions" role="tablist" aria-label="Versies">
+    <button class="tab" role="tab" data-version="A"><b><span class="letter">A</span>Rustige kaarten</b><span>Zoals de site nu is: kaarten, en de hub laat alles van een stijl op één pagina zien.</span></button>
+    <button class="tab" role="tab" data-version="B"><b><span class="letter">B</span>Eén plek per stijl</b><span>Grote banden per stijl; de hub heeft eigen tabbladen: overzicht, pasjes, lessen, dagboek, oefenen.</span></button>
+    <button class="tab" role="tab" data-version="C"><b><span class="letter">C</span>Mijn pad</b><span>De stijlen naast elkaar vergeleken; de hub is een tijdlijn van alles wat ik in die stijl deed.</span></button>
+  </div>
+  <div class="picker-label">Scherm</div>
+  <div class="screens" role="tablist" aria-label="Schermen">
+    <button class="tab" role="tab" data-screen="stijlen"><b>1 · Stijlen</b><span>/stijlen</span></button>
+    <button class="tab" role="tab" data-screen="hub"><b>2 · Hub</b><span>/salsa</span></button>
+    <button class="tab" role="tab" data-screen="fig"><b>3 · Een pasje</b><span>/salsa/pasjes/rechtsdraai</span></button>
+    <button class="tab" role="tab" data-screen="les"><b>4 · Een les</b><span>/salsa/lessen/2</span></button>
+  </div>
+
+  <div class="notes" id="notes"></div>
+  <p class="example-banner"><b>Let op:</b> de zinnen over waarom ik een stijl dans en waar ik nu mee bezig ben zijn verzonnen opvultekst.
+    Pasjes, lessen, tips en momenten komen uit <code>content/</code> en de voorbeelddata. Elke vloer speelt hier de basisstap van de stijl; op de site speelt hij het echte pasje.</p>
+
+  <div class="frame" id="frame">
+    <div class="urlbar"><i></i><i></i><i></i><span id="url">dansen.jipwijnia.nl</span></div>
+    <div class="site" id="site">
+      <header class="site-header">
+        <div class="container header-bar">
+          <a class="logo" href="#" data-go="home"><svg viewBox="0 0 24 24"><ellipse cx="8.5" cy="8.5" rx="3.2" ry="5.6" transform="rotate(-12 8.5 8.5)"/><ellipse cx="15.5" cy="15.5" rx="3.2" ry="5.6" transform="rotate(12 15.5 15.5)"/></svg><span>Dansen</span></a>
+          <nav class="main-nav" id="nav"></nav>
+          <div class="header-end">
+            <span class="round" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a9 9 0 1 0 0 18V3z"/><circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span>
+          </div>
+        </div>
+        <nav class="container mobile-nav" id="mnav"></nav>
+      </header>
+      <main class="main"><div class="container" id="page"></div></main>
+      <footer class="site-footer"><div class="container">Dansen · een dagboek van leren dansen</div></footer>
+    </div>
+  </div>
+</div>
+
+<script>
+// ---------- Data: what content/ and the development seed hold ----------
+const STYLES = {
+  'salsa-la': {
+    id: 'salsa-la', slug: 'salsa', name: 'Salsa LA', short: 'Salsa', floor: 'salsa', bpm: 180, sep: '60 cm',
+    line: 'In een lijn (de slot)', rest: 'Pauze op 4 en 8', hold: 'Open en gesloten, veel draaien',
+    intro: 'On1, in een lijn. Begin bij de basisstap en bouw elke les een pasje verder.',
+    why: 'Salsa was de eerste stijl. Snel, veel draaien, en elke les een pasje erbij.',
+    now: 'De rechtsdraai leiden op 5 en niet op 6. Op het feest ging dat mis.',
+    figures: [
+      { id: 'basisstap', name: 'Basisstap', level: 'beginner', summary: 'De basis van salsa LA: voor en terug in de lijn, drie stappen per halve maat met een pauze op 4 en 8.' },
+      { id: 'zijwaartse-basis', name: 'Zijwaartse basis', level: 'beginner', summary: 'De basisstap zijwaarts, open naar links op 1 en naar rechts op 5, zonder de lijn te verlaten.' },
+      { id: 'rechtsdraai', name: 'Rechtsdraai', level: 'beginner', summary: 'Een volle draai rechtsom voor de volger op 5-6-7, terwijl de leider zijn basisstap blijft doen.', busy: true },
+      { id: 'cross-body-lead', name: 'Cross body lead', level: 'beginner', summary: 'De leider opent de lijn op 3, de volger loopt erdoorheen en draait; na acht tellen staan jullie omgekeerd in de slot.' },
+    ],
+    course: { name: 'Salsa LA beginners 1', school: 'Voorbeeldschool', town: 'Utrecht' },
+    lessons: [
+      { n: 1, date: '2026-11-05', title: 'Basis en zijwaarts', figs: ['basisstap', 'zijwaartse-basis'], tips: [
+        ['basisstap', 1, 'b', 'voetwerk', 'Stap klein: de voet landt onder je heup, niet ervoor.'],
+        ['basisstap', 4, 'b', 'timing', 'Op 4 en 8 rusten je voeten, niet je lichaam.'],
+        ['zijwaartse-basis', 2, 'b', 'voetwerk', 'Op 2 en 6 rol je het gewicht terug; de voet komt amper van de vloer.']] },
+      { n: 2, date: '2026-11-12', title: 'Rechtsdraai', figs: ['rechtsdraai'], tips: [
+        ['rechtsdraai', 5, 'v', 'houding', 'Kijk zo lang mogelijk naar je partner en draai je hoofd als laatste.'],
+        ['rechtsdraai', 5, 'l', 'leiden', 'Houd je eigen basis klein terwijl zij draait.']] },
+      { n: 3, date: '2026-11-19', title: 'Cross body lead', figs: ['cross-body-lead', 'basisstap'], tips: [
+        ['cross-body-lead', 3, 'l', 'voetwerk', 'Stap op 3 echt uit de lijn, anders loopt ze tegen je aan.'],
+        ['cross-body-lead', 6, 'v', 'timing', 'Loop recht door; de draai komt pas op 6.']] },
+    ],
+    moments: [
+      { date: '2026-12-05', kind: 'feest', title: 'Mijn eerste salsafeest', place: 'Utrecht', figs: ['cross-body-lead', 'rechtsdraai'], photo: true,
+        text: 'Ik stond een half uur aan de kant voordat ik iemand durfde te vragen. Bij de tweede dans probeerde ik een cross body lead, en die lukte. De rechtsdraai ging mis.' },
+      { date: '2026-12-03', kind: 'oefenen', title: 'De rechtsdraai, maar dan langzaam', place: 'thuis', figs: ['rechtsdraai'],
+        text: 'Op halve snelheid de rechtsdraai afgespeeld op de vloer hier, eerst alleen de leider, toen alleen de volger.' },
+      { date: '2026-11-08', kind: 'workshop', title: 'Een middag alleen maar timing', place: 'Utrecht', figs: ['basisstap'],
+        text: 'Drie uur lang klappen, tellen en stappen, zonder partner. Klappen op de 1, en dan ontdekken dat ik al weken op de 8 begon.' },
+    ],
+    routine: { name: 'Basis, rechtsdraai, cross body lead', text: 'De eerste lessen achter elkaar, met twee cross body leads die je terugbrengen op je plek.', counts: 56 },
+  },
+  bachata: {
+    id: 'bachata', slug: 'bachata', name: 'Bachata', short: 'Bachata', floor: 'bachata', bpm: 128, sep: '42 cm',
+    line: 'Op de plek, opzij', rest: 'Tik op 4 en 8', hold: 'Dicht bij elkaar',
+    intro: 'Drie stappen en een tik, met de heup op het gewicht. Dicht bij elkaar, in een kleine ruimte.',
+    why: 'Bachata kwam er twee dagen later bij. Rustiger, dichterbij, en de heup doet het werk.',
+    now: 'De box klein houden: voor en achter is maar een halve voet.',
+    figures: [
+      { id: 'basisstap', name: 'Basisstap', level: 'beginner', summary: 'Drie stappen opzij en een tik, eerst naar links en dan naar rechts, met de heup op het gewicht.' },
+      { id: 'box', name: 'Box', level: 'beginner', summary: 'De bachata-basis in een vierkant, opzij, naar voren, opzij en terug, met tikken op 4 en 8.', busy: true },
+      { id: 'contrabalans', name: 'Contrabalans', level: 'gevorderd', summary: 'Samen naar achteren leunen op 2 tot 4, met het evenwichtspunt achter de hielen, en op 5 terug naar boven de voeten.' },
+    ],
+    course: { name: 'Bachata beginners', school: 'Voorbeeldschool', town: 'Utrecht' },
+    lessons: [
+      { n: 1, date: '2026-11-07', title: 'Basisstap', figs: ['basisstap'], tips: [
+        ['basisstap', 4, 'b', 'styling', 'De heup volgt het gewicht; de tik op 4 en 8 komt uit de knie, op de bal van de voet.']] },
+      { n: 2, date: '2026-11-14', title: 'Box en contrabalans', figs: ['box', 'contrabalans'], tips: [
+        ['box', 3, 'b', 'voetwerk', 'Houd de box klein: voor en achter is een halve voet.'],
+        ['contrabalans', 2, 'b', 'houding', 'Leun vanuit je enkels, armen lang; het evenwichtspunt komt achter je hielen.']] },
+    ],
+    moments: [],
+    routine: { name: 'Basis, box, contrabalans', text: 'Van de basis naar de box en een contrabalans.', counts: 40 },
+  },
+};
+const ORDER = ['salsa-la', 'bachata'];
+const MONTHS = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
+const DAYS = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'];
+const d = iso => new Date(iso + 'T12:00:00');
+const shortDate = iso => `${d(iso).getDate()} ${MONTHS[d(iso).getMonth()].slice(0, 3)}`;
+const longDate = iso => `${DAYS[d(iso).getDay()]} ${d(iso).getDate()} ${MONTHS[d(iso).getMonth()]} ${d(iso).getFullYear()}`;
+const KIND = { les: 'les', feest: 'feest', workshop: 'workshop', oefenen: 'oefenen' };
+const ROLE = { l: '<span class="role l">leider</span>', v: '<span class="role v">volger</span>', b: 'allebei' };
+const FOOT = '<svg viewBox="0 0 24 24"><ellipse cx="8.5" cy="8.5" rx="3.2" ry="5.6" transform="rotate(-12 8.5 8.5)"/><ellipse cx="15.5" cy="15.5" rx="3.2" ry="5.6" transform="rotate(12 15.5 15.5)"/></svg>';
+
+const fig = (s, id) => s.figures.find(f => f.id === id);
+const firstLesson = (s, id) => s.lessons.find(l => l.figs.includes(id));
+const tipsFor = (s, id) => s.lessons.flatMap(l => l.tips.filter(t => t[0] === id).map(t => ({ fig: t[0], count: t[1], role: t[2], topic: t[3], text: t[4], lesson: l })));
+const momentsFor = (s, id) => s.moments.filter(m => m.figs.includes(id));
+const lastLesson = s => s.lessons[s.lessons.length - 1];
+
+// ---------- Small pieces ----------
+const go = (where, inner, cls = '', extra = '') => `<a href="#" class="${cls}" data-go="${where}" ${extra}>${inner}</a>`;
+const figChip = (s, id) => go(`fig:${s.id}:${id}`, FOOT + fig(s, id).name, 'fig');
+const kind = k => `<span class="kind ${k}">${KIND[k]}</span>`;
+const level = l => `<span class="badge lvl-${l}">${l}</span>`;
+const floor = (s, o = {}) => `<div class="floor" data-floor="${s.floor}" ${o.live ? 'data-live' : ''} ${o.compact ? 'data-compact' : ''} ${o.manual ? 'data-manual' : ''} style="${o.h ? `height:${o.h}px` : ''}">${o.tag ? `<span class="floor-tag">${o.tag}</span>` : ''}</div>`;
+const crumb = (...parts) => `<nav class="crumb">${parts.map(p => Array.isArray(p) ? go(p[1], p[0]) : `<span>${p}</span>`).join('<i>/</i>')}</nav>`;
+const tip = (t, s, withSource = true, withFig = false) => `<div class="tip ctip" data-c="${t.count}"><span class="cnt">${t.count}</span><div><p>${t.text}</p>
+  <div class="src">${ROLE[t.role]} · ${t.topic}${withFig ? ` · ${fig(s, t.fig).name}` : ''}${withSource ? ` · ${go(`les:${s.id}:${t.lesson.n}`, `les ${t.lesson.n}, ${shortDate(t.lesson.date)}`)}` : ''}</div></div></div>`;
+const momentCard = (s, m, cls = '') => `<a href="#" class="card ${cls}" data-go="moment"><div class="row">${kind(m.kind)}<span class="date">${shortDate(m.date)} · ${m.place}</span></div>
+  <h3>${m.title}</h3><p class="muted small">${m.text}</p><div class="row">${m.figs.map(id => `<span class="fig">${FOOT}${fig(s, id).name}</span>`).join('')}</div></a>`;
+const noMoments = s => `<div class="empty">Nog geen verhalen over ${s.short.toLowerCase()}. Een feest, workshop of oefenavond met ${s.short.toLowerCase()} komt hier vanzelf bij.</div>`;
+const pagerFig = (s, id) => {
+  const i = s.figures.findIndex(f => f.id === id), p = s.figures[i - 1], n = s.figures[i + 1];
+  return `<div class="pager">${p ? go(`fig:${s.id}:${p.id}`, `<span class="date">← vorig pasje</span><b>${p.name}</b>`) : ''}${n ? go(`fig:${s.id}:${n.id}`, `<span class="date">volgend pasje →</span><b>${n.name}</b>`, 'next') : ''}</div>`;
+};
+const pagerLes = (s, l) => {
+  const p = s.lessons[l.n - 2], n = s.lessons[l.n];
+  return `<div class="pager">${p ? go(`les:${s.id}:${p.n}`, `<span class="date">← les ${p.n}</span><b>${p.title}</b>`) : ''}${n ? go(`les:${s.id}:${n.n}`, `<span class="date">les ${n.n} →</span><b>${n.title}</b>`, 'next') : ''}</div>`;
+};
+const counts = s => `${s.figures.length} pasjes · ${s.lessons.length} lessen · ${s.moments.length} ${s.moments.length === 1 ? 'verhaal' : 'verhalen'}`;
+
+// ---------- Version A: Rustige kaarten ----------
+const A = {
+  stijlen: () => `
+    <div class="eyebrow">Stijlen</div>
+    <h1 class="h1">Wat ik dans</h1>
+    <p class="lead" style="margin-top:12px">Twee stijlen, allebei sinds november. Kies er een voor de pasjes, de lessen en de verhalen erbij.</p>
+    <div class="a-styles">${ORDER.map(id => { const s = STYLES[id]; return `
+      <a href="#" class="card a-style" data-go="hub:${id}" data-hover>${floor(s, { tag: 'beweeg erover' })}
+        <div class="body"><h2>${s.name}</h2><p class="muted">${s.intro}</p>
+        <div class="facts"><span><b>${s.figures.length}</b> pasjes</span><span><b>${s.lessons.length}</b> lessen</span><span><b>${s.bpm}</b> tellen per minuut</span></div>
+        <span class="go">Naar ${s.short.toLowerCase()}</span></div></a>`; }).join('')}</div>`,
+
+  hub: s => `
+    ${crumb(['Stijlen', 'stijlen'], s.name)}
+    <div class="a-hub-head"><div>
+      <h1 class="h1">${s.name}</h1>
+      <p class="lead">${s.intro}</p>
+      <p class="muted" style="margin-top:12px">${s.why}</p>
+      <div class="facts"><span>Tempo <b>${s.bpm}</b></span><span>${s.line}</span><span>${s.rest}</span></div>
+    </div>${floor(s, { live: true })}</div>
+
+    <section class="sec"><div class="sec-head"><h2>Mijn pasjes</h2><span class="faint small">${s.figures.length} pasjes</span></div>
+      <div class="a-figs">${s.figures.map(f => `<a href="#" class="card figcard" data-go="fig:${s.id}:${f.id}" data-hover>${floor(s, { compact: true })}
+        <div class="body"><div class="row">${level(f.level)}</div><h3>${f.name}</h3><p>${f.summary}</p></div></a>`).join('')}</div></section>
+
+    <section class="sec a-two">
+      <div><div class="sec-head"><h2>Mijn lessen</h2><span class="faint small">${s.course.name} · ${s.course.school}</span></div>
+        <div class="card lrows">${s.lessons.map(l => `<a href="#" class="lrow" data-go="les:${s.id}:${l.n}"><span class="n">${l.n}</span><span class="date">${shortDate(l.date)}</span><b>${l.title}</b>
+          <span class="row">${l.figs.map(id => `<span class="badge">${fig(s, id).name}</span>`).join('')}</span></a>`).join('')}</div></div>
+      <div><div class="sec-head"><h2>Oefenen</h2></div>
+        <a href="#" class="card" data-go="oefenen"><span class="meta">Combinatie · ${s.routine.counts} tellen</span><h3>${s.routine.name}</h3><p class="muted small">${s.routine.text}</p><span class="go">Speel af</span></a></div>
+    </section>
+
+    <section class="sec"><div class="sec-head"><h2>Uit mijn dagboek</h2>${s.moments.length ? '<a href="#" data-go="dagboek">Alles in het dagboek →</a>' : ''}</div>
+      ${s.moments.length ? `<div class="a-stories">${s.moments.map(m => momentCard(s, m)).join('')}</div>` : noMoments(s)}</section>`,
+
+  fig: (s, f) => {
+    const l = firstLesson(s, f.id), tips = tipsFor(s, f.id), ms = momentsFor(s, f.id);
+    return `${crumb(['Stijlen', 'stijlen'], [s.name, `hub:${s.id}`], f.name)}
+    <div class="a-fig">
+      <div>${floor(s, { live: true })}<div class="player"><span>◀ tel</span><span class="on">❚❚ pauze</span><span>tel ▶</span><span>½ tempo</span><span>leider · volger</span></div></div>
+      <div class="side">
+        <div><div class="row">${level(f.level)}<span class="badge">${s.name}</span></div>
+          <h1 class="h1" style="margin-top:10px">${f.name}</h1><p class="lead" style="margin-top:10px;font-size:17px">${f.summary}</p></div>
+        ${l ? `<div class="facts"><span>Geleerd in ${go(`les:${s.id}:${l.n}`, `<b>les ${l.n}</b>`)} · ${shortDate(l.date)}</span>${f.busy ? '<span>Hier ben ik nog mee bezig</span>' : ''}</div>` : ''}
+        <div class="card"><div class="label">Tips uit de les</div>${tips.length ? tips.map(t => tip(t, s)).join('') : '<p class="muted small">Nog geen tips bij dit pasje.</p>'}</div>
+        ${ms.length ? `<div class="card"><div class="label">In mijn dagboek</div>${ms.map(m => go('moment', `<div class="row">${kind(m.kind)}<span class="date">${shortDate(m.date)}</span></div><b style="font:700 17px var(--display)">${m.title}</b>`, '', 'style="text-decoration:none;display:grid;gap:4px"')).join('<hr style="border:0;border-top:1px solid var(--th-edge);margin:4px 0">')}</div>` : ''}
+      </div>
+    </div>${pagerFig(s, f.id)}`;
+  },
+
+  les: (s, l) => `${crumb(['Stijlen', 'stijlen'], [s.name, `hub:${s.id}`], `Les ${l.n}`)}
+    <div class="eyebrow">${s.course.name} · les ${l.n} van ${s.lessons.length}</div>
+    <h1 class="h1">${l.title}</h1>
+    <p class="muted" style="margin-top:10px">${longDate(l.date)} · ${s.course.school}, ${s.course.town}</p>
+    <section class="sec"><div class="sec-head"><h2>Wat we deden</h2></div>
+      <div class="a-les-figs">${l.figs.map(id => { const f = fig(s, id), t = l.tips.filter(x => x[0] === id); return `
+        <a href="#" class="card a-les-fig" data-go="fig:${s.id}:${id}" data-hover>${floor(s, { compact: true })}
+          <div class="body"><h3>${f.name}</h3><p class="muted small">${f.summary}</p><span class="faint small">${t.length} ${t.length === 1 ? 'tip' : 'tips'}</span><span class="go">Bekijk het pasje</span></div></a>`; }).join('')}</div></section>
+    <section class="sec"><div class="sec-head"><h2>Tips</h2></div>
+      <div class="card" style="max-width:760px">${l.tips.map(t => tip({ fig: t[0], count: t[1], role: t[2], topic: t[3], text: t[4], lesson: l }, s, false, true)).join('')}</div></section>
+    ${pagerLes(s, l)}`,
+};
+
+// ---------- Version B: Eén plek per stijl ----------
+let bTab = 'overzicht';
+const B = {
+  stijlen: () => `
+    <div class="b-intro"><div class="eyebrow">Stijlen</div><h1 class="h1">Twee stijlen, een dagboek</h1>
+      <p class="lead" style="margin-top:12px">Ik leer salsa en bachata naast elkaar. Elke stijl heeft hier een eigen plek met mijn pasjes, lessen en verhalen.</p></div>
+    <div class="b-bands">${ORDER.map((id, i) => { const s = STYLES[id]; return `
+      <a href="#" class="card b-band ${i % 2 ? 'flip' : ''}" data-go="hub:${id}">${floor(s, { live: true, compact: true })}
+        <div class="body"><span class="eyebrow">${s.bpm} tellen per minuut · ${s.rest.toLowerCase()}</span><h2>${s.name}</h2>
+          <p class="lead" style="font-size:17px">${s.intro}</p><p class="why">${s.why}</p>
+          <p class="faint small">${counts(s)}</p><span class="go">Naar ${s.short.toLowerCase()}</span></div></a>`; }).join('')}</div>`,
+
+  hub: s => {
+    const tabs = [['overzicht', 'Overzicht', ''], ['pasjes', 'Pasjes', s.figures.length], ['lessen', 'Lessen', s.lessons.length], ['dagboek', 'Dagboek', s.moments.length], ['oefenen', 'Oefenen', '']];
+    const ll = lastLesson(s), busy = s.figures.find(f => f.busy);
+    const body = {
+      overzicht: `<div class="b-over">
+        <div class="card wide"><div class="label">Waar ik nu mee bezig ben</div><h3>${busy.name}</h3><p class="muted">${s.now}</p>
+          <div class="row" style="margin-top:6px">${figChip(s, busy.id)}</div></div>
+        <a href="#" class="card" data-go="les:${s.id}:${ll.n}"><div class="label">Laatste les</div><span class="meta">${shortDate(ll.date)} · les ${ll.n}</span><h3>${ll.title}</h3><span class="go">Naar de les</span></a>
+        ${s.moments[0] ? momentCard(s, s.moments[0], 'wide') : `<div class="wide">${noMoments(s)}</div>`}
+        <a href="#" class="card" data-go="oefenen"><div class="label">Oefenen</div><h3>${s.routine.name}</h3><span class="go">Speel af</span></a>
+      </div>`,
+      pasjes: `<div class="b-list">${s.figures.map(f => `<a href="#" class="card b-figrow" data-go="fig:${s.id}:${f.id}" data-hover>${floor(s, { compact: true })}
+        <div class="body"><div class="row">${level(f.level)}</div><h3>${f.name}</h3><p class="muted small">${f.summary}</p></div></a>`).join('')}</div>`,
+      lessen: `<div class="b-course"><div class="card"><div class="label">Cursus</div><h3>${s.course.name}</h3><p class="muted small">${s.course.school}, ${s.course.town}<br>${s.lessons.length} lessen, sinds ${shortDate(s.lessons[0].date)}</p></div>
+        <div class="card lrows">${s.lessons.map(l => `<a href="#" class="lrow" data-go="les:${s.id}:${l.n}"><span class="n">${l.n}</span><span class="date">${shortDate(l.date)}</span><b>${l.title}</b>
+          <span class="faint small">${l.tips.length} tips</span></a>`).join('')}</div></div>`,
+      dagboek: s.moments.length ? `<div class="b-list">${s.moments.map(m => momentCard(s, m)).join('')}</div>` : noMoments(s),
+      oefenen: `<div class="b-course"><div class="card"><div class="label">Combinatie</div><h3>${s.routine.name}</h3><p class="muted small">${s.routine.text}</p><span class="faint small">${s.routine.counts} tellen</span></div>
+        <div>${floor(s, { live: true, h: 320 })}</div></div>`,
+    };
+    return `${crumb(['Stijlen', 'stijlen'], s.name)}
+      <div class="b-hero"><div><div class="eyebrow">Mijn ${s.short.toLowerCase()}</div><h1 class="h1">${s.name}</h1><p class="lead">${s.intro}</p>
+        <div class="facts" style="margin-top:16px"><span>Tempo <b>${s.bpm}</b></span><span>Afstand <b>${s.sep}</b></span><span>${s.line}</span></div></div>
+        ${floor(s, { live: true })}</div>
+      <nav class="subnav">${tabs.map(([k, label, n]) => `<a href="#" data-tab="${k}" ${bTab === k ? 'aria-current="page"' : ''}>${label}${n !== '' ? ` <small>${n}</small>` : ''}</a>`).join('')}</nav>
+      ${body[bTab]}`;
+  },
+
+  fig: (s, f) => {
+    const l = firstLesson(s, f.id), tips = tipsFor(s, f.id), ms = momentsFor(s, f.id);
+    const say = DANCES[s.floor].say;
+    return `${crumb(['Stijlen', 'stijlen'], [s.name, `hub:${s.id}`], ['Pasjes', `hubtab:${s.id}:pasjes`], f.name)}
+      <div class="row" style="justify-content:space-between;align-items:end;margin-bottom:16px"><div><h1 class="h1">${f.name}</h1><p class="muted" style="margin-top:6px;max-width:70ch">${f.summary}</p></div>
+        <div class="row">${level(f.level)}${l ? `<span class="badge">les ${l.n} · ${shortDate(l.date)}</span>` : ''}</div></div>
+      ${floor(s, { live: true, h: 460 })}
+      <div class="b-fig-grid">
+        <div class="card"><div class="label">De tellen</div><div class="counts-table">${say.map((x, i) => `<div><b>${i + 1}</b>${x ? `<span class="l">${x[0]}</span><span class="v">${x[1]}</span>` : `<span class="faint">${DANCES[s.floor].marks[i + 1]}</span><span></span>`}</div>`).join('')}</div></div>
+        <div class="card"><div class="label">Tips uit de les</div>${tips.length ? tips.map(t => tip(t, s)).join('') : '<p class="muted small">Nog geen tips.</p>'}</div>
+        <div class="card"><div class="label">Waar ik hem tegenkwam</div>
+          ${l ? go(`les:${s.id}:${l.n}`, `<div class="row">${kind('les')}<span class="date">${shortDate(l.date)}</span></div><b style="font:700 16px var(--display)">${l.title}</b>`, '', 'style="text-decoration:none;display:grid;gap:4px"') : ''}
+          ${ms.map(m => go('moment', `<div class="row">${kind(m.kind)}<span class="date">${shortDate(m.date)}</span></div><b style="font:700 16px var(--display)">${m.title}</b>`, '', 'style="text-decoration:none;display:grid;gap:4px;border-top:1px solid var(--th-edge);padding-top:10px"')).join('')}
+          ${ms.length ? '' : '<p class="faint small">Nog niet in het dagboek.</p>'}</div>
+      </div>${pagerFig(s, f.id)}`;
+  },
+
+  les: (s, l) => `${crumb(['Stijlen', 'stijlen'], [s.name, `hub:${s.id}`], ['Lessen', `hubtab:${s.id}:lessen`], `Les ${l.n}`)}
+    <article class="b-note">
+      <div class="row">${kind('les')}<span class="date">${longDate(l.date)} · ${s.course.school}</span></div>
+      <h1 class="h1">Les ${l.n}: ${l.title}</h1>
+      <p class="muted">${s.course.name}. ${l.figs.length === 1 ? 'Eén pasje' : `${l.figs.length} pasjes`}, ${l.tips.length} ${l.tips.length === 1 ? 'tip' : 'tips'}.</p>
+      ${l.figs.map(id => { const f = fig(s, id), t = l.tips.filter(x => x[0] === id); return `
+        <div class="b-block">${go(`fig:${s.id}:${id}`, floor(s, { compact: true, h: 180 }), '', 'data-hover style="display:block"')}
+          <div class="stack"><div><h3 style="font-size:22px">${f.name}</h3><p class="muted small" style="margin-top:4px">${f.summary}</p></div>
+            ${t.length ? t.map(x => tip({ fig: x[0], count: x[1], role: x[2], topic: x[3], text: x[4], lesson: l }, s, false)).join('') : '<p class="faint small">Herhaald, geen nieuwe tips.</p>'}
+            ${go(`fig:${s.id}:${id}`, 'Bekijk het pasje', 'go')}</div></div>`; }).join('')}
+      ${pagerLes(s, l)}
+    </article>`,
+};
+
+// ---------- Version C: Mijn pad ----------
+const C = {
+  stijlen: () => {
+    const [a, b] = ORDER.map(id => STYLES[id]);
+    const rows = [['Tempo', s => `${s.bpm} tellen per minuut`], ['Waar', s => s.line], ['Tel 4 en 8', s => s.rest], ['Afstand', s => `${s.sep} tussen de partners`], ['Houding', s => s.hold], ['Bij mij', s => `${counts(s)}, sinds ${shortDate(s.lessons[0].date)}`]];
+    return `<div class="c-top"><div><div class="eyebrow">Stijlen</div><h1 class="h1">Salsa en bachata, naast elkaar</h1>
+        <p class="lead" style="margin-top:12px">Allebei latin, allebei acht tellen. Maar salsa gaat voor en terug in een lijn, en bachata blijft dicht bij elkaar op de plek. Schakel op de vloer om het verschil te zien.</p></div>
+      <div class="floor" data-floor="salsa" data-live data-switch style="height:320px"></div></div>
+      <div class="c-compare">
+        <div class="h h0"></div>${[a, b].map(s => `<div class="h"><h2>${s.name}</h2><p class="muted small" style="margin-top:4px">${s.intro}</p></div>`).join('')}
+        ${rows.map(([k, f]) => `<div class="k">${k}</div><div>${f(a)}</div><div>${f(b)}</div>`).join('')}
+        <div class="k end"></div>${[a, b].map(s => `<div class="end">${go(`hub:${s.id}`, `Mijn pad in ${s.short.toLowerCase()}`, 'go')}</div>`).join('')}
+      </div>`;
+  },
+
+  hub: s => {
+    const learned = new Set();
+    const items = [...s.lessons.map(l => ({ date: l.date, type: 'les', l })), ...s.moments.map(m => ({ date: m.date, type: 'm', m }))].sort((x, y) => x.date.localeCompare(y.date));
+    items.forEach(it => { if (it.type === 'les') { it.fresh = it.l.figs.filter(id => !learned.has(id)); it.fresh.forEach(id => learned.add(id)); } });
+    items.reverse();
+    let month = '';
+    const tl = items.map(it => {
+      const mo = MONTHS[d(it.date).getMonth()] + ' ' + d(it.date).getFullYear();
+      const head = mo !== month ? (month = mo, `</div><div class="month">${mo}</div><div class="tl">`) : '';
+      const card = it.type === 'les'
+        ? `<div class="entry les"><a href="#" class="card" data-go="les:${s.id}:${it.l.n}"><div class="top">${kind('les')}<span class="date">${shortDate(it.date)} · les ${it.l.n}</span></div><h3>${it.l.title}</h3>
+            ${it.fresh.length ? `<span class="newfig">Nieuw: ${it.fresh.map(id => fig(s, id).name).join(', ')}</span>` : ''}<span class="faint small">${it.l.tips.length} tips</span></a></div>`
+        : `<div class="entry"><a href="#" class="card" data-go="moment"><div class="top">${kind(it.m.kind)}<span class="date">${shortDate(it.date)} · ${it.m.place}</span></div><h3>${it.m.title}</h3><p class="muted small">${it.m.text}</p>
+            <div class="row">${it.m.figs.map(id => `<span class="fig">${FOOT}${fig(s, id).name}</span>`).join('')}</div></a></div>`;
+      return head + card;
+    }).join('');
+    const levels = [...new Set(s.figures.map(f => f.level))];
+    return `${crumb(['Stijlen', 'stijlen'], s.name)}
+      <div class="c-hub"><div>
+        <div class="eyebrow">Mijn pad in ${s.short.toLowerCase()}</div><h1 class="h1">${s.name}</h1>
+        <p class="lead" style="margin-top:10px">${s.intro}</p>
+        <div class="c-progress">${s.figures.map(f => `<i class="${f.busy ? 'busy' : 'done'}" title="${f.name}"></i>`).join('')}</div>
+        <p class="faint small" style="margin:6px 0 32px">${s.figures.filter(f => !f.busy).length} van ${s.figures.length} pasjes zitten erin · ${s.lessons.length} lessen · ${s.moments.length} momenten</p>
+        <div>${tl.replace(/^<\/div>/, '')}</div></div>
+        ${s.moments.length ? '' : `<div style="margin-top:20px">${noMoments(s)}</div>`}
+      </div>
+      <aside class="aside">
+        <div class="card"><h2>Pasjes</h2><div class="steps">${levels.map(lv => `<div class="lvl-head">${lv}</div>${s.figures.filter(f => f.level === lv).map(f =>
+          go(`fig:${s.id}:${f.id}`, `<span class="dot"></span><span>${f.name}</span><span>${f.busy ? 'mee bezig' : 'les ' + firstLesson(s, f.id).n}</span>`, `step ${f.busy ? 'busy' : 'done'}`)).join('')}`).join('')}</div></div>
+        <div class="card"><h2>Nu mee bezig</h2><p class="muted small">${s.now}</p></div>
+        <a href="#" class="card" data-go="oefenen"><h2>Oefenen</h2><p class="muted small">${s.routine.name}</p>${floor(s, { compact: true, h: 140 })}<span class="go">Speel af</span></a>
+      </aside></div>`;
+  },
+
+  fig: (s, f) => {
+    const l = firstLesson(s, f.id), tips = tipsFor(s, f.id), ms = momentsFor(s, f.id).slice().reverse();
+    const has = new Set(tips.map(t => t.count));
+    const marks = DANCES[s.floor].marks;
+    return `${crumb(['Stijlen', 'stijlen'], [s.name, `hub:${s.id}`], f.name)}
+      <div class="c-fig"><div>
+        ${floor(s, { manual: true })}
+        <div class="pick"><button type="button" class="all" data-pick="all" aria-pressed="true">Alle tips</button>${[1, 2, 3, 4, 5, 6, 7, 8].map(c => `<button type="button" data-pick="${c}" class="${has.has(c) ? 'has' : ''}" aria-pressed="false" title="${marks[c] || ''}">${c}</button>`).join('')}</div>
+        <p class="faint small" style="text-align:center;margin-top:8px">Klik een tel: de vloer springt erheen en je ziet de tips van die tel. Een stip = er is een tip.</p>
+      </div>
+      <div class="stack">
+        <div><div class="row">${level(f.level)}${f.busy ? '<span class="badge" style="color:var(--th-primary)">mee bezig</span>' : '<span class="badge" style="color:var(--th-ok)">zit erin</span>'}</div>
+          <h1 class="h1" style="margin-top:10px">${f.name}</h1><p class="muted" style="margin-top:8px">${f.summary}</p></div>
+        <div class="card" id="ctips"><div class="label">Tips</div>${tips.map(t => tip(t, s)).join('')}<p class="faint small ctip-none" hidden>Geen tip bij deze tel.</p>${tips.length ? '' : '<p class="faint small">Nog geen tips.</p>'}</div>
+        <div class="card"><div class="label">Het verhaal van dit pasje</div><div class="story">
+          ${l ? go(`les:${s.id}:${l.n}`, `<span class="date">${shortDate(l.date)}</span><div><b>Geleerd in les ${l.n}</b><p class="muted small">${l.title}, ${s.course.school}</p></div>`, 'st') : ''}
+          ${ms.map(m => go('moment', `<span class="date">${shortDate(m.date)}</span><div><b>${m.title}</b><p class="muted small">${KIND[m.kind]} · ${m.place}</p></div>`, 'st')).join('')}
+        </div></div>
+      </div></div>${pagerFig(s, f.id)}`;
+  },
+
+  les: (s, l) => {
+    const later = s.moments.filter(m => m.date > l.date && m.figs.some(id => l.figs.includes(id))).reverse();
+    return `${crumb(['Stijlen', 'stijlen'], [s.name, `hub:${s.id}`], `Les ${l.n}`)}
+      <div class="eyebrow">${s.course.name}</div>
+      <h1 class="h1">${l.title}</h1>
+      <p class="muted" style="margin-top:8px">${longDate(l.date)} · ${s.course.school}, ${s.course.town}</p>
+      <div class="lesbar">${s.lessons.map(x => go(`les:${s.id}:${x.n}`, `<span>les ${x.n} · ${shortDate(x.date)}</span><b>${x.title}</b>`, '', x.n === l.n ? 'aria-current="page"' : '')).join('')}</div>
+      <div class="c-les" style="margin-top:28px"><div class="stack">
+        ${l.figs.map(id => { const f = fig(s, id), t = l.tips.filter(x => x[0] === id); return `<div class="card">
+          <div class="row" style="justify-content:space-between"><h3>${f.name}</h3>${firstLesson(s, id) === l ? '<span class="newfig">nieuw in deze les</span>' : '<span class="faint small">herhaald</span>'}</div>
+          ${t.map(x => tip({ fig: x[0], count: x[1], role: x[2], topic: x[3], text: x[4], lesson: l }, s, false)).join('') || '<p class="faint small">Geen nieuwe tips.</p>'}
+          ${go(`fig:${s.id}:${id}`, 'Bekijk het pasje', 'go')}</div>`; }).join('')}
+      </div>
+      <aside class="aside">
+        ${floor(s, { live: true, h: 260 })}
+        <div class="card"><h2>Daarna</h2>${later.length ? `<div class="story">${later.map(m => go('moment', `<span class="date">${shortDate(m.date)}</span><div><b>${m.title}</b><p class="muted small">${KIND[m.kind]}</p></div>`, 'st')).join('')}</div>` : '<p class="faint small">Deze pasjes kwamen nog niet terug in het dagboek.</p>'}</div>
+      </aside></div>${pagerLes(s, l)}`;
+  },
+};
+const VERSIONS = { A, B, C };
+
+const NOTES = {
+  A: {
+    idea: 'Stijlen is een korte pagina met twee grote kaarten. De hub van een stijl laat alles op één pagina zien: kop met vloer, pasjes als kaartjes, lessen als rijtjes, de combinatie om te oefenen en de verhalen. Een pasje en een les zijn eigen pagina\'s.',
+    plus: ['Het dichtst bij wat er nu staat: hergebruikt de kaarten en de vloer', 'Met 4 pasjes en 3 lessen past alles op één scherm', 'Elke tip linkt naar zijn les, elke les naar zijn pasjes'],
+    min: ['Bij twintig pasjes en drie cursussen wordt de hub lang', 'Nieuw: /stijlen, /{stijl}, /{stijl}/pasjes/{id}, /{stijl}/lessen/{n}; /pasjes en /lessen verwijzen door'],
+  },
+  B: {
+    idea: 'Stijlen toont elke stijl als een brede band met een persoonlijke regel. De hub heeft een gekleurde kop en tabbladen (Overzicht, Pasjes, Lessen, Dagboek, Oefenen) met elk een eigen adres. Het pasje krijgt een grote vloer met de tellen eronder; de les leest als een lesnotitie.',
+    plus: ['Groeit mee: elk tabblad is een lijst die lang mag worden', 'Overzicht beantwoordt "waar sta ik nu" (nieuw: een zin per stijl in beheer)', 'Oefenen hoort bij de stijl en hoeft geen eigen menu-item'],
+    min: ['Meer klikken: eerst een tab, dan het item', 'Twee niveaus navigatie (menu + tabs) op telefoon', 'Nieuw: een "nu mee bezig"-tekst per stijl'],
+  },
+  C: {
+    idea: 'Stijlen vergelijkt salsa en bachata in een tabel, met één vloer die je omschakelt: een uitleg die op zichzelf staat. De hub is een tijdlijn van lessen en momenten in die stijl, met wanneer elk pasje nieuw was; ernaast de pasjes als ladder. Op een pasje klik je door de tellen en zie je per tel de tips.',
+    plus: ['Het meest persoonlijk: "hoe ging het met dit pasje" in één blik', 'Lessen en dagboek in één verhaal, zoals op /dagboek maar per stijl', 'De vergelijking is ook voor bezoekers zonder lessen interessant'],
+    min: ['Nieuw: per pasje "zit erin / mee bezig" bijhouden (in beheer)', 'De tellen-kiezer vraagt een kleine uitbreiding van stage.js (spring naar tel)', 'Een tijdlijn met veel lessen heeft "eerdere maanden" nodig'],
+  },
+};
+
+// ---------- The floor: a simplified basic step of each dance, both dancers, eight counts ----------
+// World frame in metres: x right, y forward for the leader; the follower faces the leader.
+const DANCES = {
+  salsa: (() => {
+    const s = 0.6, base = { LL: [-.09, 0], LR: [.09, 0], VL: [.09, s], VR: [-.09, s] };
+    const p = o => ({ ...base, ...o });
+    return {
+      slot: true, box: [-.62, -.42, 1.24, 1.44], marks: { 4: 'pauze', 8: 'pauze' },
+      poses: [
+        p({ LL: [-.09, .24], VR: [-.09, s + .24] }), p({ LL: [-.09, .24], VR: [-.09, s + .24] }), p({}), p({}),
+        p({ LR: [.09, -.24], VL: [.09, s - .24] }), p({ LR: [.09, -.24], VL: [.09, s - .24] }), p({}), p({}),
+      ],
+      moved: [['LL', 'VR'], ['LR', 'VL'], ['LL', 'VR'], [], ['LR', 'VL'], ['LL', 'VR'], ['LR', 'VL'], []],
+      taps: [[], [], [], [], [], [], [], []],
+      say: [['links voor', 'rechts terug'], ['gewicht op rechts', 'gewicht op links'], ['links bij', 'rechts bij'], null,
+            ['rechts terug', 'links voor'], ['gewicht op links', 'gewicht op rechts'], ['rechts bij', 'links bij'], null],
+    };
+  })(),
+  bachata: (() => {
+    const s = 0.42;
+    const pose = (l, r) => ({ LL: [l, 0], LR: [r, 0], VR: [l, s], VL: [r, s] });
+    return {
+      slot: false, box: [-.78, -.5, 1.26, 1.42], marks: { 4: 'tik', 8: 'tik' },
+      poses: [pose(-.29, .09), pose(-.29, -.11), pose(-.49, -.11), pose(-.49, -.31),
+              pose(-.49, -.11), pose(-.29, -.11), pose(-.29, .09), pose(-.09, .09)],
+      moved: [['LL', 'VR'], ['LR', 'VL'], ['LL', 'VR'], ['LR', 'VL'], ['LR', 'VL'], ['LL', 'VR'], ['LR', 'VL'], ['LL', 'VR']],
+      taps: [[], [], [], ['LR', 'VL'], [], [], [], ['LL', 'VR']],
+      say: [['links opzij', 'rechts opzij'], ['rechts bij', 'links bij'], ['links opzij', 'rechts opzij'], ['tik rechts', 'tik links'],
+            ['rechts opzij', 'links opzij'], ['links bij', 'rechts bij'], ['rechts opzij', 'links opzij'], ['tik links', 'tik rechts']],
+    };
+  })(),
+};
+const NS = 'http://www.w3.org/2000/svg';
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const floors = [];
+
+function el(name, attrs, parent) {
+  const e = document.createElementNS(NS, name);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  parent?.appendChild(e);
+  return e;
+}
+
+function makeFloor(host) {
+  const live = host.hasAttribute('data-live'), compact = host.hasAttribute('data-compact'), manual = host.hasAttribute('data-manual');
+  const f = { host, live, manual, hover: false, t: manual ? .99 : 0, dance: host.dataset.floor, svg: null, feet: {}, countEls: [], sayEl: null };
+  const tag = host.querySelector('.floor-tag');
+  host.innerHTML = '';
+  if (tag) host.appendChild(tag);
+  if (host.hasAttribute('data-switch')) {
+    const sw = document.createElement('div');
+    sw.className = 'c-dance-switch';
+    sw.innerHTML = '<button type="button" data-d="salsa" aria-pressed="true">Salsa LA</button><button type="button" data-d="bachata" aria-pressed="false">Bachata</button>';
+    sw.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      sw.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+      f.dance = b.dataset.d; f.t = 0; build(f);
+    });
+    host.appendChild(sw);
+  }
+  f.svg = el('svg', { preserveAspectRatio: 'xMidYMid meet', 'aria-hidden': 'true' }, host);
+  if (!compact) {
+    const c = document.createElement('div'); c.className = 'counts';
+    for (let i = 1; i <= 8; i++) { const s = document.createElement('span'); s.textContent = i; c.appendChild(s); f.countEls.push(s); }
+    host.appendChild(c);
+    if (live || manual) { f.sayEl = document.createElement('div'); f.sayEl.className = 'say'; host.appendChild(f.sayEl); }
+  }
+  build(f);
+  const card = host.closest('[data-hover]');
+  if (card) { card.addEventListener('mouseenter', () => f.hover = true); card.addEventListener('mouseleave', () => f.hover = false); }
+  floors.push(f);
+}
+
+function build(f) {
+  const dn = DANCES[f.dance], [x, y, w, h] = dn.box;
+  f.svg.innerHTML = '';
+  f.svg.setAttribute('viewBox', `${x} ${-(y + h)} ${w} ${h}`);
+  const g = el('g', {}, f.svg);
+  for (let gx = Math.ceil(x / .2) * .2; gx < x + w; gx += .2)
+    for (let gy = Math.ceil(y / .2) * .2; gy < y + h; gy += .2) el('circle', { class: 'grid', cx: gx, cy: -gy, r: .006 }, g);
+  if (dn.slot) { el('line', { class: 'slot', x1: -.3, x2: -.3, y1: -(y + h), y2: -y }, f.svg); el('line', { class: 'slot', x1: .3, x2: .3, y1: -(y + h), y2: -y }, f.svg); }
+  f.feet = {};
+  for (const k of ['LL', 'LR', 'VL', 'VR']) {
+    const who = k[0] === 'L' ? 'l' : 'v', facing = who === 'l' ? -1 : 1;
+    const gr = el('g', {}, f.svg);
+    f.feet[k] = { g: gr, shape: el('path', { class: `foot ${who}`, d: footPath(k[1] === 'L', facing) }, gr) };
+  }
+  f.countEls.forEach((s, i) => s.classList.toggle('mark', !!dn.marks[i + 1]));
+  draw(f);
+}
+
+function footPath(left, facing) {
+  const side = left ? -1 : 1;
+  const pts = [[0, .14], [.045, .1], [.05, .02], [.035, -.09], [0, -.115], [-.035, -.09], [-.042, .02], [-.04, .1]];
+  const turn = side * 6 * Math.PI / 180;
+  const q = pts.map(([px, py]) => [px * Math.cos(turn) + py * Math.sin(turn), (-px * Math.sin(turn) + py * Math.cos(turn)) * facing]);
+  return 'M' + q.map(p => p.map(n => n.toFixed(4)).join(' ')).join(' L') + ' Z';
+}
+
+const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+
+function draw(f) {
+  const dn = DANCES[f.dance], n = 8;
+  const idx = Math.floor(f.t) % n, frac = f.t - Math.floor(f.t);
+  const from = dn.poses[(idx + n - 1) % n], to = dn.poses[idx];
+  const k = ease(Math.min(1, frac / .55));
+  const on = f.live || f.hover || f.manual;
+  for (const key in f.feet) {
+    const a = from[key], b = to[key];
+    const px = a[0] + (b[0] - a[0]) * k, py = a[1] + (b[1] - a[1]) * k;
+    const moving = a[0] !== b[0] || a[1] !== b[1];
+    const lift = moving && k < 1 ? 1 + .12 * Math.sin(Math.PI * k) : 1;
+    const foot = f.feet[key];
+    foot.g.setAttribute('transform', `translate(${px.toFixed(4)} ${(-py).toFixed(4)}) scale(${lift.toFixed(3)})`);
+    const active = dn.moved[idx].includes(key), tap = dn.taps[idx].includes(key);
+    foot.shape.classList.toggle('rest', !active && !tap && on);
+    foot.shape.classList.toggle('tap', tap);
+  }
+  f.countEls.forEach((s, i) => s.classList.toggle('on', (on || f.t > 0) && i === idx));
+  if (f.sayEl) {
+    const s = dn.say[idx];
+    f.sayEl.innerHTML = s ? `<i>leider: ${s[0]}</i><i class="v">volger: ${s[1]}</i>` : `<span class="faint">${dn.marks[idx + 1]}</span>`;
+  }
+}
+
+let last = performance.now();
+function tick(now) {
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  for (const f of floors) {
+    if (!f.host.isConnected) continue;
+    if (f.live || f.hover) { f.t += dt * 1.6; draw(f); }
+  }
+  requestAnimationFrame(tick);
+}
+if (!reduced) requestAnimationFrame(tick);
+
+// ---------- The study ----------
+const state = { version: 'A', screen: 'stijlen', style: 'salsa-la', fig: 'rechtsdraai', les: 2, nav: 'stijlen' };
+
+function url() {
+  const s = STYLES[state.style];
+  if (state.screen === 'stijlen') return 'dansen.jipwijnia.nl/stijlen';
+  if (state.screen === 'hub') return `dansen.jipwijnia.nl/${s.slug}${state.version === 'B' && bTab !== 'overzicht' ? '/' + bTab : ''}`;
+  if (state.screen === 'fig') return `dansen.jipwijnia.nl/${s.slug}/pasjes/${state.fig}`;
+  return `dansen.jipwijnia.nl/${s.slug}/lessen/${state.les}`;
+}
+
+function renderNav() {
+  const items = state.nav === 'stijlen'
+    ? [['Dagboek', 'dagboek', false], ['Stijlen', 'stijlen', true], ['Plekken', 'plekken', false]]
+    : [['Dagboek', 'dagboek', false], ['Salsa', 'hub:salsa-la', state.style === 'salsa-la'], ['Bachata', 'hub:bachata', state.style === 'bachata'], ['Plekken', 'plekken', false]];
+  const html = items.map(([label, where, active]) => `<a class="nav-link ${active ? 'active' : ''}" href="#" data-go="${where}">${label}</a>`).join('');
+  document.getElementById('nav').innerHTML = html;
+  document.getElementById('mnav').innerHTML = html;
+}
+
+function render() {
+  const V = VERSIONS[state.version], s = STYLES[state.style];
+  if (!fig(s, state.fig)) state.fig = s.figures[0].id;
+  if (!s.lessons[state.les - 1]) state.les = 1;
+  document.querySelectorAll('[data-version]').forEach(t => t.setAttribute('aria-selected', t.dataset.version === state.version));
+  document.querySelectorAll('[data-screen]').forEach(t => t.setAttribute('aria-selected', t.dataset.screen === state.screen));
+  const n = NOTES[state.version];
+  document.getElementById('notes').innerHTML =
+    `<div><h2>Het idee</h2><p class="muted">${n.idea}</p></div>` +
+    `<div><h2>Sterk</h2><ul>${n.plus.map(x => `<li>${x}</li>`).join('')}</ul></div>` +
+    `<div><h2>Nadelen en wat er nieuw nodig is</h2><ul>${n.min.map(x => `<li>${x}</li>`).join('')}</ul></div>`;
+  document.getElementById('url').textContent = url();
+  renderNav();
+  const page = document.getElementById('page');
+  page.innerHTML = state.screen === 'stijlen' ? V.stijlen()
+    : state.screen === 'hub' ? V.hub(s)
+    : state.screen === 'fig' ? V.fig(s, fig(s, state.fig))
+    : V.les(s, s.lessons[state.les - 1]);
+  floors.length = 0;
+  page.querySelectorAll('[data-floor]').forEach(makeFloor);
+  history.replaceState(null, '', `#${state.version}-${state.screen}`);
+}
+
+function navigate(where) {
+  const [what, style, arg] = where.split(':');
+  if (what === 'stijlen') state.screen = 'stijlen';
+  else if (what === 'hub') { state.screen = 'hub'; state.style = style; bTab = 'overzicht'; }
+  else if (what === 'hubtab') { state.screen = 'hub'; state.style = style; bTab = arg; }
+  else if (what === 'fig') { state.screen = 'fig'; state.style = style; state.fig = arg; }
+  else if (what === 'les') { state.screen = 'les'; state.style = style; state.les = +arg; }
+  else { flash(what); return; }
+  render();
+  document.getElementById('frame').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// Links that leave the studied pages (diary, a moment, practice) only say where they go.
+function flash(what) {
+  const names = { dagboek: '/dagboek', moment: 'een moment in het dagboek', oefenen: '/oefenen met deze combinatie', plekken: '/plekken', home: 'de voorpagina' };
+  const u = document.getElementById('url');
+  u.textContent = `→ ${names[what] || what} (bestaat al, valt buiten deze studie)`;
+  setTimeout(() => u.textContent = url(), 1600);
+}
+
+document.getElementById('site').addEventListener('click', e => {
+  const pick = e.target.closest('[data-pick]');
+  if (pick) {
+    const c = pick.dataset.pick, page = document.getElementById('page');
+    page.querySelectorAll('[data-pick]').forEach(b => b.setAttribute('aria-pressed', b === pick));
+    let shown = 0;
+    page.querySelectorAll('#ctips .ctip').forEach(t => { t.hidden = c !== 'all' && t.dataset.c !== c; if (!t.hidden) shown++; });
+    const none = page.querySelector('.ctip-none'); if (none) none.hidden = shown > 0 || c === 'all';
+    const f = floors.find(x => x.manual);
+    if (f && c !== 'all') { f.t = +c - 1 + .99; draw(f); }
+    return;
+  }
+  const a = e.target.closest('a');
+  if (!a) return;
+  e.preventDefault();
+  if (a.dataset.tab) { bTab = a.dataset.tab; render(); return; }
+  if (a.dataset.go) navigate(a.dataset.go);
+});
+document.querySelectorAll('[data-version]').forEach(t => t.addEventListener('click', () => { state.version = t.dataset.version; render(); }));
+document.querySelectorAll('[data-screen]').forEach(t => t.addEventListener('click', () => { state.screen = t.dataset.screen; bTab = 'overzicht'; render(); }));
+document.querySelectorAll('[data-nav]').forEach(b => b.addEventListener('click', () => {
+  state.nav = b.dataset.nav;
+  document.querySelectorAll('[data-nav]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  renderNav();
+}));
+document.querySelectorAll('[data-width]').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('[data-width]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  document.getElementById('frame').classList.toggle('phone', b.dataset.width === 'phone');
+}));
+const dark = matchMedia('(prefers-color-scheme: dark)');
+let mode = 'auto';
+function applyMode() { document.documentElement.dataset.mode = mode === 'auto' ? (dark.matches ? 'dark' : 'light') : mode; }
+dark.addEventListener('change', applyMode);
+document.querySelectorAll('button[data-mode]').forEach(b => b.addEventListener('click', () => {
+  mode = b.dataset.mode;
+  document.querySelectorAll('button[data-mode]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  applyMode();
+}));
+applyMode();
+const [hv, hs] = location.hash.slice(1).split('-');
+if (VERSIONS[hv]) state.version = hv;
+if (['stijlen', 'hub', 'fig', 'les'].includes(hs)) state.screen = hs;
+render();
+</script>
+</body>
+</html>

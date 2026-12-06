@@ -22,22 +22,30 @@ public sealed class CatalogService(HttpClient http)
 /// <summary>Addresses of the app's pages, in one place.</summary>
 public static class Links
 {
-    public static string Figure(Figure figure) => $"oefenen?pasje={Uri.EscapeDataString(figure.Key)}";
+    public static string Styles() => "stijlen";
 
-    public static string Figure(string dance, string id) => $"oefenen?pasje={Uri.EscapeDataString($"{dance}/{id}")}";
+    /// <summary>The hub of a dance style: /salsa.</summary>
+    public static string Style(DanceStyle dance) => Uri.EscapeDataString(dance.Slug);
+
+    public static string Style(Catalog catalog, string dance) => catalog.FindDance(dance) is { } style ? Style(style) : Styles();
+
+    /// <summary>The page of one figure: /salsa/pasjes/rechtsdraai.</summary>
+    public static string Figure(Catalog catalog, Figure figure) => $"{Style(catalog, figure.Dance)}/pasjes/{Uri.EscapeDataString(figure.Id)}";
+
+    /// <summary>The page of one lesson: /salsa/lessen/7, by the lesson's id (numbers repeat across courses).</summary>
+    public static string Lesson(Catalog catalog, CourseDto course, LessonDto lesson) => $"{Style(catalog, course.Dance)}/lessen/{lesson.Id}";
+
+    /// <summary>One figure on the practice page.</summary>
+    public static string Practice(Figure figure) => $"oefenen?pasje={Uri.EscapeDataString(figure.Key)}";
 
     public static string Routine(Routine routine) => $"oefenen?combinatie={Uri.EscapeDataString(routine.Id)}";
 
-    public static string Lesson(int lessonId) => $"oefenen?les={lessonId}";
-
-    public static string Dance(string dance) => $"pasjes/{Uri.EscapeDataString(dance)}";
+    /// <summary>The figures of a lesson, one after the other, on the practice page.</summary>
+    public static string PlayLesson(int lessonId) => $"oefenen?les={lessonId}";
 
     public static string Edit(Figure figure) => $"editor?pasje={Uri.EscapeDataString(figure.Key)}";
 
     public static string Moment(MomentDto moment) => $"dagboek/{Uri.EscapeDataString(moment.Slug)}";
-
-    /// <summary>A lesson on the Lessons page.</summary>
-    public static string LessonPage(LessonDto lesson) => $"lessen#les-{lesson.Id}";
 
     public static string Diary(string? kind = null) => kind is null ? "dagboek" : $"dagboek?soort={Uri.EscapeDataString(kind)}";
 

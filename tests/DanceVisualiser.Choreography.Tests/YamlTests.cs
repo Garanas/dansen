@@ -16,6 +16,45 @@ public class YamlTests
         Assert.IsTrue(catalog.Figures.Count >= 7);
     }
 
+    [TestMethod]
+    public void A_dance_has_a_slug_for_its_address()
+    {
+        Assert.AreEqual("salsa", Content.Catalog.Dance("salsa-la").Slug);
+        Assert.AreEqual("salsa-la", Content.Catalog.FindDanceBySlug("salsa")?.Id);
+
+        IReadOnlyList<DanceStyle> dances = ContentYaml.ParseDances("""
+            dances:
+              - { id: tango, name: Tango, bpm: 120, separation: 0.3 }
+            """);
+        Assert.AreEqual("tango", dances[0].Slug, "without a slug the id is the address");
+    }
+
+    [TestMethod]
+    public void A_slug_must_be_free_and_unique()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "dansen-slug-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            File.WriteAllText(Path.Combine(directory, "dances.yaml"), """
+                dances:
+                  - { id: salsa-la, slug: salsa, name: Salsa LA, bpm: 180, separation: 0.6 }
+                  - { id: salsa-on2, slug: salsa, name: Salsa On2, bpm: 180, separation: 0.6 }
+                  - { id: kizomba, slug: dagboek, name: Kizomba, bpm: 90, separation: 0.2 }
+                  - { id: zouk, slug: Zouk!, name: Zouk, bpm: 90, separation: 0.3 }
+                """);
+            (_, IReadOnlyList<string> errors) = ContentLoader.TryLoad(directory);
+            string all = string.Join("\n", errors);
+            StringAssert.Contains(all, "slug 'salsa' hoort bij salsa-la en salsa-on2");
+            StringAssert.Contains(all, "slug 'dagboek' is al een pagina van de site");
+            StringAssert.Contains(all, "slug 'Zouk!' mag alleen kleine letters");
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     public static IEnumerable<object[]> Figures() =>
         Content.Catalog.Figures.OrderBy(f => f.Key).Select(f => new object[] { f.Key });
 

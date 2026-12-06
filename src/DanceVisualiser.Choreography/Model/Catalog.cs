@@ -21,6 +21,10 @@ public sealed class Catalog
 
     public DanceStyle? FindDance(string id) => dances.GetValueOrDefault(id);
 
+    /// <summary>The dance at an address on the site, such as "salsa" for /salsa.</summary>
+    public DanceStyle? FindDanceBySlug(string slug) =>
+        dances.Values.FirstOrDefault(d => string.Equals(d.Slug, slug, StringComparison.OrdinalIgnoreCase));
+
     public Figure? FindFigure(string dance, string id) => figures.GetValueOrDefault($"{dance}/{id}");
 
     public Figure? FindFigure(string key) => figures.GetValueOrDefault(key);

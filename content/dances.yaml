@@ -2,6 +2,7 @@
 # and what the counts without a step are called. Format: content/README.md.
 dances:
   - id: salsa-la
+    slug: salsa               # the address on the site: /salsa
     name: Salsa LA
     bpm: 180
     separation: 0.6          # metres between the partners in a closed hold
@@ -9,6 +10,7 @@ dances:
     marks: { 4: pauze, 8: pauze }
     description: On1, in een lijn. Begin bij de basisstap en bouw elke les een pasje verder.
   - id: bachata
+    slug: bachata
     name: Bachata
     bpm: 128
     separation: 0.42

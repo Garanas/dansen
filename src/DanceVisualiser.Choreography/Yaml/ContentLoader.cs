@@ -17,6 +17,17 @@ public static class ContentLoader
         return catalog;
     }
 
+    /// <summary>Addresses the site already uses, so a dance at /{slug} cannot take them: the Viewer's pages
+    /// (Pages/*.razor), the server's API and the static folders.</summary>
+    public static readonly IReadOnlySet<string> ReservedSlugs = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "stijlen", "dagboek", "pasjes", "lessen", "oefenen", "plekken", "muziek", "uitleg", "editor", "beheer",
+        "api", "healthz", "css", "js", "lib", "fonts", "img", "_framework", "_content",
+    };
+
+    private static bool IsSlug(string slug) =>
+        slug.Length is > 0 and <= 40 && slug.All(c => c is (>= 'a' and <= 'z') or (>= '0' and <= '9') or '-') && slug[0] != '-' && slug[^1] != '-';
+
     public static (Catalog? Catalog, IReadOnlyList<string> Errors) TryLoad(string directory)
     {
         List<string> errors = [];
@@ -33,6 +44,23 @@ public static class ContentLoader
         foreach (IGrouping<string, DanceStyle> duplicate in dances.GroupBy(d => d.Id).Where(g => g.Count() > 1))
         {
             errors.Add($"dances.yaml: '{duplicate.Key}' staat er {duplicate.Count()} keer in.");
+        }
+
+        foreach (DanceStyle dance in dances)
+        {
+            if (!IsSlug(dance.Slug))
+            {
+                errors.Add($"dances.yaml, '{dance.Id}': slug '{dance.Slug}' mag alleen kleine letters, cijfers en streepjes hebben.");
+            }
+            else if (ReservedSlugs.Contains(dance.Slug))
+            {
+                errors.Add($"dances.yaml, '{dance.Id}': slug '{dance.Slug}' is al een pagina van de site; kies een andere.");
+            }
+        }
+
+        foreach (IGrouping<string, DanceStyle> duplicate in dances.GroupBy(d => d.Slug).Where(g => g.Count() > 1))
+        {
+            errors.Add($"dances.yaml: slug '{duplicate.Key}' hoort bij {string.Join(" en ", duplicate.Select(d => d.Id))}; elke dans heeft een eigen slug.");
         }
 
         List<Figure> figures = [];

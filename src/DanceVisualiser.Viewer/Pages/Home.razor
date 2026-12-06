@@ -77,48 +77,23 @@ else
             </div>
         </a>
 
-        <a class="card door" href="pasjes">
-            <div class="door-pic">
-                @if (doorFigure is not null)
-                {
-                    <FigurePreview Figure="doorFigure" Catalog="catalog" />
-                }
-            </div>
-            <div class="door-body">
-                <span class="door-count">@Dutch.Count(catalog.Figures.Count, "pasje", "pasjes") · @Dutch.Count(catalog.Dances.Count, "dansstijl", "dansstijlen")</span>
-                <h2>Mijn pasjes</h2>
-                <p class="muted">Wat ik ken, van bovenaf, als leider en als volger. Speel ze af en oefen mee.</p>
-                <span class="go">Bekijk en oefen</span>
-            </div>
-        </a>
-
-        <a class="card door" href="lessen">
-            <div class="door-pic">
-                @if (latestLesson is { } latest)
-                {
-                    <div class="mini-stack">
-                        <span class="mini-entry">
-                            <span class="faint small">Les @latest.Lesson.Number@(latest.Lesson.Date is DateOnly d ? $" · {Dutch.DayMonth(d)}" : "")</span>
-                            <b>@latest.Lesson.Title</b>
-                            @if (latest.Lesson.Tips.Count > 0)
-                            {
-                                <span class="muted small">@Dutch.Tips(latest.Lesson.Tips.Count) van de docent</span>
-                            }
-                        </span>
-                    </div>
-                }
-                else
-                {
-                    <span class="faint small">Nog geen lessen</span>
-                }
-            </div>
-            <div class="door-body">
-                <span class="door-count">@Dutch.Count(courses.Count, "cursus", "cursussen") · @Dutch.Count(courses.Sum(c => c.Lessons.Count), "les", "lessen")</span>
-                <h2>Mijn lessen</h2>
-                <p class="muted">Per cursus wat er aan bod kwam, met de tips van de docent.</p>
-                <span class="go">Naar de lessen</span>
-            </div>
-        </a>
+        @foreach (StyleContent style in styles)
+        {
+            <a class="card door" href="@Links.Style(style.Dance)">
+                <div class="door-pic">
+                    @if (style.Showcase is { } figure)
+                    {
+                        <FigurePreview Figure="figure" Catalog="catalog" />
+                    }
+                </div>
+                <div class="door-body">
+                    <span class="door-count">@Dutch.Count(style.Figures.Count, "pasje", "pasjes") · @Dutch.Count(style.LessonCount, "les", "lessen")</span>
+                    <h2>@style.Dance.Name</h2>
+                    <p class="muted">@style.Dance.Description</p>
+                    <span class="go">Naar @style.Dance.Name</span>
+                </div>
+            </a>
+        }
     </div>
 
     @if (entries.Count > 0)
@@ -161,8 +136,7 @@ else
     private ProfileDto profile = ProfileDto.Empty;
     private IReadOnlyList<CourseDto> courses = [];
     private IReadOnlyList<DiaryEntry> entries = [];
-    private Figure? doorFigure;
-    private (CourseDto Course, LessonDto Lesson)? latestLesson;
+    private IReadOnlyList<StyleContent> styles = [];
     private (TipDto Tip, CourseDto Course, LessonDto Lesson)? featured;
     private string? error;
 
@@ -175,20 +149,19 @@ else
             Task<IReadOnlyList<MomentDto>> loadMoments = Diary.MomentsAsync();
             courses = await Lessons.GetAsync();
             profile = await loadProfile;
-            entries = DiaryEntry.Build(await loadMoments, courses);
+            IReadOnlyList<MomentDto> moments = await loadMoments;
+            Catalog loaded = await loadCatalog;
+            entries = DiaryEntry.Build(loaded, moments, courses);
+            styles = loaded.Dances.OrderBy(d => d.Name, StringComparer.CurrentCulture)
+                .Select(d => new StyleContent(d, loaded, courses, moments)).ToList();
 
-            // The newest lesson, its first figure on the figures' door, and the newest tip marked for the home page.
+            // The newest tip marked for the home page.
             List<(CourseDto Course, LessonDto Lesson)> lessons = courses
                 .SelectMany(c => c.Lessons.Select(l => (c, l)))
                 .OrderByDescending(x => x.l.Date ?? DateOnly.MinValue).ThenByDescending(x => x.l.Number)
                 .ToList();
-            latestLesson = lessons.Count > 0 ? lessons[0] : null;
             featured = lessons.SelectMany(x => x.Lesson.Tips.Where(t => t.Featured).Select(t => (t, x.Course, x.Lesson)))
                 .Cast<(TipDto, CourseDto, LessonDto)?>().FirstOrDefault();
-
-            Catalog loaded = await loadCatalog;
-            doorFigure = lessons.SelectMany(x => x.Lesson.Figures.Select(f => loaded.FindFigure(x.Course.Dance, f))).FirstOrDefault(f => f is not null)
-                ?? loaded.Figures.FirstOrDefault();
             catalog = loaded;
         }
         catch (HttpRequestException)

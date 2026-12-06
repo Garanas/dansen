@@ -1,0 +1,197 @@
+@page "/{Slug}"
+@inject CatalogService Catalogs
+@inject LessonsService Lessons
+@inject DiaryService Diary
+@inject Settings Settings
+
+@* The hub of one dance style: everything about it on one page (docs/design/stijlen.html, version A).
+   /{Slug} only matches what no other page claims; ContentLoader.ReservedSlugs keeps the slugs clear of them. *@
+@if (loading)
+{
+    <Loading Error="@error" />
+}
+else if (style is null)
+{
+    <NotFoundPage Title="Deze stijl staat er niet op">
+        <Crumb><a href="@Links.Styles()">Stijlen</a></Crumb>
+        <ChildContent>Bij <a class="link" href="@Links.Styles()">de stijlen</a> staat wat ik dans.</ChildContent>
+    </NotFoundPage>
+}
+else
+{
+    DanceStyle dance = style.Dance;
+    <PageTitle>@dance.Name · Dansen</PageTitle>
+    <section class="page">
+        <p class="crumb"><a href="@Links.Styles()">Stijlen</a> / @dance.Name</p>
+
+        <div class="hub-head">
+            <div>
+                <h1>@dance.Name</h1>
+                @if (dance.Description.Length > 0)
+                {
+                    <p class="lead">@dance.Description</p>
+                }
+                <ul class="facts">
+                    <li>Tempo <b>@dance.Bpm.ToString("0")</b> tellen per minuut</li>
+                    @if (dance.Slot)
+                    {
+                        <li>In een lijn</li>
+                    }
+                    @if (style.MarksText.Length > 0)
+                    {
+                        <li>@style.MarksText</li>
+                    }
+                </ul>
+            </div>
+            @if (style.Showcase is { } showcase)
+            {
+                <div class="hub-stage">
+                    <Stage Items="[new RoutineItem(showcase.Key, 1)]" Catalog="style.Catalog" Settings="quiet" ShowSegments="false" ShowOverlay="false" Height="240px" />
+                    <a class="link small" href="@Links.Figure(style.Catalog, showcase)">@showcase.Name, tel voor tel</a>
+                </div>
+            }
+        </div>
+
+        <section class="hub-section" aria-labelledby="hub-figures">
+            <div class="row between">
+                <h2 id="hub-figures" class="section-title">Mijn pasjes</h2>
+                <span class="faint small">@Dutch.Count(style.Figures.Count, "pasje", "pasjes")</span>
+            </div>
+            @if (style.Figures.Count == 0)
+            {
+                <div class="card empty">Nog geen pasjes in @dance.Name.</div>
+            }
+            <div class="card-grid">
+                @foreach (Figure f in style.Figures)
+                {
+                    int tips = style.TipCount(f.Id);
+                    <a class="card figure-card" href="@Links.Figure(style.Catalog, f)">
+                        <FigurePreview Figure="f" Catalog="style.Catalog" />
+                        <h3>@f.Name</h3>
+                        <p class="muted small clamp">@f.Summary</p>
+                        <div class="row">
+                            <span class="badge">@Dutch.Level(f.Level)</span>
+                            @if (f.Sketch)
+                            {
+                                <span class="badge accent" title="Nog niet door een docent nagekeken">schets</span>
+                            }
+                            @if (tips > 0)
+                            {
+                                <span class="badge">@Dutch.Tips(tips)</span>
+                            }
+                        </div>
+                    </a>
+                }
+            </div>
+        </section>
+
+        <div class="hub-two">
+            <section class="hub-section" aria-labelledby="hub-lessons">
+                <h2 id="hub-lessons" class="section-title">Mijn lessen</h2>
+                @if (style.Courses.Count == 0)
+                {
+                    <div class="card empty">Nog geen lessen in @dance.Name.</div>
+                }
+                @foreach (CourseDto course in style.Courses)
+                {
+                    <div class="card lesson-rows">
+                        <p class="lesson-rows-head"><b>@course.Name</b>@if (course.School.Length > 0)
+                            {
+                                <span class="faint small"> · @course.School</span>
+                            }
+                        </p>
+                        @foreach (LessonDto lesson in course.Lessons.OrderBy(l => l.Number))
+                        {
+                            <a class="lesson-row" href="@Links.Lesson(style.Catalog, course, lesson)">
+                                <span class="lesson-number">@lesson.Number</span>
+                                <span>
+                                    <b>@lesson.Title</b>
+                                    @if (lesson.Date is DateOnly date)
+                                    {
+                                        <span class="faint small block">@Dutch.Date(date)</span>
+                                    }
+                                </span>
+                                <span class="row lesson-row-figures">
+                                    @foreach (string id in lesson.Figures)
+                                    {
+                                        <span class="badge">@(style.Catalog.FindFigure(dance.Id, id)?.Name ?? id)</span>
+                                    }
+                                </span>
+                            </a>
+                        }
+                    </div>
+                }
+            </section>
+
+            <section class="hub-section" aria-labelledby="hub-practice">
+                <h2 id="hub-practice" class="section-title">Oefenen</h2>
+                @foreach (Routine r in style.Routines)
+                {
+                    <a class="card routine" href="@Links.Routine(r)">
+                        <span class="play-dot" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z" /></svg></span>
+                        <span><b>@r.Name</b><span class="muted small block">@r.Description</span></span>
+                    </a>
+                }
+                <a class="card routine" href="@Links.Music(dance: dance.Id)">
+                    <span class="play-dot" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13" stroke="currentColor" stroke-width="2" fill="none" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></svg></span>
+                    <span><b>Muziek</b><span class="muted small block">Om op te dansen, voor @dance.Name.</span></span>
+                </a>
+            </section>
+        </div>
+
+        <section class="hub-section" aria-labelledby="hub-diary">
+            <div class="row between">
+                <h2 id="hub-diary" class="section-title">Uit mijn dagboek</h2>
+                @if (style.Moments.Count > 0)
+                {
+                    <a class="go" href="@Links.Diary()">Het hele dagboek</a>
+                }
+            </div>
+            @if (style.Moments.Count == 0)
+            {
+                <div class="card empty">Nog geen verhalen over @dance.Name.</div>
+            }
+            else
+            {
+                <div class="latest-grid">
+                    @foreach (MomentDto moment in style.Moments.Take(3))
+                    {
+                        <a class="card latest" href="@Links.Moment(moment)">
+                            <span class="row"><KindBadge Kind="@moment.Kind" /><span class="faint small">@Dutch.DayMonth(moment.Date)@(moment.Place.Length > 0 ? $" · {moment.Place}" : "")</span></span>
+                            <h3>@moment.Title</h3>
+                            <p class="muted small clamp">@moment.Text.Split("\n\n", 2)[0]</p>
+                        </a>
+                    }
+                </div>
+            }
+        </section>
+    </section>
+}
+
+@code {
+    [Parameter] public string Slug { get; set; } = "";
+
+    private StyleContent? style;
+    private PlayerSettings quiet = new();
+    private bool loading = true;
+    private string? error;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        // The floor at the top plays by itself: without the metronome or stopping after every count.
+        quiet = Settings.Current.Clone();
+        quiet.Metronome = false;
+        quiet.CountByCount = false;
+        try
+        {
+            style = await StyleContent.LoadAsync(Slug, Catalogs, Lessons, Diary);
+        }
+        catch (HttpRequestException)
+        {
+            error = "Deze stijl kon niet geladen worden.";
+            return;
+        }
+
+        loading = false;
+    }
+}

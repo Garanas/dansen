@@ -1,0 +1,76 @@
+@page "/stijlen"
+@inject CatalogService Catalogs
+@inject LessonsService Lessons
+@inject DiaryService Diary
+
+@* The dance styles, each a door to its hub (docs/design/stijlen.html, version A). *@
+<PageTitle>Stijlen · Dansen</PageTitle>
+
+@if (styles is null)
+{
+    <Loading Error="@error" />
+}
+else
+{
+    <section class="page">
+        <div>
+            <p class="eyebrow">Stijlen</p>
+            <h1>Wat ik dans</h1>
+        </div>
+        <p class="lead">Kies een stijl: de pasjes die ik leerde, mijn lessen en de verhalen erbij.</p>
+
+        <div class="style-grid">
+            @foreach (StyleContent style in styles)
+            {
+                <a class="card style-card" href="@Links.Style(style.Dance)">
+                    <div class="style-pic">
+                        @if (style.Showcase is { } figure)
+                        {
+                            <FigurePreview Figure="figure" Catalog="style.Catalog" />
+                        }
+                    </div>
+                    <div class="style-body">
+                        <h2>@style.Dance.Name</h2>
+                        @if (style.Dance.Description.Length > 0)
+                        {
+                            <p class="muted">@style.Dance.Description</p>
+                        }
+                        <ul class="facts">
+                            <li>@Dutch.Count(style.Figures.Count, "pasje", "pasjes")</li>
+                            <li>@Dutch.Count(style.LessonCount, "les", "lessen")</li>
+                            @if (style.Moments.Count > 0)
+                            {
+                                <li>@Dutch.Count(style.Moments.Count, "verhaal", "verhalen")</li>
+                            }
+                        </ul>
+                        <span class="go">Naar @style.Dance.Name</span>
+                    </div>
+                </a>
+            }
+        </div>
+    </section>
+}
+
+@code {
+    private IReadOnlyList<StyleContent>? styles;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            Task<IReadOnlyList<CourseDto>> courses = Lessons.GetAsync();
+            Task<IReadOnlyList<MomentDto>> moments = Diary.MomentsAsync();
+            Catalog catalog = await Catalogs.GetAsync();
+            IReadOnlyList<CourseDto> loadedCourses = await courses;
+            IReadOnlyList<MomentDto> loadedMoments = await moments;
+            styles = catalog.Dances.OrderBy(d => d.Name, StringComparer.CurrentCulture)
+                .Select(d => new StyleContent(d, catalog, loadedCourses, loadedMoments))
+                .ToList();
+        }
+        catch (HttpRequestException)
+        {
+            error = "De stijlen konden niet geladen worden.";
+        }
+    }
+}

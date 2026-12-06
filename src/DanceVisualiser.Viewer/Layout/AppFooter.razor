@@ -10,8 +10,7 @@
             <h2>Mijn dansen</h2>
             <ul>
                 <li><a href="dagboek">Dagboek</a></li>
-                <li><a href="pasjes">Pasjes</a></li>
-                <li><a href="lessen">Lessen</a></li>
+                <li><a href="stijlen">Stijlen</a></li>
                 <li><a href="plekken">Plekken</a></li>
                 <li><a href="muziek">Muziek</a></li>
                 <li><a href="oefenen">Oefenen</a></li>
@@ -22,7 +21,7 @@
             <ul>
                 @foreach (DanceStyle dance in dances)
                 {
-                    <li><a href="@Links.Dance(dance.Id)">@dance.Name</a></li>
+                    <li><a href="@Links.Style(dance)">@dance.Name</a></li>
                 }
             </ul>
         </div>

@@ -82,11 +82,12 @@ else
         {
             Task<IReadOnlyList<MomentDto>> moments = DiaryData.MomentsAsync();
             Task<IReadOnlyList<LocationDto>> loadLocations = DiaryData.LocationsAsync();
-            entries = DiaryEntry.Build(await moments, await Lessons.GetAsync());
+            Catalog loaded = await Catalogs.GetAsync();
+            entries = DiaryEntry.Build(loaded, await moments, await Lessons.GetAsync());
             locations = await loadLocations;
             points = locations.Select(l => MapPoint.From(l, Here(l).Take(3)
                 .Select(e => ($"{Dutch.DayMonth(e.Date)}: {e.Title}", e.Href)).Append(("Alles hier", Links.Places(l.Id))).ToList())).ToList();
-            catalog = await Catalogs.GetAsync();
+            catalog = loaded;
         }
         catch (HttpRequestException)
         {

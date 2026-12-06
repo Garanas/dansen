@@ -1,0 +1,68 @@
+@implements IDisposable
+@inject Settings Settings
+
+@* Play, pause, step and speed for a Stage, with the display settings dialog. *@
+<div class="controls card" role="group" aria-label="Afspelen">
+    <div class="row">
+        <button type="button" class="round" title="Vorige tel (←)" aria-label="Vorige tel" @onclick="() => Stage()?.PreviousAsync() ?? Task.CompletedTask">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9 12z" /></svg>
+        </button>
+        <button type="button" class="btn-primary play" @onclick="() => Stage()?.ToggleAsync() ?? Task.CompletedTask" aria-label="@(Playing ? "Pauzeer" : "Speel af")">
+            @if (Playing)
+            {
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z" /></svg><span>Pauze</span>
+            }
+            else
+            {
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z" /></svg><span>Speel af</span>
+            }
+        </button>
+        <button type="button" class="round" title="Volgende tel (→)" aria-label="Volgende tel" @onclick="() => Stage()?.NextAsync() ?? Task.CompletedTask">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l11-7z" /></svg>
+        </button>
+        <button type="button" class="round" title="Opnieuw" aria-label="Opnieuw beginnen" @onclick="() => Stage()?.RestartAsync() ?? Task.CompletedTask">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V1L7 6l5 5V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z" /></svg>
+        </button>
+        <span class="spacer"></span>
+        <div class="segmented" role="group" aria-label="Snelheid">
+            @foreach (double s in Speeds)
+            {
+                double speed = s;
+                <button type="button" class="@(Settings.Current.Speed == speed ? "on" : "")" aria-pressed="@(Settings.Current.Speed == speed)" @onclick="() => Change(p => p.Speed = speed)">@SpeedText(speed)</button>
+            }
+        </div>
+        <button type="button" class="round toggle @(Settings.Current.Metronome ? "on" : "")" aria-pressed="@Settings.Current.Metronome"
+                title="@(Settings.Current.Metronome ? "Metronoom uitzetten" : "Metronoom aanzetten")" aria-label="Metronoom" @onclick="() => Change(p => p.Metronome = !p.Metronome)">
+            <svg class="line" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.2 3h5.6l4.2 18H5zM6 16.5h12M12 16.5 16.5 7" /></svg>
+        </button>
+        <button type="button" class="round" title="Weergave" aria-label="Weergave instellen" aria-haspopup="dialog" @onclick="() => dialog!.OpenAsync()">
+            <svg class="line" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg>
+        </button>
+    </div>
+    <p class="faint small">Spatie speelt af of pauzeert, de pijltjes gaan een tel terug of verder.</p>
+</div>
+<SettingsDialog @ref="dialog" />
+
+@code {
+    /// <summary>The stage to control; a function, because a component reference is only set after rendering.</summary>
+    [Parameter, EditorRequired] public Func<Stage?> Stage { get; set; } = () => null;
+
+    [Parameter] public bool Playing { get; set; }
+
+    private static readonly double[] Speeds = [0.25, 0.5, 0.75, 1];
+    private SettingsDialog? dialog;
+
+    protected override void OnInitialized() => Settings.Changed += StateHasChanged;
+
+    private Task Change(Action<PlayerSettings> change) => Settings.UpdateAsync(change);
+
+    private static string SpeedText(double speed) => speed switch
+    {
+        0.25 => "¼",
+        0.5 => "½",
+        0.75 => "¾",
+        _ => "1×",
+    };
+
+    public void Dispose() => Settings.Changed -= StateHasChanged;
+}

@@ -99,9 +99,10 @@ else
         {
             Task<IReadOnlyList<MomentDto>> moments = DiaryData.MomentsAsync();
             IReadOnlyList<CourseDto> courses = await Lessons.GetAsync();
-            entries = DiaryEntry.Build(await moments, courses);
+            Catalog loaded = await Catalogs.GetAsync();
+            entries = DiaryEntry.Build(loaded, await moments, courses);
             locations = await DiaryData.LocationsAsync();
-            catalog = await Catalogs.GetAsync();
+            catalog = loaded;
         }
         catch (HttpRequestException)
         {

@@ -1,0 +1,30 @@
+@page "/pasjes"
+@page "/pasjes/{Dance}"
+@page "/lessen"
+@inject CatalogService Catalogs
+@inject NavigationManager Nav
+
+@* Pasjes and Lessen became the styles (/stijlen, /salsa): old links and bookmarks land there. *@
+<Loading />
+
+@code {
+    [Parameter] public string? Dance { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        string target = Links.Styles();
+        if (Dance is not null)
+        {
+            try
+            {
+                Catalog catalog = await Catalogs.GetAsync();
+                target = Links.Style(catalog, Dance);
+            }
+            catch (HttpRequestException)
+            {
+            }
+        }
+
+        Nav.NavigateTo(target, replace: true);
+    }
+}

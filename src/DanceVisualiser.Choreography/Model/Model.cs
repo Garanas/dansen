@@ -9,6 +9,7 @@ public readonly record struct Vec2(double X, double Y)
 /// <summary>A dance style: its tempo, the hold distance and what happens on the counts without a step.</summary>
 /// <param name="Marks">Text under a count without steps, such as "pauze" on 4 and 8 in salsa or "tik" in bachata.</param>
 /// <param name="Slot">Danced in a line (salsa LA): the floor shows the slot.</param>
+/// <param name="Slug">The style's address on the site (<c>/salsa</c>); the id when not set.</param>
 public sealed record DanceStyle(
     string Id,
     string Name,
@@ -16,7 +17,8 @@ public sealed record DanceStyle(
     double Separation,
     IReadOnlyDictionary<int, string> Marks,
     bool Slot,
-    string Description);
+    string Description,
+    string Slug);
 
 public enum FootActionKind
 {

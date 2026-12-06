@@ -1,0 +1,187 @@
+@page "/{Slug}/pasjes/{Id}"
+@implements IDisposable
+@using DanceVisualiser.Choreography.Engine
+@inject CatalogService Catalogs
+@inject LessonsService Lessons
+@inject DiaryService Diary
+@inject Settings Settings
+
+@* One figure of a style: the floor with its controls, and beside it what I know about it: where I learned
+   it, the tips from the lessons and the evenings it came back (docs/design/stijlen.html, version A). *@
+@if (loading)
+{
+    <Loading Error="@error" />
+}
+else if (style is null || figure is null)
+{
+    <NotFoundPage Title="Dit pasje staat er niet op">
+        <Crumb><a href="@Links.Styles()">Stijlen</a>@if (style is not null)
+            {
+                <text> / </text><a href="@Links.Style(style.Dance)">@style.Dance.Name</a>
+            }
+        </Crumb>
+        <ChildContent>Misschien heeft het een andere naam gekregen. @if (style is not null)
+            {
+                <a class="link" href="@Links.Style(style.Dance)">Alle pasjes van @style.Dance.Name</a>
+            }
+            else
+            {
+                <a class="link" href="@Links.Styles()">Bekijk de stijlen</a>
+            }</ChildContent>
+    </NotFoundPage>
+}
+else
+{
+    <PageTitle>@figure.Name · @style.Dance.Name · Dansen</PageTitle>
+    <section class="page">
+        <p class="crumb"><a href="@Links.Styles()">Stijlen</a> / <a href="@Links.Style(style.Dance)">@style.Dance.Name</a> / @figure.Name</p>
+
+        <div class="figure-page">
+            <div class="practice-main">
+                <Stage @ref="stage" Items="items" Catalog="style.Catalog" Settings="Settings.Current" ShowSegments="false" ShowOverlay="false" PlayingChanged="v => playing = v" />
+                <StageControls Stage="() => stage" Playing="playing" />
+            </div>
+
+            <div class="figure-side">
+                <div class="figure-intro">
+                    <div class="row">
+                        <span class="badge">@Dutch.Level(figure.Level)</span>
+                        @if (figure.Sketch)
+                        {
+                            <span class="badge accent" title="Nog niet door een docent nagekeken">schets</span>
+                        }
+                        <ShareButton Title="@($"{figure.Name} · {style.Dance.Name}")" Text="@figure.Summary" />
+                    </div>
+                    <h1>@figure.Name</h1>
+                    <p class="lead">@figure.Summary</p>
+                    @if (learned is ({ } learnedCourse, { } learnedLesson))
+                    {
+                        <ul class="facts">
+                            <li>Geleerd in <a class="link" href="@Links.Lesson(style.Catalog, learnedCourse, learnedLesson)">les @learnedLesson.Number</a>@(learnedLesson.Date is DateOnly d ? $", {Dutch.DayMonth(d)}" : "")</li>
+                        </ul>
+                    }
+                </div>
+
+                @if (figure.Transcript.Count > 0)
+                {
+                    <div class="card about">
+                        <details>
+                            <summary>Uitleg, stap voor stap</summary>
+                            @foreach (TranscriptParagraph p in figure.Transcript)
+                            {
+                                <h3>@p.Heading</h3>
+                                <p>@p.Text</p>
+                            }
+                        </details>
+                    </div>
+                }
+
+                <div class="card">
+                    <h2 class="card-title">Tips uit de les</h2>
+                    @if (tips.Count == 0)
+                    {
+                        <p class="muted small">Nog geen tips bij dit pasje.</p>
+                    }
+                    else
+                    {
+                        <ul class="tip-list">
+                            @foreach ((TipDto tip, CourseDto course, LessonDto lesson) in tips)
+                            {
+                                <TipItem Tip="tip" SourceHref="@Links.Lesson(style.Catalog, course, lesson)"
+                                         SourceText="@($"les {lesson.Number}{(lesson.Date is DateOnly d ? $", {Dutch.DayMonth(d)}" : "")}")" />
+                            }
+                        </ul>
+                    }
+                </div>
+
+                @if (moments.Count > 0)
+                {
+                    <div class="card">
+                        <h2 class="card-title">In mijn dagboek</h2>
+                        <ul class="story-list">
+                            @foreach (MomentDto moment in moments)
+                            {
+                                <li>
+                                    <a href="@Links.Moment(moment)">
+                                        <span class="row"><KindBadge Kind="@moment.Kind" /><span class="faint small">@Dutch.DayMonth(moment.Date)</span></span>
+                                        <b>@moment.Title</b>
+                                    </a>
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                }
+
+                <p class="row small">
+                    @foreach (Routine r in style.RoutinesWith(figure.Id))
+                    {
+                        <a class="link small" href="@Links.Routine(r)">Oefen in een combinatie: @r.Name</a>
+                    }
+                    <a class="link small" href="@Links.Edit(figure)">Open in de editor</a>
+                </p>
+            </div>
+        </div>
+
+        <nav class="pager" aria-label="Andere pasjes">
+            @if (previous is not null)
+            {
+                <a href="@Links.Figure(style.Catalog, previous)"><span class="faint small">← Vorig pasje</span><b>@previous.Name</b></a>
+            }
+            @if (next is not null)
+            {
+                <a class="next" href="@Links.Figure(style.Catalog, next)"><span class="faint small">Volgend pasje →</span><b>@next.Name</b></a>
+            }
+        </nav>
+    </section>
+}
+
+@code {
+    [Parameter] public string Slug { get; set; } = "";
+    [Parameter] public string Id { get; set; } = "";
+
+    private StyleContent? style;
+    private Figure? figure, previous, next;
+    private IReadOnlyList<RoutineItem> items = [];
+    private (CourseDto, LessonDto)? learned;
+    private IReadOnlyList<(TipDto, CourseDto, LessonDto)> tips = [];
+    private IReadOnlyList<MomentDto> moments = [];
+    private Stage? stage;
+    private bool loading = true, playing;
+    private string? error;
+
+    protected override void OnInitialized() => Settings.Changed += StateHasChanged;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        try
+        {
+            style = await StyleContent.LoadAsync(Slug, Catalogs, Lessons, Diary);
+        }
+        catch (HttpRequestException)
+        {
+            error = "Dit pasje kon niet geladen worden.";
+            return;
+        }
+
+        loading = false;
+        figure = style?.Figures.FirstOrDefault(f => f.Id == Id);
+        if (style is null || figure is null)
+        {
+            return;
+        }
+
+        if (items.Count == 0 || items[0].Figure != figure.Key)
+        {
+            items = [new RoutineItem(figure.Key, 1)];
+        }
+
+        int index = style.Figures.ToList().IndexOf(figure);
+        previous = index > 0 ? style.Figures[index - 1] : null;
+        next = index < style.Figures.Count - 1 ? style.Figures[index + 1] : null;
+        learned = style.LessonsWith(figure.Id).Cast<(CourseDto, LessonDto)?>().FirstOrDefault();
+        tips = style.TipsFor(figure.Id).ToList();
+        moments = style.MomentsWith(figure.Id).ToList();
+    }
+
+    public void Dispose() => Settings.Changed -= StateHasChanged;
+}

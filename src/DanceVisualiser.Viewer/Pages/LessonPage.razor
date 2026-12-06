@@ -1,0 +1,169 @@
+@page "/{Slug}/lessen/{Id:int}"
+@inject CatalogService Catalogs
+@inject LessonsService Lessons
+@inject DiaryService Diary
+
+@* One lesson of a course: what we did, figure by figure, and the tips the teacher gave
+   (docs/design/stijlen.html, version A). The address holds the lesson's id: numbers repeat across courses. *@
+@if (loading)
+{
+    <Loading Error="@error" />
+}
+else if (style is null || found is null)
+{
+    <NotFoundPage Title="Deze les staat er niet op">
+        <Crumb><a href="@Links.Styles()">Stijlen</a>@if (style is not null)
+            {
+                <text> / </text><a href="@Links.Style(style.Dance)">@style.Dance.Name</a>
+            }
+        </Crumb>
+        <ChildContent>Misschien is hij verwijderd. @if (style is not null)
+            {
+                <a class="link" href="@Links.Style(style.Dance)">Alle lessen van @style.Dance.Name</a>
+            }
+            else
+            {
+                <a class="link" href="@Links.Styles()">Bekijk de stijlen</a>
+            }</ChildContent>
+    </NotFoundPage>
+}
+else
+{
+    (CourseDto course, LessonDto lesson) = found.Value;
+    LocationDto? place = locations.FirstOrDefault(l => l.Id == course.LocationId);
+    List<LessonDto> siblings = course.Lessons.OrderBy(l => l.Number).ToList();
+    int index = siblings.FindIndex(l => l.Id == lesson.Id);
+    LessonDto? previous = index > 0 ? siblings[index - 1] : null;
+    LessonDto? next = index < siblings.Count - 1 ? siblings[index + 1] : null;
+    List<Figure> figures = lesson.Figures.Select(id => style.Catalog.FindFigure(style.Dance.Id, id)).OfType<Figure>().ToList();
+
+    <PageTitle>Les @lesson.Number: @lesson.Title · @style.Dance.Name · Dansen</PageTitle>
+    <section class="page">
+        <p class="crumb"><a href="@Links.Styles()">Stijlen</a> / <a href="@Links.Style(style.Dance)">@style.Dance.Name</a> / Les @lesson.Number</p>
+
+        <div class="lesson-page-head">
+            <div>
+                <p class="eyebrow">@course.Name · les @lesson.Number van @siblings.Count</p>
+                <h1>@lesson.Title</h1>
+                <p class="muted">
+                    @(lesson.Date is DateOnly date ? Dutch.LongDate(date) : "Zonder datum")
+                    @if (place is not null)
+                    {
+                        @* The place on the map is usually the school itself: then only the place, as a link. *@
+                        <text> · </text><a class="link" href="@Links.Places(place.Id)">@place.Name@(place.City.Length > 0 ? $", {place.City}" : "")</a>
+                    }
+                    else if (course.School.Length > 0)
+                    {
+                        <text> · @course.School</text>
+                    }
+                </p>
+            </div>
+            @if (figures.Count > 0)
+            {
+                <a class="btn-primary" href="@Links.PlayLesson(lesson.Id)">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z" /></svg>Speel de les af
+                </a>
+            }
+        </div>
+
+        @if (lesson.Notes.Length > 0)
+        {
+            <p class="prose-short">@lesson.Notes</p>
+        }
+
+        @if (lesson.Figures.Count > 0)
+        {
+            <section class="hub-section" aria-labelledby="les-figures">
+                <h2 id="les-figures" class="section-title">Wat we deden</h2>
+                <div class="lesson-figures">
+                    @foreach (Figure f in figures)
+                    {
+                        int count = lesson.Tips.Count(t => t.Figure == f.Id);
+                        <a class="card lesson-figure" href="@Links.Figure(style.Catalog, f)">
+                            <FigurePreview Figure="f" Catalog="style.Catalog" />
+                            <div class="lesson-figure-body">
+                                <h3>@f.Name</h3>
+                                <p class="muted small clamp">@f.Summary</p>
+                                <span class="faint small">@(count == 0 ? "Geen tips in deze les" : Dutch.Tips(count))</span>
+                                <span class="go">Bekijk het pasje</span>
+                            </div>
+                        </a>
+                    }
+                </div>
+                @foreach (string id in lesson.Figures.Where(id => style.Catalog.FindFigure(style.Dance.Id, id) is null))
+                {
+                    <span class="seg disabled" title="Dit pasje staat (nog) niet op de site">@id</span>
+                }
+            </section>
+        }
+
+        @if (lesson.Tips.Count > 0)
+        {
+            <section class="hub-section" aria-labelledby="les-tips">
+                <h2 id="les-tips" class="section-title">Tips</h2>
+                <div class="card lesson-tips">
+                    <ul class="tip-list">
+                        @foreach (TipDto tip in lesson.Tips)
+                        {
+                            <TipItem Tip="tip" FigureName="@(tip.Figure is null ? null : style.Catalog.FindFigure(style.Dance.Id, tip.Figure)?.Name ?? tip.Figure)" />
+                        }
+                    </ul>
+                </div>
+            </section>
+        }
+
+        @if (course.Music is { Count: > 0 } ids && music.Any(m => ids.Contains(m.Id)))
+        {
+            <section class="hub-section" aria-labelledby="les-music">
+                <h2 id="les-music" class="section-title">Muziek uit de lessen</h2>
+                <div class="music-grid">
+                    @foreach (MusicDto item in music.Where(m => ids.Contains(m.Id)))
+                    {
+                        <MusicCard @key="item.Id" Music="item" Compact="true" />
+                    }
+                </div>
+            </section>
+        }
+
+        <nav class="pager" aria-label="Andere lessen">
+            @if (previous is not null)
+            {
+                <a href="@Links.Lesson(style.Catalog, course, previous)"><span class="faint small">← Les @previous.Number</span><b>@previous.Title</b></a>
+            }
+            @if (next is not null)
+            {
+                <a class="next" href="@Links.Lesson(style.Catalog, course, next)"><span class="faint small">Les @next.Number →</span><b>@next.Title</b></a>
+            }
+        </nav>
+    </section>
+}
+
+@code {
+    [Parameter] public string Slug { get; set; } = "";
+    [Parameter] public int Id { get; set; }
+
+    private StyleContent? style;
+    private (CourseDto, LessonDto)? found;
+    private IReadOnlyList<LocationDto> locations = [];
+    private IReadOnlyList<MusicDto> music = [];
+    private bool loading = true;
+    private string? error;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        try
+        {
+            style = await StyleContent.LoadAsync(Slug, Catalogs, Lessons, Diary);
+            locations = await Diary.LocationsAsync();
+            music = await Diary.MusicAsync();
+        }
+        catch (HttpRequestException)
+        {
+            error = "Deze les kon niet geladen worden.";
+            return;
+        }
+
+        loading = false;
+        found = style?.FindLesson(Id);
+    }
+}

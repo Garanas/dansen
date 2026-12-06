@@ -23,7 +23,9 @@ github.com/Garanas/jipwijnia-vps (Traefik, compose, the deploy key).
 
 ## Where data lives
 
-- **Figures, dances, routines:** YAML in `content/`, changed through pull requests. The server
+- **Figures, dances, routines:** YAML in `content/`, changed through pull requests. A dance's `slug` is
+  its address (`/salsa`; figures at `/salsa/pasjes/{id}`, lessons at `/salsa/lessen/{lessonId}`), kept
+  clear of the other pages by `ContentLoader.ReservedSlugs`: add a new top-level page there too. The server
   loads and validates them at startup and **refuses to start** when one is broken, listing every
   problem with file and line. They are baked into the image (`/app/content`).
 - **Courses, lessons, tips:** SQLite (`dansen.db`) in the data folder. A lesson refers to figures
@@ -157,7 +159,7 @@ and **Microsoft Learn** (official .NET, Blazor, EF Core and ASP.NET Core documen
 memory for API details).
 
 1. Start the server: `dotnet run --project src/DanceVisualiser.Server` (Development).
-2. Visit `/`, `/dagboek`, a moment (`/dagboek/2026-12-05-mijn-eerste-salsafeest`), `/pasjes`, `/oefenen`, `/lessen`, `/plekken`, `/muziek`, `/uitleg`, `/editor` and `/beheer`; check the console for
+2. Visit `/`, `/dagboek`, a moment (`/dagboek/2026-12-05-mijn-eerste-salsafeest`), `/stijlen`, a style's hub (`/salsa`), a figure (`/salsa/pasjes/rechtsdraai`), a lesson (`/salsa/lessen/2`), `/oefenen`, `/plekken`, `/muziek`, `/uitleg`, `/editor` and `/beheer`; check the console for
    errors, take a screenshot, and look at both light and dark mode (the round toggle in the header).
 3. For the stage: the counts row and the two text rows under the floor must not jump in height
    while playing; the camera should follow calmly.

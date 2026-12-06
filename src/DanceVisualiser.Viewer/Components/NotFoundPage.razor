@@ -1,0 +1,16 @@
+@* A page within the site whose item does not exist (any more): a style, a figure or a lesson. *@
+<PageTitle>Niet gevonden · Dansen</PageTitle>
+<section class="page">
+    @if (Crumb is not null)
+    {
+        <p class="crumb">@Crumb</p>
+    }
+    <h1>@Title</h1>
+    <p class="lead">@ChildContent</p>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public RenderFragment? Crumb { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

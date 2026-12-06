@@ -97,10 +97,10 @@ public sealed record DiaryEntry(DateOnly Date, string Kind, string Title, string
         : Lesson?.Tips.FirstOrDefault()?.Text ?? Lesson?.Notes ?? "";
 
     /// <summary>Every moment and every dated lesson, newest first.</summary>
-    public static IReadOnlyList<DiaryEntry> Build(IReadOnlyList<MomentDto> moments, IReadOnlyList<CourseDto> courses) =>
+    public static IReadOnlyList<DiaryEntry> Build(Catalog catalog, IReadOnlyList<MomentDto> moments, IReadOnlyList<CourseDto> courses) =>
         moments.Select(m => new DiaryEntry(m.Date, m.Kind, m.Title, Links.Moment(m), m, null, null))
             .Concat(courses.SelectMany(c => c.Lessons.Where(l => l.Date is not null)
-                .Select(l => new DiaryEntry(l.Date!.Value, MomentKinds.Lesson, l.Title, Links.LessonPage(l), null, c, l))))
+                .Select(l => new DiaryEntry(l.Date!.Value, MomentKinds.Lesson, l.Title, Links.Lesson(catalog, c, l), null, c, l))))
             .OrderByDescending(e => e.Date).ThenBy(e => e.Lesson is null ? 0 : 1).ThenByDescending(e => e.Moment?.Id ?? e.Lesson?.Number ?? 0)
             .ToList();
 }

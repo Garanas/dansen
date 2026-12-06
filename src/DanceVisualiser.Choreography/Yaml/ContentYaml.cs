@@ -135,7 +135,7 @@ public static class ContentYaml
         foreach (YamlNode item in r.Sequence(r.Required(root, "dances")))
         {
             YamlMappingNode map = r.Mapping(item);
-            r.OnlyKeys(map, "id", "name", "bpm", "separation", "slot", "marks", "description");
+            r.OnlyKeys(map, "id", "slug", "name", "bpm", "separation", "slot", "marks", "description");
             Dictionary<int, string> marks = [];
             if (r.Optional(map, "marks") is { } marksNode)
             {
@@ -145,14 +145,16 @@ public static class ContentYaml
                 }
             }
 
+            string id = r.RequiredString(map, "id");
             dances.Add(new DanceStyle(
-                Id: r.RequiredString(map, "id"),
+                Id: id,
                 Name: r.RequiredString(map, "name"),
                 Bpm: r.Number(r.Required(map, "bpm")),
                 Separation: r.Number(r.Required(map, "separation")),
                 Marks: marks,
                 Slot: r.Optional(map, "slot") is { } slot && r.Boolean(slot),
-                Description: r.OptionalString(map, "description") ?? ""));
+                Description: r.OptionalString(map, "description") ?? "",
+                Slug: r.OptionalString(map, "slug") ?? id));
         }
 
         return dances;

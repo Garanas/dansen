@@ -1,0 +1,40 @@
+@implements IDisposable
+@inject NavigationManager Nav
+@inject CatalogService Catalogs
+
+@* "Stijlen" in the menu, also lit on a style's own pages (/salsa, /salsa/pasjes/...), which a NavLink cannot see. *@
+<a class="nav-link @(active ? "active" : "")" href="@Links.Styles()" aria-current="@(active ? "page" : null)">Stijlen</a>
+
+@code {
+    private Catalog? catalog;
+    private bool active;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Nav.LocationChanged += OnLocationChanged;
+        Update();
+        try
+        {
+            catalog = await Catalogs.GetAsync();
+            Update();
+        }
+        catch (HttpRequestException)
+        {
+        }
+    }
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        Update();
+        StateHasChanged();
+    }
+
+    private void Update()
+    {
+        string path = Nav.ToBaseRelativePath(Nav.Uri);
+        string first = path.Split('/', '?', '#')[0];
+        active = first == Links.Styles() || (first.Length > 0 && catalog?.FindDanceBySlug(Uri.UnescapeDataString(first)) is not null);
+    }
+
+    public void Dispose() => Nav.LocationChanged -= OnLocationChanged;
+}

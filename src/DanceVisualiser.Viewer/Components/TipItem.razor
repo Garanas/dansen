@@ -1,0 +1,26 @@
+@* One tip from a lesson: the count in a bubble, the text, and who it is for and where it came from. *@
+<li class="tip">
+    <span class="tip-count" title="@(Tip.Count is null ? "Bij het hele pasje" : $"Tel {Tip.Count}")">@(Tip.Count?.ToString() ?? "·")</span>
+    <div>
+        <p>@Tip.Text</p>
+        <p class="faint small">
+            <span class="role @Tip.Role">@Dutch.Role(Tip.Role)</span>@(string.IsNullOrEmpty(Tip.Category) ? "" : $" · {Tip.Category}")@(FigureName is null ? "" : $" · {FigureName}")
+            @if (SourceHref is not null)
+            {
+                <text> · </text><a class="link small" href="@SourceHref">@SourceText</a>
+            }
+        </p>
+    </div>
+</li>
+
+@code {
+    [Parameter, EditorRequired] public TipDto Tip { get; set; } = null!;
+
+    /// <summary>The figure the tip is about, when the list mixes figures.</summary>
+    [Parameter] public string? FigureName { get; set; }
+
+    /// <summary>A link to the lesson the tip was given in, such as "les 2, 12 november".</summary>
+    [Parameter] public string? SourceHref { get; set; }
+
+    [Parameter] public string? SourceText { get; set; }
+}

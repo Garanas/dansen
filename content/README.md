@@ -24,6 +24,26 @@ content/
 Na het samenvoegen en een deploy staat het pasje op de site. Lessen verwijzen naar pasjes met hun
 id, dus een id hernoemen breekt lessen die het pasje al gebruiken.
 
+## Een dansstijl
+
+In `dances.yaml`:
+
+```yaml
+dances:
+  - id: salsa-la               # de naam van de map onder figures/; pasjes en lessen verwijzen ernaar
+    slug: salsa                # het adres op de site: /salsa (optioneel; anders het id)
+    name: Salsa LA
+    bpm: 180                   # tellen per minuut op volle snelheid
+    separation: 0.6            # meters tussen de partners in een gesloten houding
+    slot: true                 # in een lijn gedanst: de vloer toont de slot (optioneel)
+    marks: { 4: pauze, 8: pauze }   # tekst onder tellen zonder stap
+    description: Eén of twee zinnen, bovenaan de pagina van de stijl.
+```
+
+Een slug heeft alleen kleine letters, cijfers en streepjes, is per dans anders en mag geen pagina
+zijn die de site al heeft (`stijlen`, `dagboek`, `oefenen`, `muziek`, …). Een slug veranderen breekt
+links naar die stijl; het id veranderen breekt pasjes en lessen.
+
 ## Coördinaten
 
 - Afstanden in meters, vanuit de beginhouding van **die danser**: x naar rechts, y naar voren.
