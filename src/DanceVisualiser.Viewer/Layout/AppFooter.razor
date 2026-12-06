@@ -34,7 +34,12 @@
             </ul>
         </div>
     </div>
-    <div class="container legal">© @DateTime.Now.Year Dansen</div>
+    <div class="container legal">
+        <span>© @DateTime.Now.Year Dansen</span>
+        <a class="build" href="@BuildInfo.Link" target="_blank" rel="noopener" title="@BuildInfo.Time">
+            GitHub@(BuildInfo.ShortCommit is { } commit ? $" · {commit}" : "")
+        </a>
+    </div>
 </footer>
 
 @code {

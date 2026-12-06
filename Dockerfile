@@ -17,7 +17,9 @@ RUN dotnet restore src/DanceVisualiser.Server/DanceVisualiser.Server.csproj
 
 # The committed wwwroot/css/app.css is used: the Tailwind CLI is not in the build context.
 COPY src/ src/
-RUN dotnet publish src/DanceVisualiser.Server/DanceVisualiser.Server.csproj -c Release -o /app --no-restore
+# The commit shown in the footer (there is no .git in the build context); docker.yml passes it.
+ARG GIT_COMMIT=""
+RUN dotnet publish src/DanceVisualiser.Server/DanceVisualiser.Server.csproj -c Release -o /app --no-restore -p:BuildCommit=$GIT_COMMIT
 
 # The figures: read and checked when the server starts; a broken figure stops it with the problems listed.
 COPY content/ /app/content/
