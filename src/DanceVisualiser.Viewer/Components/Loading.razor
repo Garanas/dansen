@@ -4,8 +4,11 @@
    otherwise the page's own sentence ("Het dagboek kon niet geladen worden.") and a hint why. *@
 @if (Error is null)
 {
-    <section class="page">
-        <p class="muted loading"><span class="dot" aria-hidden="true"></span> Laden…</p>
+    @* Two feet doing a basic step in the middle of the screen; it fades in after a moment, so a quick load
+       shows nothing at all. The same as the splash in index.html. *@
+    <section class="dancing" role="status">
+        <svg class="feet" viewBox="0 0 64 64" aria-hidden="true"><ellipse class="foot left" cx="24" cy="38" rx="6" ry="11" /><ellipse class="foot right" cx="40" cy="38" rx="6" ry="11" /></svg>
+        <p>Laden…</p>
     </section>
 }
 else if (offline)
