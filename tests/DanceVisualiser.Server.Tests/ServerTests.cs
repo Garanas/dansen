@@ -495,6 +495,19 @@ public sealed class ServerTests
         StringAssert.Contains(story, "<meta property=\"og:description\" content=\"Eerst keek ik.\" />");
         StringAssert.Contains(story, "<meta property=\"og:type\" content=\"article\" />");
 
+        // What the pages are in schema.org terms: a diary post, a figure as a how-to with its steps.
+        string data = story[(story.IndexOf("<script type=\"application/ld+json\">") + 35)..];
+        using (System.Text.Json.JsonDocument post = System.Text.Json.JsonDocument.Parse(data[..data.IndexOf("</script>")]))
+        {
+            Assert.AreEqual("BlogPosting", post.RootElement.GetProperty("@type").GetString());
+            Assert.AreEqual("Mijn eerste feest & meer", post.RootElement.GetProperty("headline").GetString());
+            Assert.AreEqual("2026-12-05", post.RootElement.GetProperty("datePublished").GetString());
+            Assert.AreEqual($"https://localhost/dagboek/{moment.Slug}", post.RootElement.GetProperty("url").GetString());
+        }
+
+        StringAssert.Contains(html, "\"@type\":\"HowTo\"");
+        StringAssert.Contains(html, "\"@type\":\"HowToStep\"");
+
         // Pages that do not exist are a 404 with the app in them; Beheer is not for search engines.
         HttpResponseMessage missing = await visitor.GetAsync("/salsa/pasjes/bestaat-niet");
         Assert.AreEqual(HttpStatusCode.NotFound, missing.StatusCode);

@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using System.Text.Json;
 using DanceVisualiser.Choreography.Model;
 using DanceVisualiser.Server.Data;
 using Microsoft.EntityFrameworkCore;
@@ -10,7 +11,9 @@ namespace DanceVisualiser.Server.Pages;
 /// once the app runs), a description, the picture to share it with, and whether search engines may list it.
 /// A crawler or a chat app that previews a link reads this without running the app.</summary>
 /// <param name="Found">False for a figure, lesson, moment or page that does not exist: served as a 404.</param>
-internal sealed record PageHead(string Title, string Description, string? Image = null, bool Article = false, bool Index = true, bool Found = true)
+/// <param name="Data">What the page is in schema.org terms (JSON-LD): the site, a diary post, a figure's steps.</param>
+internal sealed record PageHead(string Title, string Description, string? Image = null, bool Article = false, bool Index = true, bool Found = true,
+    Action<Utf8JsonWriter, string>? Data = null)
 {
     public const string SiteName = "Dansen";
 
@@ -23,18 +26,34 @@ internal sealed record PageHead(string Title, string Description, string? Image 
     public static async Task<PageHead> ForAsync(string path, DanceDb db, Catalog catalog, CancellationToken ct)
     {
         string[] parts = path.Trim('/').Split('/', StringSplitOptions.RemoveEmptyEntries).Select(Uri.UnescapeDataString).ToArray();
+        Profile? profile = await db.Profiles.AsNoTracking().OrderBy(p => p.Id).FirstOrDefaultAsync(ct);
+        string? author = profile is { Name.Length: > 0 } ? profile.Name : null;
         switch (parts)
         {
             case []:
-                Profile? profile = await db.Profiles.AsNoTracking().OrderBy(p => p.Id).FirstOrDefaultAsync(ct);
-                return new PageHead(profile is { Name.Length: > 0 } ? $"{profile.Name} · {SiteName}" : SiteName,
-                    Short(profile is { Intro.Length: > 0 } ? profile.Intro : DefaultDescription), profile?.Photo);
+                string about = Short(profile is { Intro.Length: > 0 } ? profile.Intro : DefaultDescription);
+                return new PageHead(author is null ? SiteName : $"{author} · {SiteName}", about, profile?.Photo,
+                    Data: (json, site) =>
+                    {
+                        json.WriteString("@type", "WebSite");
+                        json.WriteString("name", SiteName);
+                        json.WriteString("url", site);
+                        json.WriteString("description", about);
+                        json.WriteString("inLanguage", "nl-NL");
+                        Author(json, author);
+                    });
             case ["dagboek"]:
                 return Page("Dagboek", "Wat ik leerde en meemaakte: lessen, feesten, workshops en avonden oefenen.");
             case ["dagboek", string slug]:
                 Moment? moment = await db.Moments.AsNoTracking().FirstOrDefaultAsync(m => m.Slug == slug, ct);
-                return moment is null ? Missing("Dagboek")
-                    : new PageHead($"{moment.Title} · {SiteName}", Short(moment.Text.Length > 0 ? moment.Text : moment.Title), moment.Photo, Article: true);
+                if (moment is null)
+                {
+                    return Missing("Dagboek");
+                }
+
+                string story = Short(moment.Text.Length > 0 ? moment.Text : moment.Title);
+                return new PageHead($"{moment.Title} · {SiteName}", story, moment.Photo, Article: true,
+                    Data: (json, site) => Post(json, site, moment.Title, story, moment.Date, moment.Photo, author));
             case ["stijlen"]:
                 return Page("Stijlen", "De dansstijlen die ik leer, met hun pasjes van bovenaf gezien: waar je voeten op elke tel heen gaan.");
             case ["plekken"]:
@@ -69,12 +88,37 @@ internal sealed record PageHead(string Title, string Description, string? Image 
             case [_, "pasjes", string id]:
                 Figure? figure = catalog.FindFigure(dance.Id, id);
                 return figure is null ? Missing("Niet gevonden")
-                    : new PageHead($"{figure.Name} · {dance.Name} · {SiteName}", Short(figure.Summary), Article: true);
+                    : new PageHead($"{figure.Name} · {dance.Name} · {SiteName}", Short(figure.Summary), Article: true,
+                        Data: (json, _) =>
+                        {
+                            // A figure is a how-to: its explanation's paragraphs are the steps.
+                            json.WriteString("@type", "HowTo");
+                            json.WriteString("name", $"{figure.Name} ({dance.Name})");
+                            json.WriteString("description", figure.Summary);
+                            json.WriteString("inLanguage", "nl-NL");
+                            json.WriteStartArray("step");
+                            foreach (TranscriptParagraph step in figure.Transcript)
+                            {
+                                json.WriteStartObject();
+                                json.WriteString("@type", "HowToStep");
+                                json.WriteString("name", step.Heading);
+                                json.WriteString("text", step.Text);
+                                json.WriteEndObject();
+                            }
+
+                            json.WriteEndArray();
+                        });
             case [_, "lessen", string number] when int.TryParse(number, out int lessonId):
                 Lesson? lesson = await db.Lessons.AsNoTracking().Include(l => l.Course).FirstOrDefaultAsync(l => l.Id == lessonId, ct);
-                return lesson?.Course is null || lesson.Course.Dance != dance.Id ? Missing("Niet gevonden")
-                    : new PageHead($"Les {lesson.Number}: {lesson.Title} · {dance.Name} · {SiteName}",
-                        Short(lesson.Notes.Length > 0 ? lesson.Notes : $"Les {lesson.Number} van {lesson.Course.Name}: wat ik leerde, tel voor tel."), Article: true);
+                if (lesson?.Course is null || lesson.Course.Dance != dance.Id)
+                {
+                    return Missing("Niet gevonden");
+                }
+
+                string notes = Short(lesson.Notes.Length > 0 ? lesson.Notes : $"Les {lesson.Number} van {lesson.Course.Name}: wat ik leerde, tel voor tel.");
+                string headline = $"Les {lesson.Number}: {lesson.Title}";
+                return new PageHead($"{headline} · {dance.Name} · {SiteName}", notes, Article: true,
+                    Data: (json, site) => Post(json, site, headline, notes, lesson.Date, null, author));
             default:
                 return Missing("Niet gevonden");
         }
@@ -112,7 +156,61 @@ internal sealed record PageHead(string Title, string Description, string? Image 
         }
 
         head.Append($"    <meta name=\"twitter:card\" content=\"{(Image is null ? "summary" : "summary_large_image")}\" />\n");
+        if (Data is not null && Found)
+        {
+            // A data block, not a script: the Content-Security-Policy does not run it, search engines read it.
+            // The writer escapes < > & as \u003C and so on, so no text can close the element.
+            using MemoryStream buffer = new();
+            using (Utf8JsonWriter json = new(buffer))
+            {
+                json.WriteStartObject();
+                json.WriteString("@context", "https://schema.org");
+                Data(json, site);
+                if (Article)
+                {
+                    json.WriteString("url", url);
+                }
+
+                json.WriteEndObject();
+            }
+
+            head.Append($"    <script type=\"application/ld+json\">{Encoding.UTF8.GetString(buffer.ToArray())}</script>\n");
+        }
+
         return html.Replace("</head>", head + "</head>");
+    }
+
+    /// <summary>A diary post: a moment or a lesson.</summary>
+    private static void Post(Utf8JsonWriter json, string site, string headline, string description, DateOnly? date, string? photo, string? author)
+    {
+        json.WriteString("@type", "BlogPosting");
+        json.WriteString("headline", headline);
+        json.WriteString("description", description);
+        json.WriteString("inLanguage", "nl-NL");
+        if (date is DateOnly published)
+        {
+            json.WriteString("datePublished", published.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
+        }
+
+        if (photo is not null)
+        {
+            json.WriteString("image", $"{site}api/photos/{Uri.EscapeDataString(photo)}");
+        }
+
+        Author(json, author);
+    }
+
+    private static void Author(Utf8JsonWriter json, string? name)
+    {
+        if (name is null)
+        {
+            return;
+        }
+
+        json.WriteStartObject("author");
+        json.WriteString("@type", "Person");
+        json.WriteString("name", name);
+        json.WriteEndObject();
     }
 
     private static PageHead Page(string name, string description) => new($"{name} · {SiteName}", description);
