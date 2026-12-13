@@ -52,11 +52,28 @@ public sealed class DateFieldTests
         await page.Locator(".admin-moments li").Filter(new() { HasText = "Een middag alleen maar timing" }).GetByText("9 nov").WaitForAsync();
     }
 
-    /// <summary>Puts the cursor in the first part of the field (the day, in Dutch) and types there.</summary>
+    /// <summary>Puts the cursor in the day part of the field and types there. The order of the parts follows the
+    /// browser's own language (dd-mm-jjjj in Dutch, mm/dd/yyyy in American English, which Linux may give whatever
+    /// it is asked), so the test asks the field: ↑ on a part shows which one it is, ↓ puts it back, → goes on.</summary>
     private static async Task TypeOverDayAsync(IPage page, ILocator date, string day)
     {
         await date.FocusAsync();
-        await page.Keyboard.TypeAsync(day, new() { Delay = 80 });
-        await page.Keyboard.PressAsync("Tab");
+        for (int part = 0; part < 3; part++)
+        {
+            DateOnly before = DateOnly.Parse(await date.InputValueAsync());
+            await page.Keyboard.PressAsync("ArrowUp");
+            DateOnly after = DateOnly.Parse(await date.InputValueAsync());
+            await page.Keyboard.PressAsync("ArrowDown");
+            if (after.Day != before.Day && after.Month == before.Month)
+            {
+                await page.Keyboard.TypeAsync(day, new() { Delay = 80 });
+                await page.Keyboard.PressAsync("Tab");
+                return;
+            }
+
+            await page.Keyboard.PressAsync("ArrowRight");
+        }
+
+        Assert.Fail("Het datumveld heeft geen deel voor de dag.");
     }
 }

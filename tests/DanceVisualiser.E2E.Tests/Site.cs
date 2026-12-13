@@ -47,8 +47,10 @@ public static class Site
         Browser = await playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
         {
             Headless = true,
-            // A date field orders its parts by the browser's own language (dd-mm-jjjj in Dutch), not by the page's locale.
+            // A date field orders its parts by the browser's own language (dd-mm-jjjj in Dutch), not by the page's
+            // locale: --lang sets it on Windows, LANGUAGE on Linux. The date tests find the day part either way.
             Args = ["--lang=nl-NL"],
+            Env = new Dictionary<string, string> { ["LANGUAGE"] = "nl_NL", ["LANG"] = "nl_NL.UTF-8" },
         });
     }
 
