@@ -1,3 +1,5 @@
+@* One row on every screen: logo, menu, theme toggle. On a phone the logo shows only its mark and the menu
+   pills get smaller; when they still do not fit, the menu scrolls sideways. *@
 <header class="site-header">
     <div class="container header-bar">
         <a class="logo" href="">
@@ -15,11 +17,4 @@
             <ModeToggle />
         </div>
     </div>
-    <nav class="container mobile-nav" aria-label="Hoofdmenu">
-        <NavLink class="nav-link" href="dagboek" Match="NavLinkMatch.Prefix">Dagboek</NavLink>
-        <StylesNavLink />
-        <NavLink class="nav-link" href="plekken">Plekken</NavLink>
-        <NavLink class="nav-link" href="muziek">Muziek</NavLink>
-        <NavLink class="nav-link" href="tips">Tips</NavLink>
-    </nav>
 </header>

@@ -1,6 +1,7 @@
 @implements IDisposable
 @inject NavigationManager Nav
 @inject CatalogService Catalogs
+@inject IJSRuntime JS
 
 @* "Stijlen" in the menu, also lit on a style's own pages (/salsa, /salsa/pasjes/...), which a NavLink cannot see. *@
 <a class="nav-link @(active ? "active" : "")" href="@Links.Styles()" aria-current="@(active ? "page" : null)">Stijlen</a>
@@ -35,6 +36,9 @@
         string first = path.Split('/', '?', '#')[0];
         active = first == Links.Styles() || (first.Length > 0 && catalog?.FindDanceBySlug(Uri.UnescapeDataString(first)) is not null);
     }
+
+    // This link renders again on every new page, like the menu's other links: then show the lit one.
+    protected override async Task OnAfterRenderAsync(bool firstRender) => await JS.InvokeVoidAsync("dansen.revealActiveNav");
 
     public void Dispose() => Nav.LocationChanged -= OnLocationChanged;
 }

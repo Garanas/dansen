@@ -52,6 +52,19 @@ window.dansen = {
   },
   canShare() { return !!navigator.share; },
 
+  // On a phone the menu scrolls sideways (Layout/AppHeader.razor): keep the page's own pill in view, clear of
+  // the faded edge. After the next frame, when every menu link has its new class.
+  revealActiveNav() {
+    requestAnimationFrame(() => {
+      const nav = document.querySelector('.main-nav');
+      const active = nav && nav.querySelector('.nav-link.active');
+      if (!active || nav.scrollWidth <= nav.clientWidth) return;
+      const box = nav.getBoundingClientRect(), pill = active.getBoundingClientRect();
+      if (pill.left < box.left) nav.scrollLeft -= box.left - pill.left + 8;
+      else if (pill.right > box.right - 24) nav.scrollLeft += pill.right - box.right + 32;
+    });
+  },
+
   // One page view for GoatCounter (Services/AnalyticsService.cs), sent the way its count.js does, without
   // loading that script. Waits a moment so the page has set its own title; skips what count.js skips
   // (local addresses, frames, prerendering, the skipgc flag) and marks headless browsers as bots.
