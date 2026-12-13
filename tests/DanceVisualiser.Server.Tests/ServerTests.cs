@@ -504,6 +504,31 @@ public sealed class ServerTests
     }
 
     [TestMethod]
+    public async Task TheSitemapListsEveryPageAndRobotsPointsAtIt()
+    {
+        HttpClient admin = await SignedIn(Client());
+        CourseDto course = await Read(await admin.PostAsJsonAsync(ApiRoutes.Courses.Base,
+            new CourseInput("Salsa 1", "salsa-la", "", ""), ApiJson.Default.CourseInput), ApiJson.Default.CourseDto);
+        LessonDto lesson = await Read(await admin.PostAsJsonAsync(ApiRoutes.Lessons.Base,
+            new LessonInput(course.Id, 1, new DateOnly(2026, 11, 5), "Basis", "", []), ApiJson.Default.LessonInput), ApiJson.Default.LessonDto);
+        MomentDto moment = await Read(await admin.PostAsJsonAsync(ApiRoutes.Moments.Base,
+            new MomentInput(new DateOnly(2026, 12, 5), MomentKinds.Party, "", "Feest", "", null, [], null), ApiJson.Default.MomentInput), ApiJson.Default.MomentDto);
+
+        System.Xml.Linq.XDocument sitemap = System.Xml.Linq.XDocument.Parse(await Client().GetStringAsync(ApiRoutes.Sitemap));
+        System.Xml.Linq.XNamespace ns = "http://www.sitemaps.org/schemas/sitemap/0.9";
+        List<string> urls = [.. sitemap.Descendants(ns + "loc").Select(l => l.Value)];
+        CollectionAssert.Contains(urls, "https://localhost/");
+        CollectionAssert.Contains(urls, "https://localhost/salsa/pasjes/rechtsdraai");
+        CollectionAssert.Contains(urls, $"https://localhost/salsa/lessen/{lesson.Id}");
+        CollectionAssert.Contains(urls, $"https://localhost/dagboek/{moment.Slug}");
+        Assert.IsFalse(urls.Any(u => u.Contains("beheer") || u.Contains("editor")));
+
+        string robots = await Client().GetStringAsync(ApiRoutes.Robots);
+        StringAssert.Contains(robots, "Disallow: /beheer");
+        StringAssert.Contains(robots, "Sitemap: https://localhost/sitemap.xml");
+    }
+
+    [TestMethod]
     public async Task UnknownApiPathsAre404AndPagesFallBackToTheApp()
     {
         HttpClient client = Client();

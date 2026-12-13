@@ -15,6 +15,10 @@ public static class ApiRoutes
     /// address feed readers look for.</summary>
     public const string Feed = "/feed.xml";
 
+    /// <summary>For search engines: every page worth listing, and what they may not crawl.</summary>
+    public const string Sitemap = "/sitemap.xml";
+    public const string Robots = "/robots.txt";
+
     public static class Catalog
     {
         public const string Base = Root + "/catalog";

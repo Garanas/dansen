@@ -149,6 +149,7 @@ app.MapDiaryEndpoints();
 app.MapMusicEndpoints();
 app.MapTipEndpoints();
 app.MapFeedEndpoints();
+app.MapSearchEndpoints();
 app.MapGet(ApiRoutes.Health, () => Results.Text("ok"));
 
 // Unknown API paths are a 404; every other path is a page of the app: index.html with that page's title,
