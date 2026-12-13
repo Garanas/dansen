@@ -1,0 +1,116 @@
+@implements IDisposable
+@inject CatalogService Catalogs
+@inject SessionService Sessions
+
+@* Every screen of Beheer (/beheer and /beheer/{part}): the sign-in until the administrator is signed in, then
+   the title, "Uitloggen" and the menu of screens, and the screen itself, which gets the catalog. *@
+<PageTitle>@(Title is null ? "Beheer" : $"{Title} · Beheer") · Dansen</PageTitle>
+
+@if (catalog is null)
+{
+    <Loading Error="@error" />
+}
+else if (!Sessions.Session.IsAdmin)
+{
+    <section class="page narrow">
+        <p class="eyebrow">Beheer</p>
+        <h1>@(Title ?? "Beheer")</h1>
+        @if (!Sessions.Session.LoginAvailable)
+        {
+            <p class="lead">Inloggen staat uit: er is op deze server geen beheerderswachtwoord ingesteld.</p>
+        }
+        else
+        {
+            <p class="lead">Log in om het dagboek, de lessen en de tips aan te passen. Bekijken kan iedereen.</p>
+            <form class="card login" @onsubmit="LoginAsync" @onsubmit:preventDefault>
+                <label class="field">
+                    <span>Wachtwoord</span>
+                    <input class="input" type="password" autocomplete="current-password" @bind="password" required />
+                </label>
+                @if (message is not null)
+                {
+                    <p class="error" role="alert">@message</p>
+                }
+                <button type="submit" class="btn-primary" disabled="@busy">Inloggen</button>
+            </form>
+        }
+    </section>
+}
+else
+{
+    <section class="page">
+        <div class="row between">
+            <div>
+                <p class="eyebrow">@if (Title is null)
+                    {
+                        <text>Beheer</text>
+                    }
+                    else
+                    {
+                        <a class="crumb-link" href="@Links.Admin()">Beheer</a>
+                    }</p>
+                <h1>@(Title ?? "Beheer")</h1>
+            </div>
+            <button type="button" class="btn-secondary" @onclick="LogoutAsync">Uitloggen</button>
+        </div>
+        @if (Title is not null)
+        {
+            <nav class="tabs" aria-label="Onderdeel">
+                @foreach ((string part, string name, _) in Links.AdminParts)
+                {
+                    <NavLink class="tab" ActiveClass="on" href="@Links.Admin(part)">@name</NavLink>
+                }
+            </nav>
+        }
+        @if (Lead is not null)
+        {
+            <p class="lead">@Lead</p>
+        }
+    </section>
+    <section class="page @(Narrow ? "narrow" : "")">
+        @ChildContent?.Invoke(catalog)
+    </section>
+}
+
+@code {
+    /// <summary>The screen's name; none on Beheer's own front page.</summary>
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public string? Lead { get; set; }
+    [Parameter] public bool Narrow { get; set; }
+    [Parameter] public RenderFragment<Catalog>? ChildContent { get; set; }
+
+    private Catalog? catalog;
+    private string? error, message;
+    private string password = "";
+    private bool busy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Sessions.Changed += StateHasChanged;
+        try
+        {
+            catalog = await Catalogs.GetAsync();
+            await Sessions.RefreshAsync();
+        }
+        catch (HttpRequestException)
+        {
+            error = "Beheer kon niet geladen worden.";
+        }
+    }
+
+    private async Task LoginAsync()
+    {
+        busy = true;
+        message = await Sessions.LoginAsync(password);
+        password = "";
+        busy = false;
+    }
+
+    private async Task LogoutAsync()
+    {
+        await Sessions.LogoutAsync();
+        message = null;
+    }
+
+    public void Dispose() => Sessions.Changed -= StateHasChanged;
+}

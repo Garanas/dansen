@@ -40,7 +40,7 @@ public sealed class TipsTests
         await visitor.Locator(".lesson-tips .tip").Filter(new() { HasText = Quote }).WaitForAsync();
 
         // A moment ticks the same quote.
-        await page.GotoAsync(Site.BaseUrl + "/beheer?deel=dagboek");
+        await page.GetByRole(AriaRole.Navigation, new() { Name = "Onderdeel" }).GetByRole(AriaRole.Link, new() { Name = "Dagboek" }).ClickAsync();
         await page.Locator(".admin-moments li").Filter(new() { HasText = "Mijn eerste salsafeest" })
             .GetByRole(AriaRole.Button, new() { Name = "Aanpassen" }).ClickAsync();
         await page.Locator(".tip-picks label").Filter(new() { HasText = Quote }).GetByRole(AriaRole.Checkbox).CheckAsync();

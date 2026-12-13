@@ -77,6 +77,23 @@ public static class Links
     /// <summary>One piece of music on the music page.</summary>
     public static string MusicItem(int id) => $"muziek#muziek-{id}";
 
+    /// <summary>Beheer, or one of its screens: beheer/lessen, beheer/dagboek, … (<see cref="AdminParts"/>).</summary>
+    public static string Admin(string? part = null) => part is null ? "beheer" : $"beheer/{part}";
+
+    /// <summary>Beheer's Tips screen, with a new tip for this lesson.</summary>
+    public static string AdminTipForLesson(int lessonId) => $"beheer/tips?les={lessonId}";
+
+    /// <summary>The screens of Beheer, in the order of its menu: address, name and what is kept there.</summary>
+    public static readonly IReadOnlyList<(string Part, string Name, string About)> AdminParts =
+    [
+        ("lessen", "Lessen", "Cursussen en hun lessen: datum, pasjes en tips. Een les met een datum staat in het dagboek."),
+        ("dagboek", "Dagboek", "Feesten, workshops en avonden oefenen, met een foto en een verhaal."),
+        ("tips", "Tips", "Tips en quotes, en de mensen van wie ze komen."),
+        ("plekken", "Plekken", "Dansscholen, zalen en cafés op de kaart."),
+        ("muziek", "Muziek", "Nummers, albums en afspeellijsten om op te dansen."),
+        ("over-mij", "Over mij", "De kop van de voorpagina: naam, foto en een paar zinnen."),
+    ];
+
     /// <summary>All tips, filtered by dance and kind (tips?dans=bachata&amp;soort=quote).</summary>
     public static string Tips(string? dance = null, string? kind = null)
     {

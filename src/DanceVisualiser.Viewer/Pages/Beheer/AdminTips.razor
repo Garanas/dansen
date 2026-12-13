@@ -1,0 +1,8 @@
+@page "/beheer/tips"
+
+<AdminFrame Title="Tips" Context="catalog"><TipsAdmin Catalog="catalog" LessonId="Les" /></AdminFrame>
+
+@code {
+    /// <summary>The lesson a new tip is for (beheer/tips?les=3), from "Tip toevoegen" under a lesson.</summary>
+    [SupplyParameterFromQuery] public int? Les { get; set; }
+}

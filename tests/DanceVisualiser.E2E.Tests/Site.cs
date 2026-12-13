@@ -93,19 +93,13 @@ public static class Site
     public static ILocator Field(IPage page, string label) =>
         page.Locator($"label.field:has(> span:text-is(\"{label}\")) :is(input, select, textarea)");
 
-    /// <summary>Opens /beheer (or a part of it) signed in as the administrator.</summary>
-    public static async Task<IPage> AdminAsync(string part = "")
+    /// <summary>Opens a screen of Beheer (/beheer/lessen, /beheer/dagboek, …) signed in as the administrator.</summary>
+    public static async Task<IPage> AdminAsync(string part = "lessen")
     {
-        IPage page = await OpenAsync("beheer");
+        IPage page = await OpenAsync($"beheer/{part}");
         await page.GetByLabel("Wachtwoord").FillAsync(Password);
         await page.GetByRole(AriaRole.Button, new() { Name = "Inloggen" }).ClickAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Uitloggen" }).WaitForAsync();
-        if (part.Length > 0)
-        {
-            await page.GotoAsync($"{BaseUrl}/beheer?deel={part}");
-            await page.GetByRole(AriaRole.Button, new() { Name = "Uitloggen" }).WaitForAsync();
-        }
-
         return page;
     }
 }

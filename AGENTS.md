@@ -40,7 +40,7 @@ github.com/Garanas/jipwijnia-vps (Traefik, compose, the deploy key).
 - **Diary and profile:** SQLite as well. A moment (`feest`, `workshop`, `oefenen`, `anders`) has a
   date, a story and figures of one dance; its slug (`dagboek/{slug}`) is fixed when it is made. The
   diary page also lists every dated lesson, as `les`. The profile is the head of the home page (one
-  row; empty until filled in under `/beheer?deel=over-mij`). A tip marked `featured` is quoted on the
+  row; empty until filled in under `/beheer/over-mij`). A tip marked `featured` is quoted on the
   home page.
 - **Places:** SQLite as well: a name, a town and a latitude/longitude (rounded to 6 decimals). A
   course and a moment can each point at one (`LocationId`); deleting a place sets those to null
@@ -185,7 +185,9 @@ memory for API details).
    knob (the circle in front of it) and the balance diamond, and check that the floor, the panel,
    the validation box and the YAML update. `editfloor.js` draws with `stage.js`'s exported helpers
    (`anchor`, `drawer`, …): keep those exports when changing `stage.js`.
-5. For `/beheer`: sign in with `oefenen-thuis`; under Tips add a person and a quote from them, under a
+5. For `/beheer`: sign in with `oefenen-thuis`. Each part has its own screen (`/beheer/lessen`, `/beheer/dagboek`,
+   `/beheer/tips`, `/beheer/plekken`, `/beheer/muziek`, `/beheer/over-mij`, in `Links.AdminParts`, inside
+   `Components/AdminFrame.razor`; old `beheer?deel=…` addresses go on to them); under Tips add a person and a quote from them, under a
    lesson follow "Tip toevoegen" and tick tips in the lesson's form; under Dagboek add a moment
    with a photo; under Plekken search an address (Nominatim, from the browser), click the map and
    save; under Muziek paste a link (title and cover fill in), save, tick it in a moment and play it on
