@@ -23,7 +23,11 @@ const css = name => getComputedStyle(document.documentElement).getPropertyValue(
 const netherlands = [52.2, 5.3];
 
 function baseMap(L, el, options) {
-  const map = L.map(el, { scrollWheelZoom: false, ...options });
+  // On a touch screen one finger scrolls the page past the map and two move it: without one-finger dragging
+  // Leaflet leaves the page its pan (touch-action: pan-x pan-y), and its pinch zooms and moves the map.
+  const touch = matchMedia('(pointer: coarse)').matches;
+  const map = L.map(el, { scrollWheelZoom: false, dragging: !touch, ...options });
+  if (touch) twoFingerHint(map);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
@@ -31,6 +35,25 @@ function baseMap(L, el, options) {
   // Wheel zoom only after a click in the map, so scrolling the page does not get stuck in it.
   map.once('focus', () => map.scrollWheelZoom.enable());
   return map;
+}
+
+// "Twee vingers" over the map for a moment when one finger slides over it, as the page scrolls on.
+function twoFingerHint(map) {
+  const el = map.getContainer();
+  const hint = document.createElement('div');
+  hint.className = 'map-hint';
+  hint.setAttribute('aria-hidden', 'true');
+  hint.textContent = 'Gebruik twee vingers om de kaart te bewegen';
+  el.appendChild(hint);
+  let timer = 0, one = false;
+  const hide = () => hint.classList.remove('on');
+  el.addEventListener('touchstart', e => { one = e.touches.length === 1; if (!one) hide(); }, { passive: true });
+  el.addEventListener('touchmove', e => {
+    if (!one || e.touches.length !== 1) return;
+    hint.classList.add('on');
+    clearTimeout(timer);
+    timer = setTimeout(hide, 1500);
+  }, { passive: true });
 }
 
 function dot(L, lat, lng) {

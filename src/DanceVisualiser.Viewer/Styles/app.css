@@ -527,6 +527,8 @@
   .map { position: relative; z-index: 0; width: 100%; height: 320px; border-radius: 18px; border: 1px solid var(--th-edge); overflow: hidden; background: var(--th-raised); }
   .map.big-map { height: clamp(320px, 55vh, 520px); }
   .map.small-map { height: 240px; }
+  .map-hint { position: absolute; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 24px; background: rgb(0 0 0 / .45); color: #fff; font-weight: 600; text-align: center; pointer-events: none; opacity: 0; transition: opacity .2s; }
+  .map-hint.on { opacity: 1; }
   /* Tailwind's preflight makes images fluid; Leaflet's tiles need their own size. */
   .map img { max-width: none; max-height: none; }
   .map .leaflet-container, .map.leaflet-container { font: 13px var(--font-sans); background: var(--th-raised); }
