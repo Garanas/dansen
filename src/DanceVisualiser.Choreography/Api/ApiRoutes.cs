@@ -11,6 +11,10 @@ public static class ApiRoutes
 
     public const string Health = "/healthz";
 
+    /// <summary>The diary as an RSS feed: moments and dated lessons, newest first. Outside the root, at the
+    /// address feed readers look for.</summary>
+    public const string Feed = "/feed.xml";
+
     public static class Catalog
     {
         public const string Base = Root + "/catalog";

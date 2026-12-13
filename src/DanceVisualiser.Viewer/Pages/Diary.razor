@@ -18,6 +18,8 @@ else
         <p class="eyebrow">Dagboek</p>
         <h1>Mijn dansdagboek</h1>
         <p class="lead">Wat ik leerde en meemaakte: lessen, feesten, workshops en avonden oefenen.</p>
+        @* The feed is the server's, not a page of the app: a new tab keeps the router out of it. *@
+        <p class="small"><a class="link feed-link" href="@ApiRoutes.Feed" target="_blank" rel="alternate" type="application/rss+xml">Volg mijn dagboek via RSS</a></p>
 
         @if (Kinds.Count > 1)
         {

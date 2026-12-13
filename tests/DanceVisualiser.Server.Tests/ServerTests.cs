@@ -428,6 +428,35 @@ public sealed class ServerTests
     }
 
     [TestMethod]
+    public async Task TheFeedListsMomentsAndDatedLessonsNewestFirst()
+    {
+        HttpClient admin = await SignedIn(Client());
+        CourseDto course = await Read(await admin.PostAsJsonAsync(ApiRoutes.Courses.Base,
+            new CourseInput("Salsa 1", "salsa-la", "", ""), ApiJson.Default.CourseInput), ApiJson.Default.CourseDto);
+        LessonDto lesson = await Read(await admin.PostAsJsonAsync(ApiRoutes.Lessons.Base,
+            new LessonInput(course.Id, 2, new DateOnly(2026, 11, 12), "Rechtsdraai", "Draai op 5 & 6.", ["rechtsdraai"]), ApiJson.Default.LessonInput), ApiJson.Default.LessonDto);
+        await Read(await admin.PostAsJsonAsync(ApiRoutes.Lessons.Base,
+            new LessonInput(course.Id, 3, null, "Zonder datum", "", []), ApiJson.Default.LessonInput), ApiJson.Default.LessonDto);
+        MomentDto moment = await Read(await admin.PostAsJsonAsync(ApiRoutes.Moments.Base,
+            new MomentInput(new DateOnly(2026, 12, 5), MomentKinds.Party, "Café", "Mijn eerste feest", "Eerst keek ik.\n\nToen danste ik.", null, [], null),
+            ApiJson.Default.MomentInput), ApiJson.Default.MomentDto);
+
+        HttpResponseMessage response = await Client().GetAsync(ApiRoutes.Feed);
+        Assert.AreEqual("application/rss+xml", response.Content.Headers.ContentType?.MediaType);
+        System.Xml.Linq.XDocument feed = System.Xml.Linq.XDocument.Parse(await response.Content.ReadAsStringAsync());
+        List<System.Xml.Linq.XElement> items = [.. feed.Descendants("item")];
+
+        // The lesson without a date is not in the diary, so not in the feed either.
+        CollectionAssert.AreEqual(new[] { "Mijn eerste feest", "Les 2: Rechtsdraai · Salsa 1" }, items.Select(i => (string)i.Element("title")!).ToArray());
+        Assert.AreEqual($"https://localhost/dagboek/{moment.Slug}", (string)items[0].Element("link")!);
+        Assert.AreEqual("Sat, 05 Dec 2026 12:00:00 GMT", (string)items[0].Element("pubDate")!);
+        Assert.AreEqual("Feest, Café", (string)items[0].Element("category")!);
+        Assert.AreEqual("<p>Eerst keek ik.</p><p>Toen danste ik.</p>", (string)items[0].Element("description")!);
+        Assert.AreEqual($"https://localhost/salsa/lessen/{lesson.Id}", (string)items[1].Element("link")!);
+        StringAssert.Contains((string)items[1].Element("description")!, "Pasjes: Rechtsdraai");
+    }
+
+    [TestMethod]
     public async Task UnknownApiPathsAre404AndPagesFallBackToTheApp()
     {
         HttpClient client = Client();
