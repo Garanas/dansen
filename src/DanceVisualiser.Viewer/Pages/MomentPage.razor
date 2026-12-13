@@ -163,6 +163,11 @@ else
                 }
             }
 
+            // The lists read as empty when they could not load: say so, rather than "nothing here yet".
+            if (DiaryData.Failed || Lessons.Failed)
+            {
+                throw new HttpRequestException("De lijsten konden niet geladen worden.");
+            }
             catalog = loaded;
         }
         catch (HttpRequestException)

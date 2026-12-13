@@ -87,6 +87,11 @@ else
             locations = await loadLocations;
             points = locations.Select(l => MapPoint.From(l, Here(l).Take(3)
                 .Select(e => ($"{Dutch.DayMonth(e.Date)}: {e.Title}", e.Href)).Append(("Alles hier", Links.Places(l.Id))).ToList())).ToList();
+            // The lists read as empty when they could not load: say so, rather than "nothing here yet".
+            if (DiaryData.Failed || Lessons.Failed)
+            {
+                throw new HttpRequestException("De lijsten konden niet geladen worden.");
+            }
             catalog = loaded;
         }
         catch (HttpRequestException)

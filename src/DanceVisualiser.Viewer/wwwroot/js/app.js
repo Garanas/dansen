@@ -51,6 +51,7 @@ window.dansen = {
     return await window.dansen.copy(data.url) ? 'copied' : 'failed';
   },
   canShare() { return !!navigator.share; },
+  online() { return navigator.onLine !== false; },
 
   // On a phone the menu scrolls sideways (Layout/AppHeader.razor): keep the page's own pill in view, clear of
   // the faded edge. After the next frame, when every menu link has its new class.

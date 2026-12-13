@@ -1,16 +1,45 @@
-@* Shown while the catalog loads, or when it could not. *@
-<section class="page">
-    @if (Error is null)
-    {
+@inject IJSRuntime JS
+
+@* Shown while a page loads its data, or when it could not: without a connection that is what it says,
+   otherwise the page's own sentence ("Het dagboek kon niet geladen worden.") and a hint why. *@
+@if (Error is null)
+{
+    <section class="page">
         <p class="muted loading"><span class="dot" aria-hidden="true"></span> Laden…</p>
-    }
-    else
-    {
-        <h1>Er ging iets mis</h1>
-        <p class="lead">@Error Probeer het later nog eens.</p>
-    }
-</section>
+    </section>
+}
+else if (offline)
+{
+    <PageTitle>Geen verbinding · Dansen</PageTitle>
+    <Problem Kind="ProblemKind.Offline" Title="Geen verbinding">
+        Je lijkt offline te zijn. Zodra je weer verbinding hebt, kun je het opnieuw proberen.
+    </Problem>
+}
+else
+{
+    <PageTitle>Er ging iets mis · Dansen</PageTitle>
+    <Problem Kind="ProblemKind.Failed" Title="Er ging iets mis">
+        @Error Misschien wordt de site net bijgewerkt; probeer het over een minuutje nog eens.
+    </Problem>
+}
 
 @code {
     [Parameter] public string? Error { get; set; }
+
+    private bool offline;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Error is not null)
+        {
+            try
+            {
+                offline = !await JS.InvokeAsync<bool>("dansen.online");
+            }
+            catch (JSException)
+            {
+                offline = false;
+            }
+        }
+    }
 }

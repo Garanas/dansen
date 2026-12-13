@@ -28,12 +28,17 @@ self.addEventListener('fetch', event => {
 });
 
 function offline() {
+  // The same two lost feet as Components/Problem.razor, with the site's colours (no CSS of the site offline).
   const html = `<!DOCTYPE html><html lang="nl"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>Dansen</title>
-<style>body{font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;
-background:#fbf8f4;color:#1e1b18;text-align:center}@media (prefers-color-scheme:dark){body{background:#171412;color:#f3eee8}}
-button{font:inherit;padding:.5rem 1.25rem;border-radius:999px;border:1px solid currentColor;background:none;color:inherit;cursor:pointer}</style>
-</head><body><main><p>Geen verbinding. Dansen laadt weer zodra je online bent.</p>
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>Geen verbinding · Dansen</title>
+<style>body{font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;padding:0 24px;
+background:#fbf8f4;color:#1e1b18;text-align:center}main{max-width:420px}h1{font-size:26px;margin:12px 0 8px}p{color:#6b635b;line-height:1.5}
+svg{width:160px}.t{fill:none;stroke:#b3aaa0;stroke-width:2;stroke-dasharray:2 7;stroke-linecap:round}
+button{font:600 15px system-ui,sans-serif;min-height:44px;padding:0 22px;border-radius:999px;border:0;background:#c2362f;color:#fff;cursor:pointer}
+@media (prefers-color-scheme:dark){body{background:#171412;color:#f3eee8}p{color:#b3aaa0}.t{stroke:#6b635b}}</style>
+</head><body><main><svg viewBox="0 0 160 110" aria-hidden="true"><path class="t" d="M10 98c22-6 30-30 52-30s30 22 52 8 22-40 38-52"/>
+<ellipse cx="58" cy="54" rx="10" ry="17" fill="#2a6fd0" transform="rotate(-26 58 54)"/><ellipse cx="100" cy="44" rx="10" ry="17" fill="#d4467e" transform="rotate(34 100 44)"/></svg>
+<h1>Geen verbinding</h1><p>Je lijkt offline te zijn. Zodra je weer verbinding hebt, laadt Dansen gewoon weer.</p>
 <button onclick="location.reload()">Opnieuw proberen</button></main></body></html>`;
   return new Response(html, { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 }

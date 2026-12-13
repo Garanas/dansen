@@ -27,14 +27,21 @@ public sealed class DiaryService(HttpClient http)
 
     public void Invalidate() => (moments, locations, music, profile, tips) = (null, null, null, null, null);
 
+    /// <summary>Whether the last load of any list failed. A failed list reads as empty, so a page that only
+    /// borrows from it still shows; a page built on it asks this and shows the error instead.</summary>
+    public bool Failed { get; private set; }
+
     private async Task<IReadOnlyList<TipDto>> LoadTipsAsync()
     {
         try
         {
-            return await http.GetFromJsonAsync(ApiRoutes.Tips.Base, ApiJson.Default.ListTipDto) ?? [];
+            var loaded = await http.GetFromJsonAsync(ApiRoutes.Tips.Base, ApiJson.Default.ListTipDto) ?? [];
+            Failed = false;
+            return loaded;
         }
         catch (HttpRequestException)
         {
+            Failed = true;
             tips = null;
             return [];
         }
@@ -44,10 +51,13 @@ public sealed class DiaryService(HttpClient http)
     {
         try
         {
-            return await http.GetFromJsonAsync(ApiRoutes.Music.Base, ApiJson.Default.ListMusicDto) ?? [];
+            var loaded = await http.GetFromJsonAsync(ApiRoutes.Music.Base, ApiJson.Default.ListMusicDto) ?? [];
+            Failed = false;
+            return loaded;
         }
         catch (HttpRequestException)
         {
+            Failed = true;
             music = null;
             return [];
         }
@@ -57,10 +67,13 @@ public sealed class DiaryService(HttpClient http)
     {
         try
         {
-            return await http.GetFromJsonAsync(ApiRoutes.Locations.Base, ApiJson.Default.ListLocationDto) ?? [];
+            var loaded = await http.GetFromJsonAsync(ApiRoutes.Locations.Base, ApiJson.Default.ListLocationDto) ?? [];
+            Failed = false;
+            return loaded;
         }
         catch (HttpRequestException)
         {
+            Failed = true;
             locations = null;
             return [];
         }
@@ -70,10 +83,13 @@ public sealed class DiaryService(HttpClient http)
     {
         try
         {
-            return await http.GetFromJsonAsync(ApiRoutes.Moments.Base, ApiJson.Default.ListMomentDto) ?? [];
+            var loaded = await http.GetFromJsonAsync(ApiRoutes.Moments.Base, ApiJson.Default.ListMomentDto) ?? [];
+            Failed = false;
+            return loaded;
         }
         catch (HttpRequestException)
         {
+            Failed = true;
             moments = null;
             return [];
         }
@@ -83,10 +99,13 @@ public sealed class DiaryService(HttpClient http)
     {
         try
         {
-            return await http.GetFromJsonAsync(ApiRoutes.Profile.Base, ApiJson.Default.ProfileDto) ?? ProfileDto.Empty;
+            var loaded = await http.GetFromJsonAsync(ApiRoutes.Profile.Base, ApiJson.Default.ProfileDto) ?? ProfileDto.Empty;
+            Failed = false;
+            return loaded;
         }
         catch (HttpRequestException)
         {
+            Failed = true;
             profile = null;
             return ProfileDto.Empty;
         }

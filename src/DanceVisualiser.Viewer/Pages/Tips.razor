@@ -96,6 +96,11 @@ else
             courses = await Lessons.GetAsync();
             tips = await loadTips;
             moments = await loadMoments;
+            // The lists read as empty when they could not load: say so, rather than "nothing here yet".
+            if (DiaryData.Failed || Lessons.Failed)
+            {
+                throw new HttpRequestException("De lijsten konden niet geladen worden.");
+            }
             catalog = await Catalogs.GetAsync();
         }
         catch (HttpRequestException)

@@ -1,0 +1,43 @@
+@inject NavigationManager Nav
+
+@* A friendly dead end, for a page that does not exist, a load that failed or no connection: two feet that lost
+   the floor, what happened, and a way on. NotFoundPage and Loading use it; so does the router (App.razor). *@
+<section class="page problem" role="@(Kind == ProblemKind.NotFound ? null : "alert")">
+    @if (Crumb is not null)
+    {
+        <p class="crumb">@Crumb</p>
+    }
+    <div class="problem-body">
+        <svg class="problem-art" viewBox="0 0 160 110" aria-hidden="true">
+            <path class="problem-trail" d="M10 98c22-6 30-30 52-30s30 22 52 8 22-40 38-52" />
+            <ellipse class="problem-foot left" cx="58" cy="54" rx="10" ry="17" transform="rotate(-26 58 54)" />
+            <ellipse class="problem-foot right" cx="100" cy="44" rx="10" ry="17" transform="rotate(34 100 44)" />
+            <text class="problem-mark" x="132" y="44">@(Kind switch { ProblemKind.NotFound => "?", ProblemKind.Offline => "…", _ => "!" })</text>
+        </svg>
+        <h1>@Title</h1>
+        <p class="lead">@ChildContent</p>
+        <div class="problem-actions">
+            @if (Kind != ProblemKind.NotFound)
+            {
+                <button type="button" class="btn-primary" @onclick="() => Nav.Refresh(forceReload: true)">Opnieuw proberen</button>
+            }
+            @if (Actions is not null)
+            {
+                @Actions
+            }
+            else
+            {
+                <a class="btn-secondary" href="">Naar de voorpagina</a>
+            }
+        </div>
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public ProblemKind Kind { get; set; } = ProblemKind.NotFound;
+    [Parameter] public RenderFragment? Crumb { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    /// <summary>Where to go instead; the home page when left out.</summary>
+    [Parameter] public RenderFragment? Actions { get; set; }
+}
