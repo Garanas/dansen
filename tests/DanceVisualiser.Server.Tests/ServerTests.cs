@@ -30,6 +30,8 @@ public sealed class ServerTests
             builder.UseEnvironment("Testing");
             builder.UseSetting("Data:Path", dataPath);
             builder.UseSetting("Admin:PasswordHash", Hash);
+            // The app's own index.html, which the server fills in per page; in a publish it sits in wwwroot.
+            builder.UseWebRoot(ViewerWebRoot());
             // The tests never go on the internet: YouTube and Spotify are played by FakeMusicServices.
             builder.ConfigureTestServices(services => services.AddHttpClient<MusicLookup>().ConfigurePrimaryHttpMessageHandler(() => new FakeMusicServices()));
         });
@@ -47,6 +49,21 @@ public sealed class ServerTests
         catch (IOException)
         {
         }
+    }
+
+    /// <summary>src/DanceVisualiser.Viewer/wwwroot, found by walking up from the test's folder.</summary>
+    private static string ViewerWebRoot()
+    {
+        for (DirectoryInfo? dir = new(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+        {
+            string candidate = Path.Combine(dir.FullName, "src", "DanceVisualiser.Viewer", "wwwroot");
+            if (Directory.Exists(candidate))
+            {
+                return candidate;
+            }
+        }
+
+        throw new DirectoryNotFoundException("src/DanceVisualiser.Viewer/wwwroot");
     }
 
     private HttpClient Client() => factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
@@ -454,6 +471,36 @@ public sealed class ServerTests
         Assert.AreEqual("<p>Eerst keek ik.</p><p>Toen danste ik.</p>", (string)items[0].Element("description")!);
         Assert.AreEqual($"https://localhost/salsa/lessen/{lesson.Id}", (string)items[1].Element("link")!);
         StringAssert.Contains((string)items[1].Element("description")!, "Pasjes: Rechtsdraai");
+    }
+
+    [TestMethod]
+    public async Task EveryPageHasItsOwnTitleDescriptionAndPreview()
+    {
+        HttpClient admin = await SignedIn(Client());
+        MomentDto moment = await Read(await admin.PostAsJsonAsync(ApiRoutes.Moments.Base,
+            new MomentInput(new DateOnly(2026, 12, 5), MomentKinds.Party, "", "Mijn eerste feest & meer", "Eerst keek ik.\n\nToen danste ik.", null, [], null),
+            ApiJson.Default.MomentInput), ApiJson.Default.MomentDto);
+
+        HttpClient visitor = Client();
+        HttpResponseMessage figure = await visitor.GetAsync("/salsa/pasjes/rechtsdraai");
+        Assert.AreEqual(HttpStatusCode.OK, figure.StatusCode);
+        string html = await figure.Content.ReadAsStringAsync();
+        StringAssert.Contains(html, "<title>Rechtsdraai &#183; Salsa LA &#183; Dansen</title>");
+        StringAssert.Contains(html, "<link rel=\"canonical\" href=\"https://localhost/salsa/pasjes/rechtsdraai\" />");
+        StringAssert.Contains(html, "<meta name=\"description\" content=\"Een volle draai rechtsom");
+        Assert.AreEqual(1, html.Split("<meta name=\"description\"").Length - 1, "one description, not two");
+
+        string story = await visitor.GetStringAsync($"/dagboek/{moment.Slug}");
+        StringAssert.Contains(story, "<meta property=\"og:title\" content=\"Mijn eerste feest &amp; meer &#183; Dansen\" />");
+        StringAssert.Contains(story, "<meta property=\"og:description\" content=\"Eerst keek ik.\" />");
+        StringAssert.Contains(story, "<meta property=\"og:type\" content=\"article\" />");
+
+        // Pages that do not exist are a 404 with the app in them; Beheer is not for search engines.
+        HttpResponseMessage missing = await visitor.GetAsync("/salsa/pasjes/bestaat-niet");
+        Assert.AreEqual(HttpStatusCode.NotFound, missing.StatusCode);
+        StringAssert.Contains(await missing.Content.ReadAsStringAsync(), "<meta name=\"robots\" content=\"noindex\" />");
+        Assert.AreEqual(HttpStatusCode.NotFound, (await visitor.GetAsync($"/dagboek/bestaat-niet")).StatusCode);
+        StringAssert.Contains(await visitor.GetStringAsync("/beheer/lessen"), "<meta name=\"robots\" content=\"noindex\" />");
     }
 
     [TestMethod]

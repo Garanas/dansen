@@ -151,11 +151,31 @@ app.MapTipEndpoints();
 app.MapFeedEndpoints();
 app.MapGet(ApiRoutes.Health, () => Results.Text("ok"));
 
-// Unknown API paths are a 404; every other path is a page of the app.
+// Unknown API paths are a 404; every other path is a page of the app: index.html with that page's title,
+// description and share picture in its head (Pages/PageHead.cs), so a crawler or a link preview sees what
+// the page is about. A figure, lesson or moment that does not exist is a 404 with the same app.
 app.Map(ApiRoutes.Unknown, () => Results.NotFound());
-app.MapFallbackToFile("index.html", new StaticFileOptions
+string? indexHtml = null;
+app.MapFallback(async (HttpContext context, DanceDb db, Catalog pages, CancellationToken ct) =>
 {
-    OnPrepareResponse = context => context.Context.Response.Headers.CacheControl = "no-cache",
+    if (indexHtml is null || app.Environment.IsDevelopment())
+    {
+        Microsoft.Extensions.FileProviders.IFileInfo file = app.Environment.WebRootFileProvider.GetFileInfo("index.html");
+        if (!file.Exists)
+        {
+            return Results.NotFound();
+        }
+
+        using StreamReader reader = new(file.CreateReadStream());
+        indexHtml = await reader.ReadToEndAsync(ct);
+    }
+
+    string site = $"{context.Request.Scheme}://{context.Request.Host}{context.Request.PathBase}/";
+    string path = context.Request.Path.Value ?? "/";
+    DanceVisualiser.Server.Pages.PageHead head = await DanceVisualiser.Server.Pages.PageHead.ForAsync(path, db, pages, ct);
+    context.Response.Headers.CacheControl = "no-cache";
+    context.Response.StatusCode = head.Found ? StatusCodes.Status200OK : StatusCodes.Status404NotFound;
+    return Results.Content(head.Apply(indexHtml, site, path), "text/html; charset=utf-8", System.Text.Encoding.UTF8, context.Response.StatusCode);
 });
 
 app.Run();
