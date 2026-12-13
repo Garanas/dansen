@@ -333,7 +333,11 @@
   @media (max-width: 1100px) { .editor-grid { grid-template-columns: minmax(0, 1fr); } }
 
   /* Home: a personal front door (docs/design/hoofdscherm-d.html) */
-  .home-hero { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 44px; align-items: center; max-width: 940px; margin: 8px auto 56px; }
+  /* The photo beside the title and the text; on a phone beside the title only, the text under both. */
+  .home-hero { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "photo title" "photo text"; column-gap: 44px; max-width: 940px; margin: 8px auto 56px; }
+  .home-hero > :is(.portrait, .avatar) { grid-area: photo; align-self: center; }
+  .hero-title { grid-area: title; align-self: end; }
+  .hero-text { grid-area: text; align-self: start; }
   .home-hero h1 { font-size: clamp(32px, 4.6vw, 50px); text-wrap: balance; }
   .home-hero .lead { margin-top: 16px; font-size: 18px; }
   .avatar { display: grid; place-items: center; width: 132px; height: 132px; border-radius: 50%; background: linear-gradient(135deg, var(--viz-1), var(--viz-5)); color: #fff; font: 700 52px var(--font-display); }
@@ -368,9 +372,12 @@
   .held-mark { font: 800 64px/.6 var(--font-display); color: var(--th-primary); }
   .held-quote { font: 600 clamp(18px, 2vw, 22px)/1.35 var(--font-display); margin-bottom: 6px; }
   @media (max-width: 860px) {
-    .home-hero { grid-template-columns: minmax(0, 1fr); gap: 24px; margin-bottom: 36px; }
-    .avatar { width: 96px; height: 96px; font-size: 40px; }
-    .portrait { width: 132px; height: 156px; }
+    .home-hero { grid-template-areas: "photo title" "text text"; column-gap: 18px; margin-bottom: 36px; }
+    .hero-title { align-self: center; }
+    .home-hero h1 { font-size: clamp(24px, 6.4vw, 34px); }
+    .avatar { width: 88px; height: 88px; font-size: 36px; }
+    .portrait { width: 96px; height: 116px; border-radius: 20px; }
+    .hero-text .lead { margin-top: 18px; font-size: 17px; }
     .doors, .latest-grid { grid-template-columns: minmax(0, 1fr); }
     .held { grid-template-columns: minmax(0, 1fr); }
   }

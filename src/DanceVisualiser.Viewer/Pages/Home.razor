@@ -33,12 +33,15 @@ else
                 }
             </span>
         }
-        <div>
+        @* Two parts, so a phone can put the greeting and the title beside the photo and the rest under both. *@
+        <div class="hero-title">
             @if (profile.Name.Length > 0)
             {
                 <p class="eyebrow">Hoi, ik ben @profile.Name</p>
             }
             <h1>@(profile.Headline.Length > 0 ? profile.Headline : "Dansen, tel voor tel")</h1>
+        </div>
+        <div class="hero-text">
             <p class="lead">@(profile.Intro.Length > 0 ? profile.Intro : "Pasjes van salsa en bachata van bovenaf gezien: waar je voeten op elke tel heen gaan, als leider of als volger.")</p>
             @if (profile.Facts.Count > 0)
             {
