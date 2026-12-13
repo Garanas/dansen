@@ -75,14 +75,17 @@ else
                         {
                             <p class="note">Dit pasje is een schets: nog niet nagekeken door een docent.</p>
                         }
-                        <details>
-                            <summary>Uitleg, stap voor stap</summary>
-                            @foreach (TranscriptParagraph p in current.Transcript)
-                            {
-                                <h3>@p.Heading</h3>
-                                <p>@p.Text</p>
-                            }
-                        </details>
+                        @if (current.Transcript.Count > 0)
+                        {
+                            <div class="steps">
+                                <h3 class="subsection-title">Uitleg, stap voor stap</h3>
+                                @foreach (TranscriptParagraph p in current.Transcript)
+                                {
+                                    <h4>@p.Heading</h4>
+                                    <p>@p.Text</p>
+                                }
+                            </div>
+                        }
                         @if (tips.Count > 0)
                         {
                             <h3 class="subsection-title">Tips uit de les</h3>

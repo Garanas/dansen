@@ -67,14 +67,14 @@ else
                 @if (figure.Transcript.Count > 0)
                 {
                     <div class="card about">
-                        <details>
-                            <summary>Uitleg, stap voor stap</summary>
+                        <div class="steps">
+                            <h2 class="card-title">Uitleg, stap voor stap</h2>
                             @foreach (TranscriptParagraph p in figure.Transcript)
                             {
                                 <h3>@p.Heading</h3>
                                 <p>@p.Text</p>
                             }
-                        </details>
+                        </div>
                     </div>
                 }
 
