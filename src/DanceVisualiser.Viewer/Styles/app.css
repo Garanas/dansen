@@ -409,6 +409,9 @@
   /* A moment */
   .moment { max-width: 760px; margin: 0 auto; }
   .crumb { font-size: 14px; color: var(--th-ink-faint); }
+  /* The breadcrumbs with the page's own action (Delen) at the right. */
+  .crumb-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+  .crumb-row .crumb { margin: 0; min-width: 0; }
   .crumb a { color: var(--th-ink-muted); text-decoration: none; }
   .crumb a:hover { color: var(--th-primary); }
   /* A fixed shape, so the text does not jump down when the photo arrives; until then the small version

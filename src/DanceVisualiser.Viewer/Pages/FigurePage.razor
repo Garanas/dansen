@@ -34,7 +34,10 @@ else
 {
     <PageTitle>@figure.Name · @style.Dance.Name · Dansen</PageTitle>
     <section class="page">
-        <p class="crumb"><a href="@Links.Styles()">Stijlen</a> / <a href="@Links.Style(style.Dance)">@style.Dance.Name</a> / @figure.Name</p>
+        <div class="crumb-row">
+            <p class="crumb"><a href="@Links.Styles()">Stijlen</a> / <a href="@Links.Style(style.Dance)">@style.Dance.Name</a> / @figure.Name</p>
+            <ShareButton Title="@($"{figure.Name} · {style.Dance.Name}")" Text="@figure.Summary" />
+        </div>
 
         <div class="figure-page">
             <div class="practice-main">
@@ -50,7 +53,6 @@ else
                         {
                             <span class="badge accent" title="Nog niet door een docent nagekeken">schets</span>
                         }
-                        <ShareButton Title="@($"{figure.Name} · {style.Dance.Name}")" Text="@figure.Summary" />
                     </div>
                     <h1>@figure.Name</h1>
                     <p class="lead">@figure.Summary</p>
