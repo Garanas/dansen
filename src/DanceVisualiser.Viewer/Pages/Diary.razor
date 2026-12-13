@@ -52,7 +52,7 @@ else
                             <h3>@entry.Title</h3>
                             @if (entry.Lesson?.Tips.FirstOrDefault() is TipDto tip)
                             {
-                                <p class="quote">@tip.Text<span class="faint small block">Tip van de docent@(tip.Count is null ? "" : $", tel {tip.Count}")</span></p>
+                                <p class="quote">@tip.Text<span class="faint small block">@(tip.Kind == TipKinds.Quote ? "Quote" : "Tip")@(tip.Person is null ? " uit de les" : $" van {tip.Person.Name}")@(tip.Count is null ? "" : $", tel {tip.Count}")</span></p>
                             }
                             else if (entry.Summary.Length > 0)
                             {

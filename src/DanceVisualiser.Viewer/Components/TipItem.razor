@@ -1,13 +1,30 @@
-@* One tip from a lesson: the count in a bubble, the text, and who it is for and where it came from. *@
-<li class="tip">
-    <span class="tip-count" title="@(Tip.Count is null ? "Bij het hele pasje" : $"Tel {Tip.Count}")">@(Tip.Count?.ToString() ?? "·")</span>
+@* One tip or quote: the count in a bubble (quotes get quotation marks), the text, then who it is from, who it
+   is for, what it is about and where it came from, separated by dots. *@
+<li class="tip @(IsQuote ? "is-quote" : "")">
+    <span class="tip-count" title="@(IsQuote ? "Quote" : Tip.Count is null ? "Bij het hele pasje" : $"Tel {Tip.Count}")">@(IsQuote ? "“" : Tip.Count?.ToString() ?? "·")</span>
     <div>
-        <p>@Tip.Text</p>
+        <p>@(IsQuote ? $"“{Tip.Text}”" : Tip.Text)</p>
         <p class="faint small">
-            <span class="role @Tip.Role">@Dutch.Role(Tip.Role)</span>@(string.IsNullOrEmpty(Tip.Category) ? "" : $" · {Tip.Category}")@(FigureName is null ? "" : $" · {FigureName}")
+            @{ bool first = true; }
+            @if (Tip.Person is not null)
+            {
+                <span class="tip-person">@Tip.Person.Name@(Tip.Person.Role.Length > 0 ? $", {Tip.Person.Role}" : "")</span>
+                first = false;
+            }
+            @* A quote is for everyone unless it says otherwise. *@
+            @if (!IsQuote || Tip.Role != TipRoles.Both)
+            {
+                @(first ? "" : " · ")<span class="role @Tip.Role">@Dutch.Role(Tip.Role)</span>
+                first = false;
+            }
+            @foreach (string part in Details)
+            {
+                @(first ? "" : " · ")@part
+                first = false;
+            }
             @if (SourceHref is not null)
             {
-                <text> · </text><a class="link small" href="@SourceHref">@SourceText</a>
+                @(first ? "" : " · ")<a class="link small" href="@SourceHref">@SourceText</a>
             }
         </p>
     </div>
@@ -23,4 +40,10 @@
     [Parameter] public string? SourceHref { get; set; }
 
     [Parameter] public string? SourceText { get; set; }
+
+    private bool IsQuote => Tip.Kind == TipKinds.Quote;
+
+    /// <summary>The kind of advice, the figure and, for a quote, the count (a tip has it in the bubble).</summary>
+    private IEnumerable<string> Details =>
+        new[] { Tip.Category, FigureName ?? "", IsQuote && Tip.Count is not null ? $"tel {Tip.Count}" : "" }.Where(p => p.Length > 0);
 }

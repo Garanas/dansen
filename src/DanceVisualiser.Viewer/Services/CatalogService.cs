@@ -76,4 +76,21 @@ public static class Links
 
     /// <summary>One piece of music on the music page.</summary>
     public static string MusicItem(int id) => $"muziek#muziek-{id}";
+
+    /// <summary>All tips, filtered by dance and kind (tips?dans=bachata&amp;soort=quote).</summary>
+    public static string Tips(string? dance = null, string? kind = null)
+    {
+        List<string> query = [];
+        if (dance is not null)
+        {
+            query.Add($"dans={Uri.EscapeDataString(dance)}");
+        }
+
+        if (kind is not null)
+        {
+            query.Add($"soort={Uri.EscapeDataString(kind)}");
+        }
+
+        return query.Count == 0 ? "tips" : $"tips?{string.Join("&", query)}";
+    }
 }

@@ -1,0 +1,52 @@
+@* The tips of a lesson or moment, ticked from all tips (Beheer > Tips). Only tips of the given dance and tips
+   for any dance can be linked; the newest first (a fixed order, so nothing jumps when one is ticked). *@
+
+@if (Shown.Count > 0)
+{
+    <fieldset class="tip-picks">
+        <legend>@Legend</legend>
+        @foreach (TipDto tip in Shown)
+        {
+            int id = tip.Id;
+            <label class="check">
+                <input type="checkbox" checked="@Selected.Contains(id)" @onchange="e => Toggle(id, (bool)e.Value!)" />
+                <span>@(tip.Kind == TipKinds.Quote ? $"“{tip.Text}”" : tip.Text)
+                    @if (tip.Person is not null)
+                    {
+                        <span class="faint small"> · @tip.Person.Name</span>
+                    }
+                </span>
+            </label>
+        }
+    </fieldset>
+}
+else
+{
+    <p class="faint small">@Legend: nog geen tips@(Dance is null ? "" : " bij deze dans"). Schrijf ze onder Tips.</p>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<TipDto> Tips { get; set; } = [];
+
+    /// <summary>The ids ticked; changed in place.</summary>
+    [Parameter, EditorRequired] public List<int> Selected { get; set; } = [];
+
+    /// <summary>The dance of the lesson or moment, or none: then every tip fits.</summary>
+    [Parameter] public string? Dance { get; set; }
+
+    [Parameter] public string Legend { get; set; } = "Tips";
+
+    private List<TipDto> Shown => Tips
+        .Where(t => Selected.Contains(t.Id) || Dance is null || t.Dance is null || t.Dance == Dance)
+        .OrderByDescending(t => t.Id)
+        .ToList();
+
+    private void Toggle(int id, bool on)
+    {
+        Selected.Remove(id);
+        if (on)
+        {
+            Selected.Add(id);
+        }
+    }
+}

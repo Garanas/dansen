@@ -125,7 +125,7 @@ else
             <span class="held-mark" aria-hidden="true">“</span>
             <div>
                 <p class="held-quote">@tip.Tip.Text</p>
-                <p class="faint small">De tip die het langst bleef hangen · @(catalog.FindDance(tip.Course.Dance)?.Name ?? tip.Course.Name), les @tip.Lesson.Number</p>
+                <p class="faint small">De tip die het langst bleef hangen · @tip.Caption</p>
             </div>
         </aside>
     }
@@ -137,7 +137,7 @@ else
     private IReadOnlyList<CourseDto> courses = [];
     private IReadOnlyList<DiaryEntry> entries = [];
     private IReadOnlyList<StyleContent> styles = [];
-    private (TipDto Tip, CourseDto Course, LessonDto Lesson)? featured;
+    private (TipDto Tip, string Caption)? featured;
     private string? error;
 
     protected override async Task OnInitializedAsync()
@@ -147,6 +147,7 @@ else
             Task<Catalog> loadCatalog = Catalogs.GetAsync();
             Task<ProfileDto> loadProfile = Diary.ProfileAsync();
             Task<IReadOnlyList<MomentDto>> loadMoments = Diary.MomentsAsync();
+            Task<IReadOnlyList<TipDto>> loadTips = Diary.TipsAsync();
             courses = await Lessons.GetAsync();
             profile = await loadProfile;
             IReadOnlyList<MomentDto> moments = await loadMoments;
@@ -155,18 +156,35 @@ else
             styles = loaded.Dances.OrderBy(d => d.Name, StringComparer.CurrentCulture)
                 .Select(d => new StyleContent(d, loaded, courses, moments)).ToList();
 
-            // The newest tip marked for the home page.
-            List<(CourseDto Course, LessonDto Lesson)> lessons = courses
-                .SelectMany(c => c.Lessons.Select(l => (c, l)))
-                .OrderByDescending(x => x.l.Date ?? DateOnly.MinValue).ThenByDescending(x => x.l.Number)
-                .ToList();
-            featured = lessons.SelectMany(x => x.Lesson.Tips.Where(t => t.Featured).Select(t => (t, x.Course, x.Lesson)))
-                .Cast<(TipDto, CourseDto, LessonDto)?>().FirstOrDefault();
+            // The newest tip marked for the home page, with who gave it, else the lesson or moment it is from.
+            if ((await loadTips).FirstOrDefault(t => t.Featured) is TipDto tip)
+            {
+                featured = (tip, Caption(loaded, tip, moments));
+            }
+
             catalog = loaded;
         }
         catch (HttpRequestException)
         {
             error = "De voorpagina kon niet geladen worden.";
         }
+    }
+
+    private string Caption(Catalog loaded, TipDto tip, IReadOnlyList<MomentDto> moments)
+    {
+        if (tip.Person is not null)
+        {
+            return tip.Person.Role.Length > 0 ? $"{tip.Person.Name}, {tip.Person.Role}" : tip.Person.Name;
+        }
+
+        foreach (CourseDto course in courses)
+        {
+            if (course.Lessons.FirstOrDefault(l => tip.Lessons?.Contains(l.Id) == true) is LessonDto lesson)
+            {
+                return $"{loaded.FindDance(course.Dance)?.Name ?? course.Name}, les {lesson.Number}";
+            }
+        }
+
+        return moments.FirstOrDefault(m => tip.Moments?.Contains(m.Id) == true)?.Title ?? "";
     }
 }

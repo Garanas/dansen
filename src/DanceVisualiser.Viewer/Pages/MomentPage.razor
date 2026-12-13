@@ -73,6 +73,21 @@ else
             </section>
         }
 
+        @if (moment.Tips is { Count: > 0 } tips)
+        {
+            <section class="hub-section" aria-labelledby="tips-van-deze-dag">
+                <h2 class="section-title" id="tips-van-deze-dag">Wat ik meekreeg</h2>
+                <div class="card">
+                    <ul class="tip-list">
+                        @foreach (TipDto tip in tips)
+                        {
+                            <TipItem @key="tip.Id" Tip="tip" FigureName="@(tip.Dance is null || tip.Figure is null ? null : catalog.FindFigure(tip.Dance, tip.Figure)?.Name ?? tip.Figure)" />
+                        }
+                    </ul>
+                </div>
+            </section>
+        }
+
         @if (music.Count > 0)
         {
             <section class="music-in" aria-labelledby="muziek-van-deze-dag">

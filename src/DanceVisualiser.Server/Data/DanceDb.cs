@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DanceVisualiser.Server.Data;
 
-/// <summary>Lessons, tips, the diary and the profile: what changes from week to week, kept in SQLite
+/// <summary>Lessons, tips and the people they come from, the diary and the profile: what changes from week to week, kept in SQLite
 /// (Data:Path/dansen.db). Figures and routines are files in content/, under source control.</summary>
 public sealed class DanceDb(DbContextOptions<DanceDb> options) : DbContext(options)
 {
@@ -12,6 +12,8 @@ public sealed class DanceDb(DbContextOptions<DanceDb> options) : DbContext(optio
     public DbSet<Lesson> Lessons => Set<Lesson>();
 
     public DbSet<Tip> Tips => Set<Tip>();
+
+    public DbSet<Person> People => Set<Person>();
 
     public DbSet<Moment> Moments => Set<Moment>();
 
@@ -38,14 +40,25 @@ public sealed class DanceDb(DbContextOptions<DanceDb> options) : DbContext(optio
             e.Property(l => l.Title).HasMaxLength(Limits.Name);
             e.Property(l => l.Notes).HasMaxLength(Limits.Text);
             e.HasIndex(l => new { l.CourseId, l.Number });
-            e.HasMany(l => l.Tips).WithOne(t => t.Lesson).HasForeignKey(t => t.LessonId).OnDelete(DeleteBehavior.Cascade);
+            // A tip stands on its own: deleting a lesson removes only its links (the join rows cascade).
+            e.HasMany(l => l.Tips).WithMany(t => t.Lessons).UsingEntity("LessonTip");
         });
         model.Entity<Tip>(e =>
         {
+            e.Property(t => t.Kind).HasMaxLength(16).HasDefaultValue(TipKinds.Tip);
+            e.Property(t => t.Dance).HasMaxLength(Limits.Id);
             e.Property(t => t.Figure).HasMaxLength(Limits.Id);
             e.Property(t => t.Role).HasMaxLength(16);
             e.Property(t => t.Category).HasMaxLength(Limits.Category);
             e.Property(t => t.Text).HasMaxLength(Limits.Tip);
+            // Deleting a person keeps their tips, without a name.
+            e.HasOne(t => t.Person).WithMany().HasForeignKey(t => t.PersonId).OnDelete(DeleteBehavior.SetNull);
+        });
+        model.Entity<Person>(e =>
+        {
+            e.ToTable("People");
+            e.Property(p => p.Name).HasMaxLength(Limits.Name);
+            e.Property(p => p.Role).HasMaxLength(Limits.Category);
         });
         model.Entity<Moment>(e =>
         {
@@ -60,6 +73,7 @@ public sealed class DanceDb(DbContextOptions<DanceDb> options) : DbContext(optio
             e.Property(m => m.Photo).HasMaxLength(Limits.Id);
             e.HasOne<Location>().WithMany().HasForeignKey(m => m.LocationId).OnDelete(DeleteBehavior.SetNull);
             e.HasMany(m => m.Music).WithMany().UsingEntity("MomentMusic");
+            e.HasMany(m => m.Tips).WithMany(t => t.Moments).UsingEntity("MomentTip");
         });
         model.Entity<Location>(e =>
         {
@@ -108,6 +122,8 @@ public static class Limits
     public const int Tag = 30;
     /// <summary>Pieces of music linked to one moment or course.</summary>
     public const int MusicLinks = 20;
+    /// <summary>Tips linked to one lesson or moment, and lessons or moments linked to one tip.</summary>
+    public const int TipLinks = 50;
 }
 
 public sealed class Course
@@ -139,29 +155,51 @@ public sealed class Lesson
     public string Notes { get; set; } = "";
     /// <summary>Figure ids of the course's dance, in the order of the lesson (stored as JSON).</summary>
     public List<string> Figures { get; set; } = [];
+    /// <summary>The tips of this lesson (a join table, LessonTip).</summary>
     public List<Tip> Tips { get; set; } = [];
 
     public LessonDto ToDto() => new(Id, CourseId, Number, Date, Title, Notes, Figures,
         Tips.OrderBy(t => t.Id).Select(t => t.ToDto()).ToList());
 }
 
+/// <summary>A tip or a quote (<see cref="TipKinds"/>), on its own; lessons and moments link to it.</summary>
 public sealed class Tip
 {
     public int Id { get; set; }
-    public int LessonId { get; set; }
-    public Lesson? Lesson { get; set; }
-    /// <summary>The figure the tip is about (an id of the course's dance), or none for the whole lesson.</summary>
+    public string Kind { get; set; } = TipKinds.Tip;
+    public required string Text { get; set; }
+    /// <summary>Who it comes from, or nobody in particular.</summary>
+    public int? PersonId { get; set; }
+    public Person? Person { get; set; }
+    /// <summary>The dance it is about (content/dances.yaml), or none for any dance.</summary>
+    public string? Dance { get; set; }
+    /// <summary>The figure it is about (an id of <see cref="Dance"/>), or none.</summary>
     public string? Figure { get; set; }
     public int? Count { get; set; }
     /// <summary>beide, leider or volger (<see cref="TipRoles"/>).</summary>
     public required string Role { get; set; }
     public string Category { get; set; } = "";
-    public required string Text { get; set; }
     /// <summary>Shown on the home page as the tip that stuck.</summary>
     public bool Featured { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
+    public List<Lesson> Lessons { get; set; } = [];
+    public List<Moment> Moments { get; set; } = [];
 
-    public TipDto ToDto() => new(Id, LessonId, Figure, Count, Role, Category, Text, Featured);
+    /// <summary>The tip itself; with <paramref name="links"/> also the ids of its lessons and moments (load them first).</summary>
+    public TipDto ToDto(bool links = false) => new(Id, Kind, Text, Person?.ToDto(), Dance, Figure, Count, Role, Category, Featured,
+        links ? Lessons.Select(l => l.Id).Order().ToList() : null,
+        links ? Moments.Select(m => m.Id).Order().ToList() : null);
+}
+
+/// <summary>Someone a tip comes from. Their name and role are shown with their tips.</summary>
+public sealed class Person
+{
+    public int Id { get; set; }
+    public required string Name { get; set; }
+    /// <summary>docent, danspartner, DJ…: free text.</summary>
+    public string Role { get; set; } = "";
+
+    public PersonDto ToDto() => new(Id, Name, Role);
 }
 
 /// <summary>A diary moment (<see cref="MomentKinds"/>): an evening out, a workshop, practice at home.</summary>
@@ -185,9 +223,12 @@ public sealed class Moment
     public int? LocationId { get; set; }
     /// <summary>Music of that day (a join table, MomentMusic).</summary>
     public List<MusicItem> Music { get; set; } = [];
+    /// <summary>Tips of that day (a join table, MomentTip).</summary>
+    public List<Tip> Tips { get; set; } = [];
     public DateTimeOffset CreatedAt { get; set; }
 
-    public MomentDto ToDto() => new(Id, Slug, Date, Kind, Place, Title, Text, Dance, Figures, Photo, LocationId, Music.Select(m => m.Id).Order().ToList());
+    public MomentDto ToDto() => new(Id, Slug, Date, Kind, Place, Title, Text, Dance, Figures, Photo, LocationId, Music.Select(m => m.Id).Order().ToList(),
+        Tips.OrderBy(t => t.Id).Select(t => t.ToDto()).ToList());
 }
 
 /// <summary>A place where I dance, shown on the map (Leaflet, OpenStreetMap).</summary>

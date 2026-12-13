@@ -43,13 +43,14 @@ else
         <div class="row between">
             <div>
                 <p class="eyebrow">Beheer</p>
-                <h1>@(Deel switch { "dagboek" => "Dagboek", "plekken" => "Plekken", "muziek" => "Muziek", "over-mij" => "Over mij", _ => "Lessen" })</h1>
+                <h1>@(Deel switch { "dagboek" => "Dagboek", "tips" => "Tips", "plekken" => "Plekken", "muziek" => "Muziek", "over-mij" => "Over mij", _ => "Lessen" })</h1>
             </div>
             <button type="button" class="btn-secondary" @onclick="LogoutAsync">Uitloggen</button>
         </div>
         <nav class="tabs" aria-label="Onderdeel">
             <a class="tab @(Deel == "dagboek" ? "on" : "")" href="beheer?deel=dagboek">Dagboek</a>
             <a class="tab @(Deel is null or "lessen" ? "on" : "")" href="beheer">Lessen</a>
+            <a class="tab @(Deel == "tips" ? "on" : "")" href="beheer?deel=tips">Tips</a>
             <a class="tab @(Deel == "plekken" ? "on" : "")" href="beheer?deel=plekken">Plekken</a>
             <a class="tab @(Deel == "muziek" ? "on" : "")" href="beheer?deel=muziek">Muziek</a>
             <a class="tab @(Deel == "over-mij" ? "on" : "")" href="beheer?deel=over-mij">Over mij</a>
@@ -59,6 +60,10 @@ else
     @if (Deel == "dagboek")
     {
         <section class="page"><DiaryAdmin Catalog="catalog" /></section>
+    }
+    else if (Deel == "tips")
+    {
+        <section class="page"><TipsAdmin Catalog="catalog" LessonId="Les" /></section>
     }
     else if (Deel == "plekken")
     {
@@ -123,7 +128,7 @@ else
                     <h2 class="section-title">@course.Name <span class="faint">· @catalog.FindDance(course.Dance)?.Name</span></h2>
                     <div class="row">
                         <button type="button" class="btn-secondary small" @onclick="() => EditCourse(course)">Aanpassen</button>
-                        <button type="button" class="btn-secondary small danger" @onclick='() => DeleteAsync(ApiRoutes.Courses.For(course.Id), $"de cursus {course.Name} met alle lessen en tips")'>Verwijderen</button>
+                        <button type="button" class="btn-secondary small danger" @onclick='() => DeleteAsync(ApiRoutes.Courses.For(course.Id), $"de cursus {course.Name} met alle lessen (de tips blijven staan)")'>Verwijderen</button>
                     </div>
                 </div>
 
@@ -134,7 +139,7 @@ else
                             <h3>Les @lesson.Number: @lesson.Title @(lesson.Date is DateOnly d ? $"({Dutch.Date(d)})" : "")</h3>
                             <div class="row">
                                 <button type="button" class="btn-secondary small" @onclick="() => EditLesson(course, lesson)">Aanpassen</button>
-                                <button type="button" class="btn-secondary small danger" @onclick='() => DeleteAsync(ApiRoutes.Lessons.For(lesson.Id), $"les {lesson.Number} met de tips")'>Verwijderen</button>
+                                <button type="button" class="btn-secondary small danger" @onclick='() => DeleteAsync(ApiRoutes.Lessons.For(lesson.Id), $"les {lesson.Number} (de tips blijven staan)")'>Verwijderen</button>
                             </div>
                         </div>
                         <p class="faint small">@string.Join(", ", lesson.Figures.Select(f => catalog.FindFigure(course.Dance, f)?.Name ?? f))</p>
@@ -142,67 +147,12 @@ else
                             @foreach (TipDto tip in lesson.Tips)
                             {
                                 <li>
-                                    <span class="row">
-                                        <span class="badge">@Dutch.Role(tip.Role)@(tip.Count is null ? "" : $", tel {tip.Count}")</span>
-                                        @if (tip.Featured)
-                                        {
-                                            <span class="badge accent">op de voorpagina</span>
-                                        }
-                                    </span>
-                                    <span>@tip.Text</span>
-                                    <span class="faint small block">@(tip.Figure is null ? "algemeen" : catalog.FindFigure(course.Dance, tip.Figure)?.Name ?? tip.Figure)@(string.IsNullOrEmpty(tip.Category) ? "" : $" · {tip.Category}")</span>
-                                    <span class="row">
-                                        <button type="button" class="link small" @onclick="() => EditTip(course, lesson, tip)">aanpassen</button>
-                                        <button type="button" class="link small" @onclick='() => DeleteAsync(ApiRoutes.Tips.For(tip.Id), "deze tip")'>verwijderen</button>
-                                    </span>
+                                    <span>@(tip.Kind == TipKinds.Quote ? $"“{tip.Text}”" : tip.Text)@(tip.Person is null ? "" : $" — {tip.Person.Name}")</span>
+                                    <span class="faint small block">@(tip.Figure is null ? "algemeen" : catalog.FindFigure(course.Dance, tip.Figure)?.Name ?? tip.Figure)@(tip.Count is null ? "" : $", tel {tip.Count}")@(string.IsNullOrEmpty(tip.Category) ? "" : $" · {tip.Category}")</span>
                                 </li>
                             }
                         </ul>
-                        @if (tipForm.LessonId == lesson.Id)
-                        {
-                            <div class="tip-form">
-                                <label class="field">
-                                    <span>Pasje</span>
-                                    <select class="input" @bind="tipForm.Figure">
-                                        <option value="">algemeen</option>
-                                        @foreach (Figure f in catalog.Figures.Where(f => f.Dance == course.Dance).OrderBy(f => f.Name))
-                                        {
-                                            <option value="@f.Id">@f.Name</option>
-                                        }
-                                    </select>
-                                </label>
-                                <label class="field">
-                                    <span>Tel</span>
-                                    <select class="input" @bind="tipForm.Count">
-                                        <option value="0">geen</option>
-                                        @for (int i = 1; i <= 8; i++)
-                                        {
-                                            <option value="@i">@i</option>
-                                        }
-                                    </select>
-                                </label>
-                                <label class="field">
-                                    <span>Voor</span>
-                                    <select class="input" @bind="tipForm.Role">
-                                        @foreach (string r in TipRoles.All)
-                                        {
-                                            <option value="@r">@Dutch.Role(r)</option>
-                                        }
-                                    </select>
-                                </label>
-                                <label class="field"><span>Soort</span><input class="input" @bind="tipForm.Category" placeholder="houding, timing…" maxlength="40" /></label>
-                                <label class="field wide"><span>Tip</span><textarea class="input" rows="2" @bind="tipForm.Text" maxlength="400"></textarea></label>
-                                <label class="check wide"><input type="checkbox" @bind="tipForm.Featured" /> Op de voorpagina, als de tip die bleef hangen</label>
-                                <div class="row wide">
-                                    <button type="button" class="btn-primary small" disabled="@busy" @onclick="SaveTipAsync">@(tipForm.Id is null ? "Tip toevoegen" : "Tip opslaan")</button>
-                                    <button type="button" class="btn-secondary small" @onclick="() => tipForm = new()">Annuleren</button>
-                                </div>
-                            </div>
-                        }
-                        else
-                        {
-                            <button type="button" class="link small" @onclick="() => tipForm = new() { LessonId = lesson.Id }">Tip toevoegen</button>
-                        }
+                        <a class="link small" href="beheer?deel=tips&les=@lesson.Id">Tip toevoegen</a>
                     </div>
                 }
 
@@ -212,7 +162,7 @@ else
                         <h3>@(lessonForm.Id is null ? "Nieuwe les" : "Les aanpassen")</h3>
                         <div class="form-grid">
                             <label class="field"><span>Nummer</span><input class="input" type="number" min="1" max="999" @bind="lessonForm.Number" /></label>
-                            <label class="field"><span>Datum</span><input class="input" type="date" @bind="lessonForm.Date" /></label>
+                            <label class="field"><span>Datum</span><DateInput @bind-Value="lessonForm.Date" /></label>
                             <label class="field wide"><span>Titel</span><input class="input" @bind="lessonForm.Title" maxlength="120" /></label>
                             <label class="field wide"><span>Notities</span><textarea class="input" rows="2" @bind="lessonForm.Notes" maxlength="2000"></textarea></label>
                         </div>
@@ -224,6 +174,7 @@ else
                                 <label class="check"><input type="checkbox" checked="@lessonForm.Figures.Contains(id)" @onchange="e => Toggle(id, (bool)e.Value!)" /> @f.Name</label>
                             }
                         </fieldset>
+                        <TipPicks Tips="tips" Selected="lessonForm.Tips" Dance="@course.Dance" Legend="Tips uit deze les" />
                         <div class="row">
                             <button type="button" class="btn-primary" disabled="@busy" @onclick="SaveLessonAsync">Opslaan</button>
                             <button type="button" class="btn-secondary" @onclick="() => lessonForm = new()">Annuleren</button>
@@ -243,16 +194,19 @@ else
 @code {
     [SupplyParameterFromQuery] public string? Deel { get; set; }
 
+    /// <summary>Under Tips: the lesson a new tip is for.</summary>
+    [SupplyParameterFromQuery] public int? Les { get; set; }
+
     private Catalog? catalog;
     private IReadOnlyList<CourseDto> courses = [];
     private IReadOnlyList<LocationDto> locations = [];
     private IReadOnlyList<MusicDto> music = [];
+    private IReadOnlyList<TipDto> tips = [];
     private string? error, message;
     private string password = "";
     private bool busy;
     private CourseForm courseForm = new();
     private LessonForm lessonForm = new();
-    private TipForm tipForm = new();
 
     private sealed class CourseForm
     {
@@ -270,15 +224,7 @@ else
         public DateOnly? Date;
         public string Title = "", Notes = "";
         public List<string> Figures = [];
-    }
-
-    private sealed class TipForm
-    {
-        public int? Id;
-        public int LessonId;
-        public string Figure = "", Role = TipRoles.Both, Category = "", Text = "";
-        public int Count;
-        public bool Featured;
+        public List<int> Tips = [];
     }
 
     protected override async Task OnInitializedAsync()
@@ -302,6 +248,7 @@ else
         courses = await LessonData.GetAsync();
         locations = await DiaryData.LocationsAsync();
         music = await DiaryData.MusicAsync();
+        tips = await DiaryData.TipsAsync();
     }
 
     private async Task LoginAsync()
@@ -325,10 +272,7 @@ else
         lessonForm = new LessonForm { CourseId = course.Id, Number = course.Lessons.Count == 0 ? 1 : course.Lessons.Max(l => l.Number) + 1, Date = DateOnly.FromDateTime(DateTime.Today) };
 
     private void EditLesson(CourseDto course, LessonDto lesson) =>
-        lessonForm = new LessonForm { Id = lesson.Id, CourseId = course.Id, Number = lesson.Number, Date = lesson.Date, Title = lesson.Title, Notes = lesson.Notes, Figures = [.. lesson.Figures] };
-
-    private void EditTip(CourseDto course, LessonDto lesson, TipDto tip) =>
-        tipForm = new TipForm { Id = tip.Id, LessonId = lesson.Id, Figure = tip.Figure ?? "", Count = tip.Count ?? 0, Role = tip.Role, Category = tip.Category, Text = tip.Text, Featured = tip.Featured };
+        lessonForm = new LessonForm { Id = lesson.Id, CourseId = course.Id, Number = lesson.Number, Date = lesson.Date, Title = lesson.Title, Notes = lesson.Notes, Figures = [.. lesson.Figures], Tips = [.. lesson.Tips.Select(t => t.Id)] };
 
     private void Toggle(string figure, bool on)
     {
@@ -358,26 +302,10 @@ else
         await RunAsync(async () =>
         {
             Result<LessonDto> result = await Sessions.SaveLessonAsync(lessonForm.Id,
-                new LessonInput(lessonForm.CourseId, lessonForm.Number, lessonForm.Date, lessonForm.Title, lessonForm.Notes, lessonForm.Figures));
+                new LessonInput(lessonForm.CourseId, lessonForm.Number, lessonForm.Date, lessonForm.Title, lessonForm.Notes, lessonForm.Figures, lessonForm.Tips));
             if (result.Ok)
             {
                 lessonForm = new();
-            }
-
-            return result.Error;
-        });
-    }
-
-    private async Task SaveTipAsync()
-    {
-        await RunAsync(async () =>
-        {
-            Result<TipDto> result = await Sessions.SaveTipAsync(tipForm.Id, new TipInput(
-                tipForm.LessonId, tipForm.Figure == "" ? null : tipForm.Figure, tipForm.Count == 0 ? null : tipForm.Count,
-                tipForm.Role, tipForm.Category, tipForm.Text, tipForm.Featured));
-            if (result.Ok)
-            {
-                tipForm = new();
             }
 
             return result.Error;

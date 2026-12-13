@@ -26,9 +26,29 @@ public static class TipRoles
     public static readonly string[] All = [Both, Lead, Follow];
 }
 
-/// <summary>A tip; <paramref name="Featured"/> puts it on the home page.</summary>
-public sealed record TipDto(int Id, int LessonId, string? Figure, int? Count, string Role, string Category, string Text, bool Featured = false);
+/// <summary>What a tip is: advice in my own words, or a quote, someone's words as they said them.</summary>
+public static class TipKinds
+{
+    public const string Tip = "tip";
+    public const string Quote = "quote";
+    public static readonly string[] All = [Tip, Quote];
+}
 
+/// <summary>Someone a tip comes from: a teacher, a dance partner, a DJ. Shown with their tips, never as a list
+/// to visitors (GET /api/people is for the administrator).</summary>
+public sealed record PersonDto(int Id, string Name, string Role);
+
+public sealed record PersonInput(string Name, string Role);
+
+/// <summary>A tip or a quote (<see cref="TipKinds"/>), on its own: lessons and moments link to it, each to a list.
+/// <paramref name="Dance"/>, <paramref name="Figure"/> and <paramref name="Count"/> say what it is about, if
+/// anything; <paramref name="Featured"/> puts it on the home page. <paramref name="Lessons"/> and
+/// <paramref name="Moments"/> are the ids it is linked to, given by GET /api/tips and left out where a tip is
+/// part of a lesson or a moment.</summary>
+public sealed record TipDto(int Id, string Kind, string Text, PersonDto? Person, string? Dance, string? Figure, int? Count, string Role, string Category,
+    bool Featured = false, IReadOnlyList<int>? Lessons = null, IReadOnlyList<int>? Moments = null);
+
+/// <summary>A lesson; <paramref name="Tips"/> are the tips linked to it, in the order they were written.</summary>
 public sealed record LessonDto(int Id, int CourseId, int Number, DateOnly? Date, string Title, string Notes, IReadOnlyList<string> Figures, IReadOnlyList<TipDto> Tips);
 
 /// <summary>A course; <paramref name="LocationId"/> is where it is taught (the dance school), if known;
@@ -59,9 +79,14 @@ public sealed record MusicLookupInput(string Url);
 /// <paramref name="ThumbnailUrl"/> is the service's own picture, only to show while editing.</summary>
 public sealed record MusicLookupDto(string Url, string Provider, string Kind, string Title, string Artist, string? ThumbnailUrl);
 
-public sealed record LessonInput(int CourseId, int Number, DateOnly? Date, string Title, string Notes, IReadOnlyList<string> Figures);
+/// <summary>A lesson to save; <paramref name="Tips"/> are the ids of its tips, or null to leave them as they are.</summary>
+public sealed record LessonInput(int CourseId, int Number, DateOnly? Date, string Title, string Notes, IReadOnlyList<string> Figures,
+    IReadOnlyList<int>? Tips = null);
 
-public sealed record TipInput(int LessonId, string? Figure, int? Count, string Role, string Category, string Text, bool Featured = false);
+/// <summary>A tip to save. <paramref name="Lessons"/> and <paramref name="Moments"/> link it, or null to leave its
+/// links as they are (none, for a new tip).</summary>
+public sealed record TipInput(string Kind, string Text, int? PersonId, string? Dance, string? Figure, int? Count, string Role, string Category,
+    bool Featured = false, IReadOnlyList<int>? Lessons = null, IReadOnlyList<int>? Moments = null);
 
 /// <summary>What a diary moment is. A lesson is not a moment: the diary shows the lessons of the courses
 /// beside the moments, as "les".</summary>
@@ -79,11 +104,15 @@ public static class MomentKinds
 /// its address (dagboek/{slug}), fixed when it is made; <paramref name="Photo"/> a name from POST /api/photos.</summary>
 /// <paramref name="Place"/> is free text ("thuis"); <paramref name="LocationId"/> a place on the map; <paramref name="Music"/>
 /// the ids of the music of that day.
+/// <paramref name="Tips"/> are the tips linked to it.
 public sealed record MomentDto(int Id, string Slug, DateOnly Date, string Kind, string Place, string Title, string Text,
-    string? Dance, IReadOnlyList<string> Figures, string? Photo, int? LocationId = null, IReadOnlyList<int>? Music = null);
+    string? Dance, IReadOnlyList<string> Figures, string? Photo, int? LocationId = null, IReadOnlyList<int>? Music = null,
+    IReadOnlyList<TipDto>? Tips = null);
 
+/// <summary>A moment to save; <paramref name="Tips"/> are the ids of its tips, or null to leave them as they are.</summary>
 public sealed record MomentInput(DateOnly Date, string Kind, string Place, string Title, string Text,
-    string? Dance, IReadOnlyList<string> Figures, string? Photo, int? LocationId = null, IReadOnlyList<int>? Music = null);
+    string? Dance, IReadOnlyList<string> Figures, string? Photo, int? LocationId = null, IReadOnlyList<int>? Music = null,
+    IReadOnlyList<int>? Tips = null);
 
 /// <summary>Who the site is about: the head of the home page. Empty until the administrator fills it in.</summary>
 public sealed record ProfileDto(string Name, string Headline, string Intro, IReadOnlyList<string> Facts, string? Photo)
@@ -141,6 +170,10 @@ public sealed record TimelineStart(
 [JsonSerializable(typeof(CourseDto))]
 [JsonSerializable(typeof(LessonDto))]
 [JsonSerializable(typeof(TipDto))]
+[JsonSerializable(typeof(List<TipDto>))]
+[JsonSerializable(typeof(PersonDto))]
+[JsonSerializable(typeof(List<PersonDto>))]
+[JsonSerializable(typeof(PersonInput))]
 [JsonSerializable(typeof(CourseInput))]
 [JsonSerializable(typeof(LessonInput))]
 [JsonSerializable(typeof(TipInput))]

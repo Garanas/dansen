@@ -1,0 +1,126 @@
+@page "/tips"
+@inject CatalogService Catalogs
+@inject LessonsService Lessons
+@inject DiaryService DiaryData
+
+@* Every tip and quote, newest first, with who gave it and the lesson or moment it belongs to. The filters are
+   links (tips?dans=bachata&soort=quote), so a filtered list can be shared. Tips for no dance in particular
+   show under every dance. *@
+
+<PageTitle>Tips · Dansen</PageTitle>
+
+@if (catalog is null)
+{
+    <Loading Error="@error" />
+}
+else
+{
+    <section class="page">
+        <p class="eyebrow">Tips</p>
+        <h1>Wat ik meekreeg</h1>
+        <p class="lead">Tips uit de lessen en van de dansvloer, en uitspraken die bleven hangen.</p>
+
+        @if (tips.Count == 0)
+        {
+            <div class="card empty"><p>Er staan nog geen tips op de site.</p></div>
+        }
+        else
+        {
+            @if (Dances.Count > 1)
+            {
+                <nav class="tabs" aria-label="Dans">
+                    <a class="tab @(Dans is null ? "on" : "")" href="@Links.Tips(kind: Soort)" aria-current="@(Dans is null ? "page" : null)">Alles</a>
+                    @foreach (DanceStyle dance in Dances)
+                    {
+                        <a class="tab @(dance.Id == Dans ? "on" : "")" href="@Links.Tips(dance.Id, Soort)" aria-current="@(dance.Id == Dans ? "page" : null)">@dance.Name</a>
+                    }
+                </nav>
+            }
+
+            @if (tips.Any(t => t.Kind == TipKinds.Quote) && tips.Any(t => t.Kind == TipKinds.Tip))
+            {
+                <div class="row" aria-label="Soort">
+                    @foreach ((string kind, string name) in new[] { (TipKinds.Tip, "Tips"), (TipKinds.Quote, "Quotes") })
+                    {
+                        bool on = kind == Soort;
+                        <a class="seg @(on ? "on" : "")" href="@Links.Tips(Dans, on ? null : kind)" aria-current="@(on ? "page" : null)">@name</a>
+                    }
+                </div>
+            }
+
+            @if (Shown.Count == 0)
+            {
+                <div class="card empty"><p>Hier staat nog niets.</p></div>
+            }
+            else
+            {
+                <div class="card">
+                    <ul class="tip-list">
+                        @foreach (TipDto tip in Shown)
+                        {
+                            (string Href, string Text)? source = Source(tip);
+                            <TipItem @key="tip.Id" Tip="tip" FigureName="@FigureName(tip)" SourceHref="@source?.Href" SourceText="@source?.Text" />
+                        }
+                    </ul>
+                </div>
+            }
+        }
+    </section>
+}
+
+@code {
+    [SupplyParameterFromQuery] public string? Dans { get; set; }
+
+    [SupplyParameterFromQuery] public string? Soort { get; set; }
+
+    private Catalog? catalog;
+    private IReadOnlyList<TipDto> tips = [];
+    private IReadOnlyList<CourseDto> courses = [];
+    private IReadOnlyList<MomentDto> moments = [];
+    private string? error;
+
+    /// <summary>The dances that have tips of their own: only those get a tab.</summary>
+    private List<DanceStyle> Dances => catalog!.Dances.Where(d => tips.Any(t => t.Dance == d.Id)).OrderBy(d => d.Name).ToList();
+
+    private List<TipDto> Shown => tips
+        .Where(t => Dans is null || t.Dance is null || t.Dance == Dans)
+        .Where(t => Soort is null || t.Kind == Soort)
+        .ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            Task<IReadOnlyList<TipDto>> loadTips = DiaryData.TipsAsync();
+            Task<IReadOnlyList<MomentDto>> loadMoments = DiaryData.MomentsAsync();
+            courses = await Lessons.GetAsync();
+            tips = await loadTips;
+            moments = await loadMoments;
+            catalog = await Catalogs.GetAsync();
+        }
+        catch (HttpRequestException)
+        {
+            error = "De tips konden niet geladen worden.";
+        }
+    }
+
+    private string? FigureName(TipDto tip) =>
+        tip.Dance is null || tip.Figure is null ? null : catalog!.FindFigure(tip.Dance, tip.Figure)?.Name ?? tip.Figure;
+
+    /// <summary>Where the tip comes from: its first lesson (by date), else its first moment.</summary>
+    private (string Href, string Text)? Source(TipDto tip)
+    {
+        (CourseDto Course, LessonDto Lesson)? lesson = courses
+            .SelectMany(c => c.Lessons.Where(l => tip.Lessons?.Contains(l.Id) == true).Select(l => (c, l)))
+            .OrderBy(x => x.l.Date ?? DateOnly.MaxValue).ThenBy(x => x.l.Number)
+            .Cast<(CourseDto, LessonDto)?>().FirstOrDefault();
+        if (lesson is (CourseDto course, LessonDto found))
+        {
+            return (Links.Lesson(catalog!, course, found), $"les {found.Number}{(found.Date is DateOnly d ? $", {Dutch.DayMonth(d)}" : "")}");
+        }
+
+        return moments.Where(m => tip.Moments?.Contains(m.Id) == true).OrderBy(m => m.Date).FirstOrDefault() is MomentDto moment
+            ? (Links.Moment(moment), moment.Title)
+            : null;
+    }
+}

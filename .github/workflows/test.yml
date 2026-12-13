@@ -1,5 +1,5 @@
 # Builds everything and runs the tests: the engine, every figure in content/ (loaded, validated,
-# written back to YAML) and the server end to end.
+# written back to YAML), the server end to end, and the app itself in Chromium (tests/DanceVisualiser.E2E.Tests).
 
 name: Test
 
@@ -29,6 +29,10 @@ jobs:
 
       - name: Build
         run: dotnet build --no-restore
+
+      # The end-to-end tests drive the app in Chromium: the browser and the system libraries it needs.
+      - name: Install Chromium
+        run: pwsh tests/DanceVisualiser.E2E.Tests/bin/Debug/net10.0/playwright.ps1 install --with-deps chromium
 
       - name: Test
         run: dotnet test --no-build --verbosity normal

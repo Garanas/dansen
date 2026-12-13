@@ -22,7 +22,7 @@
                 }
             </select>
         </label>
-        <label class="field"><span>Datum</span><input class="input" type="date" @bind="form.Date" /></label>
+        <label class="field"><span>Datum</span><DateInput @bind-Value="form.Date" /></label>
         <label class="field">
             <span>Plek op de kaart</span>
             <select class="input" @bind="form.LocationId">
@@ -63,6 +63,7 @@
         </fieldset>
     }
     <MusicPicks Music="music" Selected="form.Music" Dance="@form.Dance" Legend="Muziek van deze dag" />
+    <TipPicks Tips="tips" Selected="form.Tips" Dance="@(form.Dance.Length == 0 ? null : form.Dance)" Legend="Tips van deze dag" />
     <div class="row">
         <button type="button" class="btn-primary" disabled="@busy" @onclick="SaveAsync">Opslaan</button>
         @if (form.Id is not null)
@@ -102,6 +103,7 @@
     private IReadOnlyList<MomentDto> moments = [];
     private IReadOnlyList<LocationDto> locations = [];
     private IReadOnlyList<MusicDto> music = [];
+    private IReadOnlyList<TipDto> tips = [];
     private MomentForm form = new();
     private string? message;
     private bool busy;
@@ -110,11 +112,12 @@
     {
         public int? Id;
         public string Kind = MomentKinds.Party, Place = "", Title = "", Text = "", Dance = "";
-        public DateOnly Date = DateOnly.FromDateTime(DateTime.Today);
+        public DateOnly? Date = DateOnly.FromDateTime(DateTime.Today);
         public string? Photo;
         public int LocationId;
         public List<string> Figures = [];
         public List<int> Music = [];
+        public List<int> Tips = [];
     }
 
     protected override async Task OnInitializedAsync() => await ReloadAsync();
@@ -125,18 +128,22 @@
         moments = await DiaryData.MomentsAsync();
         locations = await DiaryData.LocationsAsync();
         music = await DiaryData.MusicAsync();
+        tips = await DiaryData.TipsAsync();
     }
 
     private void Edit(MomentDto m) => form = new MomentForm
     {
         Id = m.Id, Kind = m.Kind, Date = m.Date, Place = m.Place, Title = m.Title, Text = m.Text,
         Dance = m.Dance ?? "", Photo = m.Photo, Figures = [.. m.Figures], LocationId = m.LocationId ?? 0, Music = [.. m.Music ?? []],
+        Tips = [.. (m.Tips ?? []).Select(t => t.Id)],
     };
 
     private void ChooseDance(ChangeEventArgs e)
     {
         form.Dance = e.Value as string ?? "";
         form.Figures.Clear();
+        // Tips of another dance cannot stay with the moment.
+        form.Tips.RemoveAll(id => tips.FirstOrDefault(t => t.Id == id)?.Dance is string dance && form.Dance.Length > 0 && dance != form.Dance);
     }
 
     private void Toggle(string figure, bool on)
@@ -150,9 +157,15 @@
 
     private async Task SaveAsync()
     {
+        if (form.Date is not DateOnly date)
+        {
+            message = "Kies een datum.";
+            return;
+        }
+
         busy = true;
-        MomentInput input = new(form.Date, form.Kind, form.Place, form.Title, form.Text, form.Dance.Length == 0 ? null : form.Dance, form.Figures, form.Photo,
-            form.LocationId == 0 ? null : form.LocationId, form.Music);
+        MomentInput input = new(date,form.Kind, form.Place, form.Title, form.Text, form.Dance.Length == 0 ? null : form.Dance, form.Figures, form.Photo,
+            form.LocationId == 0 ? null : form.LocationId, form.Music, form.Tips);
         Result<MomentDto> result = await Sessions.SaveMomentAsync(form.Id, input);
         message = result.Error;
         if (result.Ok)

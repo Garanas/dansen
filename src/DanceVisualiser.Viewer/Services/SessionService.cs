@@ -60,6 +60,22 @@ public sealed class SessionService(HttpClient http, LessonsService lessons, Diar
     public Task<Result<TipDto>> SaveTipAsync(int? id, TipInput input) =>
         Send(id is null ? HttpMethod.Post : HttpMethod.Put, id is null ? ApiRoutes.Tips.Base : ApiRoutes.Tips.For(id.Value), input, ApiJson.Default.TipInput, ApiJson.Default.TipDto);
 
+    public Task<Result<PersonDto>> SavePersonAsync(int? id, PersonInput input) =>
+        Send(id is null ? HttpMethod.Post : HttpMethod.Put, id is null ? ApiRoutes.People.Base : ApiRoutes.People.For(id.Value), input, ApiJson.Default.PersonInput, ApiJson.Default.PersonDto);
+
+    /// <summary>The people tips come from: only for the administrator, so not cached with the public data.</summary>
+    public async Task<IReadOnlyList<PersonDto>> PeopleAsync()
+    {
+        try
+        {
+            return await http.GetFromJsonAsync(ApiRoutes.People.Base, ApiJson.Default.ListPersonDto) ?? [];
+        }
+        catch (HttpRequestException)
+        {
+            return [];
+        }
+    }
+
     public Task<Result<MomentDto>> SaveMomentAsync(int? id, MomentInput input) =>
         Send(id is null ? HttpMethod.Post : HttpMethod.Put, id is null ? ApiRoutes.Moments.Base : ApiRoutes.Moments.For(id.Value), input, ApiJson.Default.MomentInput, ApiJson.Default.MomentDto);
 

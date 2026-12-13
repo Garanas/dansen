@@ -5,13 +5,14 @@ using DanceVisualiser.Choreography.Model;
 namespace DanceVisualiser.Viewer.Services;
 
 /// <summary>The diary's moments (GET /api/moments), the places (GET /api/locations), the music
-/// (GET /api/music) and the profile (GET /api/profile). Reloaded after the administrator changes them.</summary>
+/// (GET /api/music), the tips (GET /api/tips) and the profile (GET /api/profile). Reloaded after the administrator changes them.</summary>
 public sealed class DiaryService(HttpClient http)
 {
     private Task<IReadOnlyList<MomentDto>>? moments;
     private Task<IReadOnlyList<LocationDto>>? locations;
     private Task<IReadOnlyList<MusicDto>>? music;
     private Task<ProfileDto>? profile;
+    private Task<IReadOnlyList<TipDto>>? tips;
 
     public Task<IReadOnlyList<MomentDto>> MomentsAsync() => moments ??= LoadMomentsAsync();
 
@@ -21,7 +22,23 @@ public sealed class DiaryService(HttpClient http)
 
     public Task<ProfileDto> ProfileAsync() => profile ??= LoadProfileAsync();
 
-    public void Invalidate() => (moments, locations, music, profile) = (null, null, null, null);
+    /// <summary>Every tip, newest first, with the lessons and moments it is linked to.</summary>
+    public Task<IReadOnlyList<TipDto>> TipsAsync() => tips ??= LoadTipsAsync();
+
+    public void Invalidate() => (moments, locations, music, profile, tips) = (null, null, null, null, null);
+
+    private async Task<IReadOnlyList<TipDto>> LoadTipsAsync()
+    {
+        try
+        {
+            return await http.GetFromJsonAsync(ApiRoutes.Tips.Base, ApiJson.Default.ListTipDto) ?? [];
+        }
+        catch (HttpRequestException)
+        {
+            tips = null;
+            return [];
+        }
+    }
 
     private async Task<IReadOnlyList<MusicDto>> LoadMusicAsync()
     {

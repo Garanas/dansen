@@ -105,7 +105,7 @@ public sealed class ServerTests
         LessonDto lesson = await Read(await client.PostAsJsonAsync(ApiRoutes.Lessons.Base,
             new LessonInput(course.Id, 1, new DateOnly(2026, 11, 5), "Basis", "", ["basisstap"]), ApiJson.Default.LessonInput), ApiJson.Default.LessonDto);
         TipDto tip = await Read(await client.PostAsJsonAsync(ApiRoutes.Tips.Base,
-            new TipInput(lesson.Id, "basisstap", 1, TipRoles.Both, "houding", "Stap klein."), ApiJson.Default.TipInput), ApiJson.Default.TipDto);
+            new TipInput(TipKinds.Tip, "Stap klein.", null, "salsa-la", "basisstap", 1, TipRoles.Both, "houding", Lessons: [lesson.Id]), ApiJson.Default.TipInput), ApiJson.Default.TipDto);
 
         List<CourseDto>? courses = await Client().GetFromJsonAsync(ApiRoutes.Courses.Base, ApiJson.Default.ListCourseDto);
         Assert.AreEqual("Stap klein.", courses!.Single().Lessons.Single().Tips.Single().Text);
@@ -114,9 +114,76 @@ public sealed class ServerTests
             new LessonInput(course.Id, 1, null, "Basis", "", ["bestaat-niet"]), ApiJson.Default.LessonInput);
         Assert.AreEqual(HttpStatusCode.BadRequest, unknownFigure.StatusCode);
 
-        Assert.AreEqual(HttpStatusCode.NoContent, (await client.DeleteAsync(ApiRoutes.Tips.For(tip.Id))).StatusCode);
+        // Deleting the course takes the lesson, not the tip: that stands on its own.
         Assert.AreEqual(HttpStatusCode.NoContent, (await client.DeleteAsync(ApiRoutes.Courses.For(course.Id))).StatusCode);
         Assert.AreEqual(0, (await Client().GetFromJsonAsync(ApiRoutes.Courses.Base, ApiJson.Default.ListCourseDto))!.Count);
+        TipDto left = (await Client().GetFromJsonAsync(ApiRoutes.Tips.Base, ApiJson.Default.ListTipDto))!.Single();
+        Assert.AreEqual(tip.Id, left.Id);
+        Assert.AreEqual(0, left.Lessons!.Count);
+        Assert.AreEqual(HttpStatusCode.NoContent, (await client.DeleteAsync(ApiRoutes.Tips.For(tip.Id))).StatusCode);
+    }
+
+    [TestMethod]
+    public async Task TipsComeFromPeopleAndLessonsAndMomentsLinkToThem()
+    {
+        PersonInput maria = new("Maria", "docent");
+        Assert.AreEqual(HttpStatusCode.Unauthorized, (await Client().PostAsJsonAsync(ApiRoutes.People.Base, maria, ApiJson.Default.PersonInput)).StatusCode);
+
+        HttpClient client = await SignedIn(Client());
+        PersonDto person = await Read(await client.PostAsJsonAsync(ApiRoutes.People.Base, maria, ApiJson.Default.PersonInput), ApiJson.Default.PersonDto);
+        CourseDto salsa = await Read(await client.PostAsJsonAsync(ApiRoutes.Courses.Base,
+            new CourseInput("Salsa 1", "salsa-la", "", ""), ApiJson.Default.CourseInput), ApiJson.Default.CourseDto);
+        CourseDto bachata = await Read(await client.PostAsJsonAsync(ApiRoutes.Courses.Base,
+            new CourseInput("Bachata 1", "bachata", "", ""), ApiJson.Default.CourseInput), ApiJson.Default.CourseDto);
+        TipDto tip = await Read(await client.PostAsJsonAsync(ApiRoutes.Tips.Base,
+            new TipInput(TipKinds.Tip, "Stap klein.", person.Id, "salsa-la", "basisstap", null, TipRoles.Both, ""), ApiJson.Default.TipInput), ApiJson.Default.TipDto);
+        TipDto quote = await Read(await client.PostAsJsonAsync(ApiRoutes.Tips.Base,
+            new TipInput(TipKinds.Quote, "Dans de muziek, niet de pasjes.", person.Id, null, null, null, TipRoles.Both, ""), ApiJson.Default.TipInput), ApiJson.Default.TipDto);
+        Assert.AreEqual(new PersonDto(person.Id, "Maria", "docent"), quote.Person);
+
+        // A lesson and a moment each link to a list of tips.
+        LessonDto lesson = await Read(await client.PostAsJsonAsync(ApiRoutes.Lessons.Base,
+            new LessonInput(salsa.Id, 1, null, "Basis", "", [], [tip.Id, quote.Id]), ApiJson.Default.LessonInput), ApiJson.Default.LessonDto);
+        CollectionAssert.AreEqual(new[] { tip.Id, quote.Id }, lesson.Tips.Select(t => t.Id).ToArray());
+        MomentInput party = new(new DateOnly(2026, 12, 5), MomentKinds.Party, "", "Feest", "", null, [], null, Tips: [quote.Id]);
+        MomentDto moment = await Read(await client.PostAsJsonAsync(ApiRoutes.Moments.Base, party, ApiJson.Default.MomentInput), ApiJson.Default.MomentDto);
+        Assert.AreEqual("Maria", moment.Tips!.Single().Person!.Name);
+
+        // Leaving the tips out of a lesson keeps them; an empty list unlinks them.
+        LessonDto kept = await Read(await client.PutAsJsonAsync(ApiRoutes.Lessons.For(lesson.Id),
+            new LessonInput(salsa.Id, 1, null, "Basis!", "", []), ApiJson.Default.LessonInput), ApiJson.Default.LessonDto);
+        Assert.AreEqual(2, kept.Tips.Count);
+
+        // A tip of one dance does not go with a lesson of another.
+        HttpResponseMessage otherDance = await client.PostAsJsonAsync(ApiRoutes.Lessons.Base,
+            new LessonInput(bachata.Id, 1, null, "Basis", "", [], [tip.Id]), ApiJson.Default.LessonInput);
+        Assert.AreEqual("De tip 'Stap klein.' hoort bij een andere dans.", (await otherDance.Content.ReadFromJsonAsync(ApiJson.Default.ProblemDto))?.Message);
+        HttpResponseMessage figureWithoutDance = await client.PostAsJsonAsync(ApiRoutes.Tips.Base,
+            new TipInput(TipKinds.Tip, "Klein.", null, null, "basisstap", null, TipRoles.Both, ""), ApiJson.Default.TipInput);
+        Assert.AreEqual("Kies eerst de dans van het pasje.", (await figureWithoutDance.Content.ReadFromJsonAsync(ApiJson.Default.ProblemDto))?.Message);
+
+        // Everyone reads the tips with where they are linked; only the administrator reads the people.
+        List<TipDto> tips = (await Client().GetFromJsonAsync(ApiRoutes.Tips.Base, ApiJson.Default.ListTipDto))!;
+        TipDto listed = tips.Single(t => t.Id == quote.Id);
+        CollectionAssert.AreEqual(new[] { lesson.Id }, listed.Lessons!.ToArray());
+        CollectionAssert.AreEqual(new[] { moment.Id }, listed.Moments!.ToArray());
+        Assert.AreEqual(HttpStatusCode.Unauthorized, (await Client().GetAsync(ApiRoutes.People.Base)).StatusCode);
+        Assert.AreEqual(1, (await client.GetFromJsonAsync(ApiRoutes.People.Base, ApiJson.Default.ListPersonDto))!.Count);
+
+        // Deleting the person keeps the tips, without a name.
+        Assert.AreEqual(HttpStatusCode.NoContent, (await client.DeleteAsync(ApiRoutes.People.For(person.Id))).StatusCode);
+        tips = (await Client().GetFromJsonAsync(ApiRoutes.Tips.Base, ApiJson.Default.ListTipDto))!;
+        Assert.AreEqual(2, tips.Count);
+        Assert.IsTrue(tips.All(t => t.Person is null));
+
+        // A tip edited without its links keeps them; deleting it removes it from the lesson.
+        await Read(await client.PutAsJsonAsync(ApiRoutes.Tips.For(quote.Id),
+            new TipInput(TipKinds.Quote, "Dans de muziek.", null, null, null, null, TipRoles.Both, ""), ApiJson.Default.TipInput), ApiJson.Default.TipDto);
+        Assert.AreEqual(1, (await Client().GetFromJsonAsync(ApiRoutes.Tips.Base, ApiJson.Default.ListTipDto))!.Single(t => t.Id == quote.Id).Moments!.Count);
+        Assert.AreEqual(HttpStatusCode.NoContent, (await client.DeleteAsync(ApiRoutes.Tips.For(tip.Id))).StatusCode);
+        LessonDto after = (await Client().GetFromJsonAsync(ApiRoutes.Courses.Base, ApiJson.Default.ListCourseDto))!
+            .Single(c => c.Id == salsa.Id).Lessons.Single();
+        Assert.AreEqual("Dans de muziek.", after.Tips.Single().Text);
     }
 
     [TestMethod]
@@ -222,12 +289,13 @@ public sealed class ServerTests
         LessonDto lesson = await Read(await client.PostAsJsonAsync(ApiRoutes.Lessons.Base,
             new LessonInput(course.Id, 1, null, "Basis", "", []), ApiJson.Default.LessonInput), ApiJson.Default.LessonDto);
         TipDto tip = await Read(await client.PostAsJsonAsync(ApiRoutes.Tips.Base,
-            new TipInput(lesson.Id, null, null, TipRoles.Both, "", "Stap klein.", Featured: true), ApiJson.Default.TipInput), ApiJson.Default.TipDto);
+            new TipInput(TipKinds.Tip, "Stap klein.", null, null, null, null, TipRoles.Both, "", Featured: true, Lessons: [lesson.Id]), ApiJson.Default.TipInput), ApiJson.Default.TipDto);
         Assert.IsTrue(tip.Featured);
 
         TipDto plain = await Read(await client.PutAsJsonAsync(ApiRoutes.Tips.For(tip.Id),
-            new TipInput(lesson.Id, null, null, TipRoles.Both, "", "Stap klein."), ApiJson.Default.TipInput), ApiJson.Default.TipDto);
+            new TipInput(TipKinds.Tip, "Stap klein.", null, null, null, null, TipRoles.Both, ""), ApiJson.Default.TipInput), ApiJson.Default.TipDto);
         Assert.IsFalse(plain.Featured);
+        CollectionAssert.AreEqual(new[] { lesson.Id }, plain.Lessons!.ToArray());
     }
 
     [TestMethod]

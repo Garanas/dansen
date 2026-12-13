@@ -48,6 +48,15 @@ public static class ApiRoutes
         public static string For(int id) => $"{Base}/{id}";
     }
 
+    /// <summary>The people tips come from: only the administrator reads them as a list.</summary>
+    public static class People
+    {
+        public const string Base = Root + "/people";
+        public const string ById = Base + "/{id:int}";
+
+        public static string For(int id) => $"{Base}/{id}";
+    }
+
     public static class Moments
     {
         public const string Base = Root + "/moments";

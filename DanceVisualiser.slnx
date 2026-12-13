@@ -6,6 +6,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/DanceVisualiser.Choreography.Tests/DanceVisualiser.Choreography.Tests.csproj" />
+    <Project Path="tests/DanceVisualiser.E2E.Tests/DanceVisualiser.E2E.Tests.csproj" />
     <Project Path="tests/DanceVisualiser.Server.Tests/DanceVisualiser.Server.Tests.csproj" />
   </Folder>
 </Solution>

@@ -1,0 +1,315 @@
+@inject DiaryService DiaryData
+@inject LessonsService LessonData
+@inject SessionService Sessions
+@inject IJSRuntime JS
+
+@* /beheer?deel=tips: the tips and quotes, and the people they come from. A lesson or moment ticks its tips in its
+   own form; "Tip toevoegen" under a lesson comes here with ?les={id}, and the new tip is linked to it. *@
+
+@if (message is not null)
+{
+    <p class="error" role="alert">@message</p>
+}
+
+<div class="card">
+    <h2 class="card-title">@(form.Id is null ? "Nieuwe tip" : "Tip aanpassen")</h2>
+    @if (form.Id is null && LinkLesson is not null)
+    {
+        <p class="muted small">Komt bij @LinkLesson.Value.Text.</p>
+    }
+    <div class="form-grid">
+        <label class="field">
+            <span>Soort</span>
+            <select class="input" @bind="form.Kind">
+                <option value="@TipKinds.Tip">Tip</option>
+                <option value="@TipKinds.Quote">Quote</option>
+            </select>
+        </label>
+        <label class="field">
+            <span>Van</span>
+            <select class="input" @bind="form.PersonId">
+                <option value="0">niemand in het bijzonder</option>
+                @foreach (PersonDto person in people)
+                {
+                    <option value="@person.Id">@person.Name@(person.Role.Length > 0 ? $" ({person.Role})" : "")</option>
+                }
+            </select>
+        </label>
+        <label class="field wide">
+            <span>@(form.Kind == TipKinds.Quote ? "Quote, zoals het gezegd werd" : "Tip")</span>
+            <textarea class="input" rows="3" @bind="form.Text" maxlength="400"></textarea>
+        </label>
+        <label class="field">
+            <span>Dans</span>
+            <select class="input" value="@form.Dance" @onchange="ChooseDance">
+                <option value="">elke dans</option>
+                @foreach (DanceStyle d in Catalog.Dances.OrderBy(d => d.Name))
+                {
+                    <option value="@d.Id">@d.Name</option>
+                }
+            </select>
+        </label>
+        @if (form.Dance.Length > 0)
+        {
+            <label class="field">
+                <span>Pasje</span>
+                <select class="input" @bind="form.Figure">
+                    <option value="">algemeen</option>
+                    @foreach (Figure f in Catalog.Figures.Where(f => f.Dance == form.Dance).OrderBy(f => f.Name))
+                    {
+                        <option value="@f.Id">@f.Name</option>
+                    }
+                </select>
+            </label>
+        }
+        <label class="field">
+            <span>Tel</span>
+            <select class="input" @bind="form.Count">
+                <option value="0">geen</option>
+                @for (int i = 1; i <= 8; i++)
+                {
+                    <option value="@i">@i</option>
+                }
+            </select>
+        </label>
+        <label class="field">
+            <span>Voor</span>
+            <select class="input" @bind="form.Role">
+                @foreach (string r in TipRoles.All)
+                {
+                    <option value="@r">@Dutch.Role(r)</option>
+                }
+            </select>
+        </label>
+        <label class="field"><span>Soort advies</span><input class="input" @bind="form.Category" placeholder="houding, timing…" maxlength="40" /></label>
+        <label class="check wide"><input type="checkbox" @bind="form.Featured" /> Op de voorpagina, als de tip die bleef hangen</label>
+    </div>
+    <div class="row">
+        <button type="button" class="btn-primary" disabled="@busy" @onclick="SaveAsync">@(form.Id is null ? "Tip toevoegen" : "Tip opslaan")</button>
+        @if (form.Id is not null)
+        {
+            <button type="button" class="btn-secondary" @onclick="() => form = new()">Annuleren</button>
+        }
+    </div>
+</div>
+
+@if (tips.Count == 0)
+{
+    <p class="muted">Nog geen tips.</p>
+}
+<ul class="admin-moments">
+    @foreach (TipDto tip in tips)
+    {
+        <li class="card admin-tip">
+            <div class="row between">
+                <span class="row">
+                    <span class="badge">@(tip.Kind == TipKinds.Quote ? "quote" : Dutch.Role(tip.Role))@(tip.Count is null ? "" : $", tel {tip.Count}")</span>
+                    @if (tip.Featured)
+                    {
+                        <span class="badge accent">op de voorpagina</span>
+                    }
+                    <span class="faint small">@About(tip)</span>
+                </span>
+                <span class="row">
+                    <button type="button" class="btn-secondary small" @onclick="() => Edit(tip)">Aanpassen</button>
+                    <button type="button" class="btn-secondary small danger" @onclick="() => DeleteAsync(tip)">Verwijderen</button>
+                </span>
+            </div>
+            <p>@(tip.Kind == TipKinds.Quote ? $"“{tip.Text}”" : tip.Text)@(tip.Person is null ? "" : $" — {tip.Person.Name}")</p>
+            <p class="faint small">@Where(tip)</p>
+        </li>
+    }
+</ul>
+
+<h2 class="section-title">Personen</h2>
+<p class="muted small">Van wie een tip komt. Bezoekers zien de naam en de rol bij de tip, maar nergens een lijst van personen.</p>
+<div class="card">
+    <div class="form-grid">
+        <label class="field"><span>Naam</span><input class="input" @bind="personForm.Name" maxlength="120" /></label>
+        <label class="field"><span>Rol</span><input class="input" @bind="personForm.Role" placeholder="docent, danspartner, DJ…" maxlength="40" /></label>
+    </div>
+    <div class="row">
+        <button type="button" class="btn-primary" disabled="@busy" @onclick="SavePersonAsync">@(personForm.Id is null ? "Persoon toevoegen" : "Persoon opslaan")</button>
+        @if (personForm.Id is not null)
+        {
+            <button type="button" class="btn-secondary" @onclick="() => personForm = new()">Annuleren</button>
+        }
+    </div>
+</div>
+<ul class="admin-moments">
+    @foreach (PersonDto person in people)
+    {
+        int count = tips.Count(t => t.Person?.Id == person.Id);
+        <li class="card">
+            <div class="row between">
+                <span class="row"><b>@person.Name</b><span class="faint small">@person.Role · @Dutch.Tips(count)</span></span>
+                <span class="row">
+                    <button type="button" class="btn-secondary small" @onclick="() => personForm = new PersonForm { Id = person.Id, Name = person.Name, Role = person.Role }">Aanpassen</button>
+                    <button type="button" class="btn-secondary small danger" @onclick="() => DeletePersonAsync(person, count)">Verwijderen</button>
+                </span>
+            </div>
+        </li>
+    }
+</ul>
+
+@code {
+    [Parameter, EditorRequired] public Catalog Catalog { get; set; } = null!;
+
+    /// <summary>A lesson a new tip is linked to (from "Tip toevoegen" under the lesson).</summary>
+    [Parameter] public int? LessonId { get; set; }
+
+    private IReadOnlyList<TipDto> tips = [];
+    private IReadOnlyList<PersonDto> people = [];
+    private IReadOnlyList<CourseDto> courses = [];
+    private IReadOnlyList<MomentDto> moments = [];
+    private TipForm form = new();
+    private PersonForm personForm = new();
+    private string? message;
+    private bool busy;
+
+    private sealed class TipForm
+    {
+        public int? Id;
+        public string Kind = TipKinds.Tip, Text = "", Dance = "", Figure = "", Role = TipRoles.Both, Category = "";
+        public int PersonId, Count;
+        public bool Featured;
+    }
+
+    private sealed class PersonForm
+    {
+        public int? Id;
+        public string Name = "", Role = "";
+    }
+
+    /// <summary>The lesson of <see cref="LessonId"/>, its dance and how to name it.</summary>
+    private (LessonDto Lesson, string Dance, string Text)? LinkLesson
+    {
+        get
+        {
+            foreach (CourseDto course in courses)
+            {
+                if (course.Lessons.FirstOrDefault(l => l.Id == LessonId) is LessonDto lesson)
+                {
+                    return (lesson, course.Dance, $"les {lesson.Number}: {lesson.Title} ({course.Name})");
+                }
+            }
+
+            return null;
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await ReloadAsync();
+        // A tip for a lesson is about the lesson's dance.
+        if (LinkLesson is { } link)
+        {
+            form.Dance = link.Dance;
+        }
+    }
+
+    private async Task ReloadAsync()
+    {
+        DiaryData.Invalidate();
+        LessonData.Invalidate();
+        tips = await DiaryData.TipsAsync();
+        moments = await DiaryData.MomentsAsync();
+        courses = await LessonData.GetAsync();
+        people = await Sessions.PeopleAsync();
+    }
+
+    private string About(TipDto tip)
+    {
+        string dance = tip.Dance is null ? "elke dans" : Catalog.FindDance(tip.Dance)?.Name ?? tip.Dance;
+        string figure = tip.Dance is null || tip.Figure is null ? "" : $" · {Catalog.FindFigure(tip.Dance, tip.Figure)?.Name ?? tip.Figure}";
+        return dance + figure + (tip.Category.Length > 0 ? $" · {tip.Category}" : "");
+    }
+
+    private string Where(TipDto tip)
+    {
+        List<string> places = [];
+        foreach (CourseDto course in courses)
+        {
+            places.AddRange(course.Lessons.Where(l => tip.Lessons?.Contains(l.Id) == true).Select(l => $"les {l.Number} van {course.Name}"));
+        }
+
+        places.AddRange(moments.Where(m => tip.Moments?.Contains(m.Id) == true).Select(m => m.Title));
+        return places.Count == 0 ? "Nog bij geen les of moment" : "Bij " + string.Join(", ", places);
+    }
+
+    private void Edit(TipDto tip) => form = new TipForm
+    {
+        Id = tip.Id, Kind = tip.Kind, Text = tip.Text, PersonId = tip.Person?.Id ?? 0, Dance = tip.Dance ?? "", Figure = tip.Figure ?? "",
+        Count = tip.Count ?? 0, Role = tip.Role, Category = tip.Category, Featured = tip.Featured,
+    };
+
+    private void ChooseDance(ChangeEventArgs e)
+    {
+        form.Dance = e.Value as string ?? "";
+        form.Figure = "";
+    }
+
+    private async Task SaveAsync()
+    {
+        busy = true;
+        bool link = form.Id is null && LinkLesson is not null;
+        TipInput input = new(form.Kind, form.Text, form.PersonId == 0 ? null : form.PersonId, form.Dance.Length == 0 ? null : form.Dance,
+            form.Figure.Length == 0 ? null : form.Figure, form.Count == 0 ? null : form.Count, form.Role, form.Category, form.Featured,
+            Lessons: link ? [LessonId!.Value] : null);
+        Result<TipDto> result = await Sessions.SaveTipAsync(form.Id, input);
+        message = result.Error;
+        if (result.Ok)
+        {
+            form = new() { Dance = form.Dance };
+        }
+
+        await ReloadAsync();
+        busy = false;
+    }
+
+    private async Task DeleteAsync(TipDto tip)
+    {
+        if (!await JS.InvokeAsync<bool>("confirm", "Weet je zeker dat je deze tip wilt verwijderen? Hij verdwijnt ook uit de lessen en momenten."))
+        {
+            return;
+        }
+
+        busy = true;
+        message = await Sessions.DeleteAsync(ApiRoutes.Tips.For(tip.Id));
+        await ReloadAsync();
+        busy = false;
+    }
+
+    private async Task SavePersonAsync()
+    {
+        busy = true;
+        Result<PersonDto> result = await Sessions.SavePersonAsync(personForm.Id, new PersonInput(personForm.Name, personForm.Role));
+        message = result.Error;
+        if (result.Ok)
+        {
+            personForm = new();
+        }
+
+        await ReloadAsync();
+        busy = false;
+    }
+
+    private async Task DeletePersonAsync(PersonDto person, int count)
+    {
+        string question = $"Weet je zeker dat je {person.Name} wilt verwijderen?" + count switch
+        {
+            0 => "",
+            1 => " De tip blijft staan, zonder naam.",
+            _ => $" De {count} tips blijven staan, zonder naam.",
+        };
+        if (!await JS.InvokeAsync<bool>("confirm", question))
+        {
+            return;
+        }
+
+        busy = true;
+        message = await Sessions.DeleteAsync(ApiRoutes.People.For(person.Id));
+        await ReloadAsync();
+        busy = false;
+    }
+}

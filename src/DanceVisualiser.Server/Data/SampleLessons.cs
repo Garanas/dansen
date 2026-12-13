@@ -2,7 +2,7 @@ using DanceVisualiser.Choreography.Api;
 
 namespace DanceVisualiser.Server.Data;
 
-/// <summary>Example courses, diary moments and a profile for a development database (Data:SampleLessons), so
+/// <summary>Example courses, diary moments, people, a profile for a development database (Data:SampleLessons), so
 /// every page has something to show. Each part is added when its table is empty. The personal texts are
 /// made up. Never added in production: there the administrator enters the real ones.</summary>
 internal static class SampleLessons
@@ -17,6 +17,38 @@ internal static class SampleLessons
         db.SaveChanges();
         AddMusic(db);
         db.SaveChanges();
+        AddPeople(db);
+        db.SaveChanges();
+    }
+
+    /// <summary>A made-up teacher, who gave the tips of the sample lessons, and a dance partner with a quote
+    /// on the sample party.</summary>
+    private static void AddPeople(DanceDb db)
+    {
+        if (db.People.Any())
+        {
+            return;
+        }
+
+        Person teacher = new() { Name = "Maria (voorbeeld)", Role = "docent" };
+        Person partner = new() { Name = "Sam (voorbeeld)", Role = "danspartner" };
+        db.People.AddRange(teacher, partner);
+        foreach (Tip tip in db.Tips.Where(t => t.PersonId == null && t.Lessons.Any()))
+        {
+            tip.Person = teacher;
+        }
+
+        if (db.Moments.FirstOrDefault(m => m.Kind == MomentKinds.Party) is Moment party)
+        {
+            party.Tips.Add(new Tip
+            {
+                Kind = TipKinds.Quote,
+                Text = "Een fout is gewoon een nieuwe figuur die je nog geen naam hebt gegeven.",
+                Person = partner,
+                Role = TipRoles.Both,
+                CreatedAt = DateTimeOffset.UtcNow,
+            });
+        }
     }
 
     /// <summary>One public playlist, linked to the sample party. No picture: the seed makes no network calls.</summary>
@@ -87,15 +119,15 @@ internal static class SampleLessons
             Lessons =
             [
                 Lesson(1, new DateOnly(2026, 11, 5), "Basis en zijwaarts", ["basisstap", "zijwaartse-basis"],
-                    Tip("basisstap", 1, TipRoles.Both, "voetwerk", "Stap klein: de voet landt onder je heup, niet ervoor.", now),
-                    Tip("basisstap", 4, TipRoles.Both, "timing", "Op 4 en 8 rusten je voeten, niet je lichaam.", now),
-                    Tip("zijwaartse-basis", 2, TipRoles.Both, "voetwerk", "Op 2 en 6 rol je het gewicht terug; de voet komt amper van de vloer.", now)),
+                    Tip("salsa-la", "basisstap", 1, TipRoles.Both, "voetwerk", "Stap klein: de voet landt onder je heup, niet ervoor.", now),
+                    Tip("salsa-la", "basisstap", 4, TipRoles.Both, "timing", "Op 4 en 8 rusten je voeten, niet je lichaam.", now),
+                    Tip("salsa-la", "zijwaartse-basis", 2, TipRoles.Both, "voetwerk", "Op 2 en 6 rol je het gewicht terug; de voet komt amper van de vloer.", now)),
                 Lesson(2, new DateOnly(2026, 11, 12), "Rechtsdraai", ["rechtsdraai"],
-                    Tip("rechtsdraai", 5, TipRoles.Follow, "houding", "Kijk zo lang mogelijk naar je partner en draai je hoofd als laatste.", now),
-                    Tip("rechtsdraai", 5, TipRoles.Lead, "leiden", "Houd je eigen basis klein terwijl zij draait.", now)),
+                    Tip("salsa-la", "rechtsdraai", 5, TipRoles.Follow, "houding", "Kijk zo lang mogelijk naar je partner en draai je hoofd als laatste.", now),
+                    Tip("salsa-la", "rechtsdraai", 5, TipRoles.Lead, "leiden", "Houd je eigen basis klein terwijl zij draait.", now)),
                 Lesson(3, new DateOnly(2026, 11, 19), "Cross body lead", ["cross-body-lead", "basisstap"],
-                    Tip("cross-body-lead", 3, TipRoles.Lead, "voetwerk", "Stap op 3 echt uit de lijn, anders loopt ze tegen je aan.", now),
-                    Tip("cross-body-lead", 6, TipRoles.Follow, "timing", "Loop recht door; de draai komt pas op 6.", now)),
+                    Tip("salsa-la", "cross-body-lead", 3, TipRoles.Lead, "voetwerk", "Stap op 3 echt uit de lijn, anders loopt ze tegen je aan.", now),
+                    Tip("salsa-la", "cross-body-lead", 6, TipRoles.Follow, "timing", "Loop recht door; de draai komt pas op 6.", now)),
             ],
         });
         db.Courses.Add(new Course
@@ -107,10 +139,10 @@ internal static class SampleLessons
             Lessons =
             [
                 Lesson(1, new DateOnly(2026, 11, 7), "Basisstap", ["basisstap"],
-                    Tip("basisstap", 4, TipRoles.Both, "styling", "De heup volgt het gewicht; de tik op 4 en 8 komt uit de knie, op de bal van de voet.", now)),
+                    Tip("bachata", "basisstap", 4, TipRoles.Both, "styling", "De heup volgt het gewicht; de tik op 4 en 8 komt uit de knie, op de bal van de voet.", now)),
                 Lesson(2, new DateOnly(2026, 11, 14), "Box en contrabalans", ["box", "contrabalans"],
-                    Tip("box", 3, TipRoles.Both, "voetwerk", "Houd de box klein: voor en achter is een halve voet.", now),
-                    Tip("contrabalans", 2, TipRoles.Both, "houding", "Leun vanuit je enkels, armen lang; het evenwichtspunt komt achter je hielen.", now)),
+                    Tip("bachata", "box", 3, TipRoles.Both, "voetwerk", "Houd de box klein: voor en achter is een halve voet.", now),
+                    Tip("bachata", "contrabalans", 2, TipRoles.Both, "houding", "Leun vanuit je enkels, armen lang; het evenwichtspunt komt achter je hielen.", now)),
             ],
         });
     }
@@ -194,6 +226,6 @@ internal static class SampleLessons
     private static Lesson Lesson(int number, DateOnly date, string title, List<string> figures, params Tip[] tips) =>
         new() { Number = number, Date = date, Title = title, Figures = figures, Tips = [.. tips] };
 
-    private static Tip Tip(string figure, int count, string role, string category, string text, DateTimeOffset at) =>
-        new() { Figure = figure, Count = count, Role = role, Category = category, Text = text, CreatedAt = at };
+    private static Tip Tip(string dance, string figure, int count, string role, string category, string text, DateTimeOffset at) =>
+        new() { Dance = dance, Figure = figure, Count = count, Role = role, Category = category, Text = text, CreatedAt = at };
 }

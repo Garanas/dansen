@@ -14,7 +14,8 @@ internal static class DiaryEndpoints
     {
         app.MapGet(ApiRoutes.Moments.Base, async (DanceDb db, CancellationToken ct) =>
         {
-            List<Moment> moments = await db.Moments.AsNoTracking().Include(m => m.Music).ToListAsync(ct);
+            List<Moment> moments = await db.Moments.AsNoTracking().Include(m => m.Music).Include(m => m.Tips).ThenInclude(t => t.Person)
+                .AsSplitQuery().ToListAsync(ct);
             return Results.Ok(moments.OrderByDescending(m => m.Date).ThenByDescending(m => m.Id).Select(m => m.ToDto()).ToList());
         });
 
@@ -73,9 +74,16 @@ internal static class DiaryEndpoints
                 return wrongMusic;
             }
 
+            (List<Tip>? tips, IResult? wrongTips) = await TipEndpoints.FindTips(input.Tips, NoneIfEmpty(input.Dance), db, ct);
+            if (wrongTips is not null)
+            {
+                return wrongTips;
+            }
+
             Moment moment = new() { Slug = await UniqueSlug(db, input.Date, input.Title, ct), Kind = input.Kind, Title = "", CreatedAt = DateTimeOffset.UtcNow };
             Apply(moment, input);
             MusicEndpoints.Link(moment.Music, music);
+            moment.Tips = tips ?? [];
             db.Moments.Add(moment);
             await db.SaveChangesAsync(ct);
             return Results.Created(ApiRoutes.Moments.For(moment.Id), moment.ToDto());
@@ -83,7 +91,8 @@ internal static class DiaryEndpoints
 
         admin.MapPut(ApiRoutes.Moments.ById, async (int id, MomentInput input, DanceDb db, Catalog catalog, PhotoStore photos, CancellationToken ct) =>
         {
-            Moment? moment = await db.Moments.Include(m => m.Music).FirstOrDefaultAsync(m => m.Id == id, ct);
+            Moment? moment = await db.Moments.Include(m => m.Music).Include(m => m.Tips).ThenInclude(t => t.Person)
+                .AsSplitQuery().FirstOrDefaultAsync(m => m.Id == id, ct);
             if (moment is null)
             {
                 return Results.NotFound();
@@ -100,9 +109,20 @@ internal static class DiaryEndpoints
                 return wrongMusic;
             }
 
+            (List<Tip>? tips, IResult? wrongTips) = await TipEndpoints.FindTips(input.Tips, NoneIfEmpty(input.Dance), db, ct);
+            if (wrongTips is not null)
+            {
+                return wrongTips;
+            }
+
             string? oldPhoto = moment.Photo;
             Apply(moment, input);
             MusicEndpoints.Link(moment.Music, music);
+            if (tips is not null)
+            {
+                TipEndpoints.Link(moment.Tips, tips);
+            }
+
             await db.SaveChangesAsync(ct);
             await ForgetPhoto(oldPhoto, db, photos, ct);
             return Results.Ok(moment.ToDto());
@@ -298,6 +318,8 @@ internal static class DiaryEndpoints
         string result = slug.ToString().Trim('-');
         return result.Length <= 60 ? result : result[..60].TrimEnd('-');
     }
+
+    private static string? NoneIfEmpty(string? text) => string.IsNullOrEmpty(text) ? null : text;
 
     private static IResult? Check(MomentInput input, Catalog catalog, PhotoStore photos)
     {

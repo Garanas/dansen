@@ -17,7 +17,8 @@ github.com/Garanas/jipwijnia-vps (Traefik, compose, the deploy key).
 | `src/DanceVisualiser.Server` | Serves the app, `GET /api/catalog` (the figures, precomputed with an ETag), the lessons and diary APIs, the photos, the admin sign-in, `/healthz`. EF Core + SQLite in `Data/`, migrations in `Data/Migrations/`. |
 | `content/` | The figures (`figures/<dance>/<id>.yaml`), the dance styles (`dances.yaml`) and the routines (`routines.yaml`). Format: [`content/README.md`](content/README.md). |
 | `tests/DanceVisualiser.Choreography.Tests` | Engine invariants over every figure and routine, YAML round trips, validator messages. |
-| `tests/DanceVisualiser.Server.Tests` | The server in memory (WebApplicationFactory): catalog, auth, CRUD, 404s. |
+| `tests/DanceVisualiser.Server.Tests` | The server in memory (WebApplicationFactory): catalog, auth, CRUD, 404s, migrations over existing data. |
+| `tests/DanceVisualiser.E2E.Tests` | The app in a headless Chromium (Playwright, browser language Dutch) against the real server on a free port (`WebApplicationFactory.UseKestrel`, Development with the example data): typing in date fields, tips from Beheer to the pages. The first run downloads Chromium; CI installs it with its system libraries. |
 | `docs/design` | `index.html`: the technical design from before the site became personal (engine, API, deploy still hold). `hoofdscherm-d.html`: the chosen home page, diary and moment. Reference only. |
 | `tools/` | `install-tailwind.ps1`; the Tailwind CLI itself is downloaded there and gitignored. |
 
@@ -28,8 +29,14 @@ github.com/Garanas/jipwijnia-vps (Traefik, compose, the deploy key).
   clear of the other pages by `ContentLoader.ReservedSlugs`: add a new top-level page there too. The server
   loads and validates them at startup and **refuses to start** when one is broken, listing every
   problem with file and line. They are baked into the image (`/app/content`).
-- **Courses, lessons, tips:** SQLite (`dansen.db`) in the data folder. A lesson refers to figures
-  by id within its course's dance; tips can name a figure and a count.
+- **Courses and lessons:** SQLite (`dansen.db`) in the data folder. A lesson refers to figures
+  by id within its course's dance.
+- **Tips and people:** SQLite as well. A tip (`tip`, or `quote`: someone's words) stands on its own: lessons
+  and moments each link to a list of them (join tables `LessonTip`, `MomentTip`; deleting a lesson or
+  moment removes only the links). A tip can name a person, a dance, a figure of that dance and a count;
+  a tip of one dance only links to lessons and moments of that dance (or of none). A person (name, role
+  such as "docent") is shown with their tips, but visitors never get a list of people: `GET /api/people`
+  is admin-only. Deleting a person keeps their tips without a name. `/tips` lists every tip.
 - **Diary and profile:** SQLite as well. A moment (`feest`, `workshop`, `oefenen`, `anders`) has a
   date, a story and figures of one dance; its slug (`dagboek/{slug}`) is fixed when it is made. The
   diary page also lists every dated lesson, as `les`. The profile is the head of the home page (one
@@ -121,7 +128,7 @@ generated file is committed (CI and Docker have no Tailwind CLI): after changing
   (`Services/FigureDraft.cs`, `Pages/Editor.razor`, and the floor's handles in
   `Components/EditFloor.razor` + `wwwroot/js/editfloor.js` when a new field is a place or an angle)
   and `content/README.md`.
-- **Lessons and diary APIs.** Reads are public (`GET /api/courses`, `/api/moments`, `/api/profile`,
+- **Lessons and diary APIs.** Reads are public (`GET /api/courses`, `/api/moments`, `/api/tips`, `/api/profile`,
   `/api/locations`, `/api/music`, `/api/photos/{name}`); every change is an admin-only JSON endpoint (a photo upload sends the image
   itself as the body, `image/jpeg|png|webp`)
   (the default authorization policy requires the admin role) behind a `SameSite=Strict`, HttpOnly
@@ -156,6 +163,9 @@ generated file is committed (CI and Docker have no Tailwind CLI): after changing
   `Analytics:GoatCounter` is set, which only `wwwroot/appsettings.Production.json` does, and never
   from a local address. `/beheer` is not counted, nor any browser that signed in as admin (it gets
   GoatCounter's `skipgc` flag in localStorage).
+- **Date fields** are `Components/DateInput.razor`, never `<input type="date" @bind>`: `@bind` writes the
+  browser's empty in-between value back while someone types a part of the date, and that clears the whole
+  field (`DateFieldTests` in the E2E tests).
 - **Player settings** live in localStorage (`dansen.instellingen.v1`, `Services/Settings.cs`); the
   editor's draft in `dansen.editor.concept.v1`. Bump the key's version when the shape changes
   incompatibly.
@@ -167,7 +177,7 @@ and **Microsoft Learn** (official .NET, Blazor, EF Core and ASP.NET Core documen
 memory for API details).
 
 1. Start the server: `dotnet run --project src/DanceVisualiser.Server` (Development).
-2. Visit `/`, `/dagboek`, a moment (`/dagboek/2026-12-05-mijn-eerste-salsafeest`), `/stijlen`, a style's hub (`/salsa`), a figure (`/salsa/pasjes/rechtsdraai`), a lesson (`/salsa/lessen/2`), `/oefenen`, `/plekken`, `/muziek`, `/uitleg`, `/editor` and `/beheer`; check the console for
+2. Visit `/`, `/dagboek`, a moment (`/dagboek/2026-12-05-mijn-eerste-salsafeest`), `/stijlen`, a style's hub (`/salsa`), a figure (`/salsa/pasjes/rechtsdraai`), a lesson (`/salsa/lessen/2`), `/oefenen`, `/plekken`, `/muziek`, `/tips`, `/uitleg`, `/editor` and `/beheer`; check the console for
    errors, take a screenshot, and look at both light and dark mode (the round toggle in the header).
 3. For the stage: the counts row and the two text rows under the floor must not jump in height
    while playing; the camera should follow calmly.
@@ -175,7 +185,8 @@ memory for API details).
    knob (the circle in front of it) and the balance diamond, and check that the floor, the panel,
    the validation box and the YAML update. `editfloor.js` draws with `stage.js`'s exported helpers
    (`anchor`, `drawer`, …): keep those exports when changing `stage.js`.
-5. For `/beheer`: sign in with `oefenen-thuis`, add and delete a tip; under Dagboek add a moment
+5. For `/beheer`: sign in with `oefenen-thuis`; under Tips add a person and a quote from them, under a
+   lesson follow "Tip toevoegen" and tick tips in the lesson's form; under Dagboek add a moment
    with a photo; under Plekken search an address (Nominatim, from the browser), click the map and
    save; under Muziek paste a link (title and cover fill in), save, tick it in a moment and play it on
    `/muziek`; under Over mij change the head of the home page. Map tiles come from OpenStreetMap; in dark

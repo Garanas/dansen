@@ -21,7 +21,7 @@ public static class ContentLoader
     /// (Pages/*.razor), the server's API and the static folders.</summary>
     public static readonly IReadOnlySet<string> ReservedSlugs = new HashSet<string>(StringComparer.Ordinal)
     {
-        "stijlen", "dagboek", "pasjes", "lessen", "oefenen", "plekken", "muziek", "uitleg", "editor", "beheer",
+        "stijlen", "dagboek", "pasjes", "lessen", "oefenen", "plekken", "muziek", "tips", "uitleg", "editor", "beheer",
         "api", "healthz", "css", "js", "lib", "fonts", "img", "_framework", "_content",
     };
 
