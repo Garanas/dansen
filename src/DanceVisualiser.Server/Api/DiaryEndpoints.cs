@@ -12,9 +12,10 @@ internal static class DiaryEndpoints
 {
     public static void MapDiaryEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapGet(ApiRoutes.Moments.Base, async (DanceDb db, CancellationToken ct) =>
+        app.MapGet(ApiRoutes.Moments.Base, async (HttpContext context, DanceDb db, CancellationToken ct) =>
         {
-            List<Moment> moments = await db.Moments.AsNoTracking().Include(m => m.Music).Include(m => m.Tips).ThenInclude(t => t.Person)
+            bool drafts = context.SeesDrafts();
+            List<Moment> moments = await db.Moments.AsNoTracking().Where(m => drafts || !m.Draft).Include(m => m.Music).Include(m => m.Tips).ThenInclude(t => t.Person)
                 .AsSplitQuery().ToListAsync(ct);
             return Results.Ok(moments.OrderByDescending(m => m.Date).ThenByDescending(m => m.Id).Select(m => m.ToDto()).ToList());
         });
@@ -248,6 +249,7 @@ internal static class DiaryEndpoints
         moment.Figures = moment.Dance is null ? [] : [.. input.Figures.Distinct()];
         moment.Photo = input.Photo;
         moment.LocationId = input.LocationId;
+        moment.Draft = input.Draft;
     }
 
     private static void Apply(Location location, LocationInput input)

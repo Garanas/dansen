@@ -23,7 +23,8 @@ internal sealed record PageHead(string Title, string Description, string? Image 
     private const int DescriptionLength = 200;
 
     /// <summary>The head of the page at <paramref name="path"/> (no leading slash, no query).</summary>
-    public static async Task<PageHead> ForAsync(string path, DanceDb db, Catalog catalog, CancellationToken ct)
+    /// <param name="drafts">Whether the visitor is the administrator: a concept is then shown (not listed), else not found.</param>
+    public static async Task<PageHead> ForAsync(string path, DanceDb db, Catalog catalog, bool drafts, CancellationToken ct)
     {
         string[] parts = path.Trim('/').Split('/', StringSplitOptions.RemoveEmptyEntries).Select(Uri.UnescapeDataString).ToArray();
         Profile? profile = await db.Profiles.AsNoTracking().OrderBy(p => p.Id).FirstOrDefaultAsync(ct);
@@ -46,9 +47,14 @@ internal sealed record PageHead(string Title, string Description, string? Image 
                 return Page("Dagboek", "Wat ik leerde en meemaakte: lessen, feesten, workshops en avonden oefenen.");
             case ["dagboek", string slug]:
                 Moment? moment = await db.Moments.AsNoTracking().FirstOrDefaultAsync(m => m.Slug == slug, ct);
-                if (moment is null)
+                if (moment is null || (moment.Draft && !drafts))
                 {
                     return Missing("Dagboek");
+                }
+
+                if (moment.Draft)
+                {
+                    return new PageHead($"{moment.Title} · {SiteName}", DefaultDescription, Index: false);
                 }
 
                 string story = Short(moment.Text.Length > 0 ? moment.Text : moment.Title);
@@ -110,9 +116,14 @@ internal sealed record PageHead(string Title, string Description, string? Image 
                         });
             case [_, "lessen", string number] when int.TryParse(number, out int lessonId):
                 Lesson? lesson = await db.Lessons.AsNoTracking().Include(l => l.Course).FirstOrDefaultAsync(l => l.Id == lessonId, ct);
-                if (lesson?.Course is null || lesson.Course.Dance != dance.Id)
+                if (lesson?.Course is null || lesson.Course.Dance != dance.Id || (lesson.Draft && !drafts))
                 {
                     return Missing("Niet gevonden");
+                }
+
+                if (lesson.Draft)
+                {
+                    return new PageHead($"Les {lesson.Number}: {lesson.Title} · {dance.Name} · {SiteName}", DefaultDescription, Index: false);
                 }
 
                 string notes = Short(lesson.Notes.Length > 0 ? lesson.Notes : $"Les {lesson.Number} van {lesson.Course.Name}: wat ik leerde, tel voor tel.");

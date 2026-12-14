@@ -542,6 +542,51 @@ public sealed class ServerTests
     }
 
     [TestMethod]
+    public async Task ConceptsAreOnlyForTheAdministrator()
+    {
+        HttpClient admin = await SignedIn(Client());
+        CourseDto course = await Read(await admin.PostAsJsonAsync(ApiRoutes.Courses.Base,
+            new CourseInput("Salsa 1", "salsa-la", "", ""), ApiJson.Default.CourseInput), ApiJson.Default.CourseDto);
+        LessonDto shown = await Read(await admin.PostAsJsonAsync(ApiRoutes.Lessons.Base,
+            new LessonInput(course.Id, 1, new DateOnly(2026, 11, 5), "Basis", "", []), ApiJson.Default.LessonInput), ApiJson.Default.LessonDto);
+        LessonDto concept = await Read(await admin.PostAsJsonAsync(ApiRoutes.Lessons.Base,
+            new LessonInput(course.Id, 2, new DateOnly(2026, 11, 12), "Half af", "", [], Draft: true), ApiJson.Default.LessonInput), ApiJson.Default.LessonDto);
+        MomentDto moment = await Read(await admin.PostAsJsonAsync(ApiRoutes.Moments.Base,
+            new MomentInput(new DateOnly(2026, 12, 5), MomentKinds.Party, "", "Nog geheim", "", null, [], null, Draft: true), ApiJson.Default.MomentInput), ApiJson.Default.MomentDto);
+        await Read(await admin.PostAsJsonAsync(ApiRoutes.Tips.Base,
+            new TipInput(TipKinds.Tip, "Stap klein.", null, "salsa-la", null, null, TipRoles.Both, "", Lessons: [shown.Id, concept.Id], Moments: [moment.Id]),
+            ApiJson.Default.TipInput), ApiJson.Default.TipDto);
+        Assert.IsTrue(concept.Draft);
+
+        // A visitor: not in the lessons, the diary, a tip's links, the feed or the sitemap; its own address is a 404.
+        HttpClient visitor = Client();
+        Assert.AreEqual(shown.Id, (await visitor.GetFromJsonAsync(ApiRoutes.Courses.Base, ApiJson.Default.ListCourseDto))!.Single().Lessons.Single().Id);
+        Assert.AreEqual(0, (await visitor.GetFromJsonAsync(ApiRoutes.Moments.Base, ApiJson.Default.ListMomentDto))!.Count);
+        TipDto seen = (await visitor.GetFromJsonAsync(ApiRoutes.Tips.Base, ApiJson.Default.ListTipDto))!.Single();
+        CollectionAssert.AreEqual(new[] { shown.Id }, seen.Lessons!.ToArray());
+        Assert.AreEqual(0, seen.Moments!.Count);
+        string feed = await visitor.GetStringAsync(ApiRoutes.Feed);
+        Assert.IsFalse(feed.Contains("Half af") || feed.Contains("Nog geheim"));
+        string sitemap = await visitor.GetStringAsync(ApiRoutes.Sitemap);
+        Assert.IsFalse(sitemap.Contains($"/lessen/{concept.Id}<") || sitemap.Contains(moment.Slug));
+        Assert.AreEqual(HttpStatusCode.NotFound, (await visitor.GetAsync($"/salsa/lessen/{concept.Id}")).StatusCode);
+        Assert.AreEqual(HttpStatusCode.NotFound, (await visitor.GetAsync($"/dagboek/{moment.Slug}")).StatusCode);
+
+        // The administrator sees them everywhere on the site, marked, and never listed for search engines.
+        Assert.AreEqual(2, (await admin.GetFromJsonAsync(ApiRoutes.Courses.Base, ApiJson.Default.ListCourseDto))!.Single().Lessons.Count);
+        Assert.IsTrue((await admin.GetFromJsonAsync(ApiRoutes.Moments.Base, ApiJson.Default.ListMomentDto))!.Single().Draft);
+        CollectionAssert.AreEqual(new[] { shown.Id, concept.Id }, (await admin.GetFromJsonAsync(ApiRoutes.Tips.Base, ApiJson.Default.ListTipDto))!.Single().Lessons!.ToArray());
+        HttpResponseMessage own = await admin.GetAsync($"/dagboek/{moment.Slug}");
+        Assert.AreEqual(HttpStatusCode.OK, own.StatusCode);
+        StringAssert.Contains(await own.Content.ReadAsStringAsync(), "<meta name=\"robots\" content=\"noindex\" />");
+
+        // Out of concept: there for everyone.
+        await Read(await admin.PutAsJsonAsync(ApiRoutes.Lessons.For(concept.Id),
+            new LessonInput(course.Id, 2, new DateOnly(2026, 11, 12), "Half af", "", []), ApiJson.Default.LessonInput), ApiJson.Default.LessonDto);
+        Assert.AreEqual(2, (await visitor.GetFromJsonAsync(ApiRoutes.Courses.Base, ApiJson.Default.ListCourseDto))!.Single().Lessons.Count);
+    }
+
+    [TestMethod]
     public async Task UnknownApiPathsAre404AndPagesFallBackToTheApp()
     {
         HttpClient client = Client();

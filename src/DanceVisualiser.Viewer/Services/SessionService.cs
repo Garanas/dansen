@@ -14,12 +14,18 @@ public sealed class SessionService(HttpClient http, LessonsService lessons, Diar
 
     public async Task RefreshAsync()
     {
+        bool wasAdmin = Session.IsAdmin;
         try
         {
             Session = await http.GetFromJsonAsync(ApiRoutes.Auth.Session, ApiJson.Default.SessionDto) ?? Session;
         }
         catch (HttpRequestException)
         {
+        }
+
+        if (Session.IsAdmin != wasAdmin)
+        {
+            Forget();
         }
 
         Changed?.Invoke();
@@ -40,6 +46,7 @@ public sealed class SessionService(HttpClient http, LessonsService lessons, Diar
         }
 
         Session = await response.Content.ReadFromJsonAsync(ApiJson.Default.SessionDto) ?? Session;
+        Forget();
         Changed?.Invoke();
         return null;
     }
@@ -48,7 +55,16 @@ public sealed class SessionService(HttpClient http, LessonsService lessons, Diar
     {
         await http.PostAsync(ApiRoutes.Auth.Logout, null);
         Session = Session with { IsAdmin = false };
+        Forget();
         Changed?.Invoke();
+    }
+
+    // The administrator also gets the concepts (lessons and moments marked Draft): what was loaded before
+    // signing in or out is the other person's view.
+    private void Forget()
+    {
+        lessons.Invalidate();
+        diary.Invalidate();
     }
 
     public Task<Result<CourseDto>> SaveCourseAsync(int? id, CourseInput input) =>

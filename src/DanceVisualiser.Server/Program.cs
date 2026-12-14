@@ -173,7 +173,7 @@ app.MapFallback(async (HttpContext context, DanceDb db, Catalog pages, Cancellat
 
     string site = $"{context.Request.Scheme}://{context.Request.Host}{context.Request.PathBase}/";
     string path = context.Request.Path.Value ?? "/";
-    DanceVisualiser.Server.Pages.PageHead head = await DanceVisualiser.Server.Pages.PageHead.ForAsync(path, db, pages, ct);
+    DanceVisualiser.Server.Pages.PageHead head = await DanceVisualiser.Server.Pages.PageHead.ForAsync(path, db, pages, context.SeesDrafts(), ct);
     context.Response.Headers.CacheControl = "no-cache";
     context.Response.StatusCode = head.Found ? StatusCodes.Status200OK : StatusCodes.Status404NotFound;
     return Results.Content(head.Apply(indexHtml, site, path), "text/html; charset=utf-8", System.Text.Encoding.UTF8, context.Response.StatusCode);

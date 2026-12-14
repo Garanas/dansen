@@ -49,13 +49,16 @@
 
             <div class="card lesson-admin">
                 <div class="row between">
-                    <h3>Les @lesson.Number: @lesson.Title @(lesson.Date is DateOnly d ? $"({Dutch.Date(d)})" : "")</h3>
+                    <h3>Les @lesson.Number: @lesson.Title @(lesson.Date is DateOnly d ? $"({Dutch.Date(d)})" : "") @if (lesson.Draft)
+                        {
+                            <span class="badge accent" title="Alleen jij ziet dit">concept</span>
+                        }</h3>
                     <div class="row">
                         <button type="button" class="btn-secondary small" @onclick="() => EditLesson(course, lesson)">Aanpassen</button>
                         <button type="button" class="btn-secondary small danger" @onclick='() => DeleteAsync(ApiRoutes.Lessons.For(lesson.Id), $"les {lesson.Number} (de tips blijven staan)")'>Verwijderen</button>
                     </div>
                 </div>
-                @if (lesson.Date is null)
+                @if (lesson.Date is null && !lesson.Draft)
                 {
                     <p class="note">Zonder datum staat deze les niet in het dagboek.</p>
                 }
@@ -122,6 +125,7 @@ else
         public string Title = "", Notes = "";
         public List<string> Figures = [];
         public List<int> Tips = [];
+        public bool Draft;
     }
 
     private RenderFragment CourseFormCard => __builder =>
@@ -170,6 +174,7 @@ else
                 <label class="field"><span>Datum</span><DateInput @bind-Value="lessonForm.Date" /></label>
                 <label class="field wide"><span>Titel</span><input class="input" @bind="lessonForm.Title" maxlength="120" /></label>
                 <label class="field wide"><span>Notities</span><textarea class="input" rows="3" @bind="lessonForm.Notes" maxlength="2000"></textarea></label>
+                <label class="check wide draft-check"><input type="checkbox" @bind="lessonForm.Draft" /> Concept: nog niet zichtbaar voor bezoekers (niet in het dagboek, de feed of de zoekmachines)</label>
             </div>
             <fieldset class="figure-picks">
                 <legend>Pasjes in deze les</legend>
@@ -214,7 +219,7 @@ else
         lessonForm = new LessonForm { CourseId = course.Id, Number = course.Lessons.Count == 0 ? 1 : course.Lessons.Max(l => l.Number) + 1, Date = DateOnly.FromDateTime(DateTime.Today) };
 
     private void EditLesson(CourseDto course, LessonDto lesson) =>
-        lessonForm = new LessonForm { Id = lesson.Id, CourseId = course.Id, Number = lesson.Number, Date = lesson.Date, Title = lesson.Title, Notes = lesson.Notes, Figures = [.. lesson.Figures], Tips = [.. lesson.Tips.Select(t => t.Id)] };
+        lessonForm = new LessonForm { Id = lesson.Id, CourseId = course.Id, Number = lesson.Number, Date = lesson.Date, Title = lesson.Title, Notes = lesson.Notes, Figures = [.. lesson.Figures], Tips = [.. lesson.Tips.Select(t => t.Id)], Draft = lesson.Draft };
 
     private void Toggle(string figure, bool on)
     {
@@ -244,7 +249,7 @@ else
         await RunAsync(async () =>
         {
             Result<LessonDto> result = await Sessions.SaveLessonAsync(lessonForm.Id,
-                new LessonInput(lessonForm.CourseId, lessonForm.Number, lessonForm.Date, lessonForm.Title, lessonForm.Notes, lessonForm.Figures, lessonForm.Tips));
+                new LessonInput(lessonForm.CourseId, lessonForm.Number, lessonForm.Date, lessonForm.Title, lessonForm.Notes, lessonForm.Figures, lessonForm.Tips, lessonForm.Draft));
             if (result.Ok)
             {
                 lessonForm = new();

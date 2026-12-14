@@ -40,6 +40,7 @@
             <textarea class="input" rows="8" @bind="form.Text" maxlength="8000"></textarea>
         </label>
         <div class="wide"><PhotoField @bind-Value="form.Photo" /></div>
+        <label class="check wide draft-check"><input type="checkbox" @bind="form.Draft" /> Concept: nog niet zichtbaar voor bezoekers (niet in het dagboek, de feed of de zoekmachines)</label>
         <label class="field">
             <span>Dans van de pasjes</span>
             <select class="input" value="@form.Dance" @onchange="ChooseDance">
@@ -85,6 +86,10 @@
                 <span class="row">
                     <KindBadge Kind="@moment.Kind" />
                     <b>@moment.Title</b>
+                    @if (moment.Draft)
+                    {
+                        <span class="badge accent" title="Alleen jij ziet dit">concept</span>
+                    }
                     <span class="faint small">@Dutch.Date(moment.Date)@(moment.Place.Length > 0 ? $" · {moment.Place}" : "")</span>
                 </span>
                 <span class="row">
@@ -118,6 +123,7 @@
         public List<string> Figures = [];
         public List<int> Music = [];
         public List<int> Tips = [];
+        public bool Draft;
     }
 
     protected override async Task OnInitializedAsync() => await ReloadAsync();
@@ -135,7 +141,7 @@
     {
         Id = m.Id, Kind = m.Kind, Date = m.Date, Place = m.Place, Title = m.Title, Text = m.Text,
         Dance = m.Dance ?? "", Photo = m.Photo, Figures = [.. m.Figures], LocationId = m.LocationId ?? 0, Music = [.. m.Music ?? []],
-        Tips = [.. (m.Tips ?? []).Select(t => t.Id)],
+        Tips = [.. (m.Tips ?? []).Select(t => t.Id)], Draft = m.Draft,
     };
 
     private void ChooseDance(ChangeEventArgs e)
@@ -165,7 +171,7 @@
 
         busy = true;
         MomentInput input = new(date,form.Kind, form.Place, form.Title, form.Text, form.Dance.Length == 0 ? null : form.Dance, form.Figures, form.Photo,
-            form.LocationId == 0 ? null : form.LocationId, form.Music, form.Tips);
+            form.LocationId == 0 ? null : form.LocationId, form.Music, form.Tips, form.Draft);
         Result<MomentDto> result = await Sessions.SaveMomentAsync(form.Id, input);
         message = result.Error;
         if (result.Ok)

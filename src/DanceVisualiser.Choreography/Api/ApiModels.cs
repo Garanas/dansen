@@ -49,7 +49,9 @@ public sealed record TipDto(int Id, string Kind, string Text, PersonDto? Person,
     bool Featured = false, IReadOnlyList<int>? Lessons = null, IReadOnlyList<int>? Moments = null);
 
 /// <summary>A lesson; <paramref name="Tips"/> are the tips linked to it, in the order they were written.</summary>
-public sealed record LessonDto(int Id, int CourseId, int Number, DateOnly? Date, string Title, string Notes, IReadOnlyList<string> Figures, IReadOnlyList<TipDto> Tips);
+/// <param name="Draft">A concept: only the administrator sees it, anywhere on the site.</param>
+public sealed record LessonDto(int Id, int CourseId, int Number, DateOnly? Date, string Title, string Notes, IReadOnlyList<string> Figures, IReadOnlyList<TipDto> Tips,
+    bool Draft = false);
 
 /// <summary>A course; <paramref name="LocationId"/> is where it is taught (the dance school), if known;
 /// <paramref name="Music"/> the ids of the music played in its lessons.</summary>
@@ -81,7 +83,7 @@ public sealed record MusicLookupDto(string Url, string Provider, string Kind, st
 
 /// <summary>A lesson to save; <paramref name="Tips"/> are the ids of its tips, or null to leave them as they are.</summary>
 public sealed record LessonInput(int CourseId, int Number, DateOnly? Date, string Title, string Notes, IReadOnlyList<string> Figures,
-    IReadOnlyList<int>? Tips = null);
+    IReadOnlyList<int>? Tips = null, bool Draft = false);
 
 /// <summary>A tip to save. <paramref name="Lessons"/> and <paramref name="Moments"/> link it, or null to leave its
 /// links as they are (none, for a new tip).</summary>
@@ -107,12 +109,12 @@ public static class MomentKinds
 /// <paramref name="Tips"/> are the tips linked to it.
 public sealed record MomentDto(int Id, string Slug, DateOnly Date, string Kind, string Place, string Title, string Text,
     string? Dance, IReadOnlyList<string> Figures, string? Photo, int? LocationId = null, IReadOnlyList<int>? Music = null,
-    IReadOnlyList<TipDto>? Tips = null);
+    IReadOnlyList<TipDto>? Tips = null, bool Draft = false);
 
 /// <summary>A moment to save; <paramref name="Tips"/> are the ids of its tips, or null to leave them as they are.</summary>
 public sealed record MomentInput(DateOnly Date, string Kind, string Place, string Title, string Text,
     string? Dance, IReadOnlyList<string> Figures, string? Photo, int? LocationId = null, IReadOnlyList<int>? Music = null,
-    IReadOnlyList<int>? Tips = null);
+    IReadOnlyList<int>? Tips = null, bool Draft = false);
 
 /// <summary>Who the site is about: the head of the home page. Empty until the administrator fills it in.</summary>
 public sealed record ProfileDto(string Name, string Headline, string Intro, IReadOnlyList<string> Facts, string? Photo)

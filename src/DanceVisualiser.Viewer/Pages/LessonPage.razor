@@ -45,6 +45,10 @@ else
             <div>
                 <p class="eyebrow">@course.Name · les @lesson.Number van @siblings.Count</p>
                 <h1>@lesson.Title</h1>
+                @if (lesson.Draft)
+                {
+                    <p class="note">Dit is een concept: alleen jij ziet deze les. Vink "Concept" uit onder Beheer om deze les te laten zien.</p>
+                }
                 <p class="muted">
                     @(lesson.Date is DateOnly date ? Dutch.LongDate(date) : "Zonder datum")
                     @if (place is not null)

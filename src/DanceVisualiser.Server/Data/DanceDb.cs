@@ -157,9 +157,11 @@ public sealed class Lesson
     public List<string> Figures { get; set; } = [];
     /// <summary>The tips of this lesson (a join table, LessonTip).</summary>
     public List<Tip> Tips { get; set; } = [];
+    /// <summary>A concept: only the administrator sees it (<see cref="Visibility"/>).</summary>
+    public bool Draft { get; set; }
 
     public LessonDto ToDto() => new(Id, CourseId, Number, Date, Title, Notes, Figures,
-        Tips.OrderBy(t => t.Id).Select(t => t.ToDto()).ToList());
+        Tips.OrderBy(t => t.Id).Select(t => t.ToDto()).ToList(), Draft);
 }
 
 /// <summary>A tip or a quote (<see cref="TipKinds"/>), on its own; lessons and moments link to it.</summary>
@@ -185,10 +187,11 @@ public sealed class Tip
     public List<Lesson> Lessons { get; set; } = [];
     public List<Moment> Moments { get; set; } = [];
 
-    /// <summary>The tip itself; with <paramref name="links"/> also the ids of its lessons and moments (load them first).</summary>
-    public TipDto ToDto(bool links = false) => new(Id, Kind, Text, Person?.ToDto(), Dance, Figure, Count, Role, Category, Featured,
-        links ? Lessons.Select(l => l.Id).Order().ToList() : null,
-        links ? Moments.Select(m => m.Id).Order().ToList() : null);
+    /// <summary>The tip itself; with <paramref name="links"/> also the ids of its lessons and moments (load them first),
+    /// concepts left out unless <paramref name="drafts"/>.</summary>
+    public TipDto ToDto(bool links = false, bool drafts = false) => new(Id, Kind, Text, Person?.ToDto(), Dance, Figure, Count, Role, Category, Featured,
+        links ? Lessons.Where(l => drafts || !l.Draft).Select(l => l.Id).Order().ToList() : null,
+        links ? Moments.Where(m => drafts || !m.Draft).Select(m => m.Id).Order().ToList() : null);
 }
 
 /// <summary>Someone a tip comes from. Their name and role are shown with their tips.</summary>
@@ -226,9 +229,11 @@ public sealed class Moment
     /// <summary>Tips of that day (a join table, MomentTip).</summary>
     public List<Tip> Tips { get; set; } = [];
     public DateTimeOffset CreatedAt { get; set; }
+    /// <summary>A concept: only the administrator sees it (<see cref="Visibility"/>).</summary>
+    public bool Draft { get; set; }
 
     public MomentDto ToDto() => new(Id, Slug, Date, Kind, Place, Title, Text, Dance, Figures, Photo, LocationId, Music.Select(m => m.Id).Order().ToList(),
-        Tips.OrderBy(t => t.Id).Select(t => t.ToDto()).ToList());
+        Tips.OrderBy(t => t.Id).Select(t => t.ToDto()).ToList(), Draft);
 }
 
 /// <summary>A place where I dance, shown on the map (Leaflet, OpenStreetMap).</summary>
@@ -276,4 +281,11 @@ public sealed class Profile
     public string? Photo { get; set; }
 
     public ProfileDto ToDto() => new(Name, Headline, Intro, Facts, Photo);
+}
+
+/// <summary>Who sees concepts (a lesson or moment marked <c>Draft</c>): the administrator, everywhere; a visitor,
+/// a search engine or a feed reader never, not in a list, a feed, the sitemap or at its own address.</summary>
+public static class Visibility
+{
+    public static bool SeesDrafts(this HttpContext context) => context.User.IsInRole(DanceVisualiser.Server.Api.AuthEndpoints.AdminRole);
 }

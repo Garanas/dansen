@@ -12,10 +12,11 @@ internal static class TipEndpoints
 {
     public static void MapTipEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapGet(ApiRoutes.Tips.Base, async (DanceDb db, CancellationToken ct) =>
+        app.MapGet(ApiRoutes.Tips.Base, async (HttpContext context, DanceDb db, CancellationToken ct) =>
         {
+            bool drafts = context.SeesDrafts();
             List<Tip> tips = await Load(db.Tips.AsNoTracking()).ToListAsync(ct);
-            return Results.Ok(tips.OrderByDescending(t => t.CreatedAt).ThenByDescending(t => t.Id).Select(t => t.ToDto(links: true)).ToList());
+            return Results.Ok(tips.OrderByDescending(t => t.CreatedAt).ThenByDescending(t => t.Id).Select(t => t.ToDto(links: true, drafts)).ToList());
         });
 
         RouteGroupBuilder admin = app.MapGroup("").RequireAuthorization();

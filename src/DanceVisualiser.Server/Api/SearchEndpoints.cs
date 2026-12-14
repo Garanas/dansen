@@ -39,8 +39,8 @@ internal static class SearchEndpoints
         app.MapGet(ApiRoutes.Sitemap, async (HttpContext context, DanceDb db, Catalog catalog, CancellationToken ct) =>
         {
             string site = Site(context);
-            List<Moment> moments = await db.Moments.AsNoTracking().ToListAsync(ct);
-            List<Lesson> lessons = await db.Lessons.AsNoTracking().Include(l => l.Course).ToListAsync(ct);
+            List<Moment> moments = await db.Moments.AsNoTracking().Where(m => !m.Draft).ToListAsync(ct);
+            List<Lesson> lessons = await db.Lessons.AsNoTracking().Include(l => l.Course).Where(l => !l.Draft).ToListAsync(ct);
 
             List<(string Path, DateOnly? Modified)> pages = [.. Sections.Select(s => (s, (DateOnly?)null))];
             foreach (DanceStyle dance in catalog.Dances.OrderBy(d => d.Name))
