@@ -10,10 +10,11 @@ internal static class LessonEndpoints
 {
     public static void MapLessonEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapGet(ApiRoutes.Courses.Base, async (DanceDb db, CancellationToken ct) =>
+        app.MapGet(ApiRoutes.Courses.Base, async (HttpContext context, DanceDb db, CancellationToken ct) =>
         {
+            bool drafts = context.SeesDrafts();
             List<Course> courses = await db.Courses.AsNoTracking()
-                .Include(c => c.Lessons).ThenInclude(l => l.Tips).ThenInclude(t => t.Person)
+                .Include(c => c.Lessons.Where(l => drafts || !l.Draft)).ThenInclude(l => l.Tips).ThenInclude(t => t.Person)
                 .Include(c => c.Music)
                 .AsSplitQuery()
                 .OrderBy(c => c.Name).ToListAsync(ct);
@@ -94,7 +95,7 @@ internal static class LessonEndpoints
                 return wrongTips;
             }
 
-            Lesson lesson = new() { CourseId = course.Id, Number = input.Number, Date = input.Date, Title = input.Title.Trim(), Notes = input.Notes.Trim(), Figures = [.. input.Figures], Tips = tips ?? [] };
+            Lesson lesson = new() { CourseId = course.Id, Number = input.Number, Date = input.Date, Title = input.Title.Trim(), Notes = input.Notes.Trim(), Figures = [.. input.Figures], Tips = tips ?? [], Draft = input.Draft };
             db.Lessons.Add(lesson);
             await db.SaveChangesAsync(ct);
             return Results.Created(ApiRoutes.Lessons.For(lesson.Id), lesson.ToDto());
@@ -129,7 +130,7 @@ internal static class LessonEndpoints
                 TipEndpoints.Link(lesson.Tips, tips);
             }
 
-            (lesson.Number, lesson.Date, lesson.Title, lesson.Notes, lesson.Figures) = (input.Number, input.Date, input.Title.Trim(), input.Notes.Trim(), [.. input.Figures]);
+            (lesson.Number, lesson.Date, lesson.Title, lesson.Notes, lesson.Figures, lesson.Draft) = (input.Number, input.Date, input.Title.Trim(), input.Notes.Trim(), [.. input.Figures], input.Draft);
             await db.SaveChangesAsync(ct);
             return Results.Ok(lesson.ToDto());
         });

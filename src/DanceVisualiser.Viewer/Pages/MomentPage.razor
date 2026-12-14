@@ -38,6 +38,10 @@ else
             <ShareButton Title="@moment.Title" Text="@($"{moment.Title}, {Dutch.LongDate(moment.Date)}")" />
         </span>
         <h1>@moment.Title</h1>
+        @if (moment.Draft)
+        {
+            <p class="note">Dit is een concept: alleen jij ziet dit moment. Vink "Concept" uit onder Beheer om dit moment te laten zien.</p>
+        }
         @if (moment.Photo is not null)
         {
             <img class="moment-photo" src="@Links.Photo(moment.Photo)" alt="" decoding="async"

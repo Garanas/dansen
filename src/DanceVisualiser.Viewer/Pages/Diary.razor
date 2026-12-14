@@ -50,6 +50,10 @@ else
                             <span class="row">
                                 <KindBadge Kind="@entry.Kind" Text="@(entry.Lesson is null ? null : entry.Where(catalog))" />
                                 <span class="faint small">@Dutch.Date(entry.Date)@(entry.PlaceName(locations) is { Length: > 0 } place ? $" · {place}" : "")</span>
+                                @if (entry.Moment?.Draft == true || entry.Lesson?.Draft == true)
+                                {
+                                    <span class="badge accent" title="Alleen jij ziet dit">concept</span>
+                                }
                             </span>
                             <h3>@entry.Title</h3>
                             @if (entry.Lesson?.Tips.FirstOrDefault() is TipDto tip)

@@ -28,6 +28,26 @@ public sealed class AdminTests
     }
 
     [TestMethod]
+    public async Task AConceptMomentIsOnlyInTheAdministratorsDiary()
+    {
+        IPage page = await Site.AdminAsync("dagboek");
+        await Site.Field(page, "Titel").FillAsync("Een avond die nog niet af is");
+        await page.GetByText("Concept: nog niet zichtbaar voor bezoekers").ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Opslaan" }).ClickAsync();
+        ILocator listed = page.Locator(".admin-moments li").Filter(new() { HasText = "Een avond die nog niet af is" });
+        await listed.GetByText("concept").WaitForAsync();
+
+        // The administrator's diary shows it, marked; a visitor's does not.
+        await page.GotoAsync(Site.BaseUrl + "/dagboek");
+        await page.Locator(".entry").Filter(new() { HasText = "Een avond die nog niet af is" }).GetByText("concept").WaitForAsync();
+
+        IPage visitor = await Site.OpenAsync("dagboek");
+        await visitor.GetByRole(AriaRole.Heading, new() { Name = "Mijn dansdagboek" }).WaitForAsync();
+        await visitor.Locator(".entry").First.WaitForAsync();
+        Assert.AreEqual(0, await visitor.GetByText("Een avond die nog niet af is").CountAsync());
+    }
+
+    [TestMethod]
     public async Task OldAddressesGoOnToTheirScreen()
     {
         IPage page = await Site.AdminAsync("plekken");

@@ -38,7 +38,7 @@ github.com/Garanas/jipwijnia-vps (Traefik, compose, the deploy key).
   such as "docent") is shown with their tips, but visitors never get a list of people: `GET /api/people`
   is admin-only. Deleting a person keeps their tips without a name. `/tips` lists every tip.
 - **Diary and profile:** SQLite as well. A moment (`feest`, `workshop`, `oefenen`, `anders`) has a
-  date, a story and figures of one dance; its slug (`dagboek/{slug}`) is fixed when it is made. The
+  date, a story and figures of one dance; its slug (`dagboek/{slug}`) is fixed when it is made. A lesson or moment marked `Draft` ("Concept" in Beheer) is only for the administrator: the server leaves it out of every list, the tips' links, the feed and the sitemap for anyone else, and its own address is a 404 (`Visibility.SeesDrafts`). The
   diary page also lists every dated lesson, as `les`. The profile is the head of the home page (one
   row; empty until filled in under `/beheer/over-mij`). A tip marked `featured` is quoted on the
   home page.

@@ -80,6 +80,9 @@ namespace DanceVisualiser.Server.Data.Migrations
                     b.Property<DateOnly?>("Date")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("Draft")
+                        .HasColumnType("INTEGER");
+
                     b.PrimitiveCollection<string>("Figures")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -146,6 +149,9 @@ namespace DanceVisualiser.Server.Data.Migrations
 
                     b.Property<DateOnly>("Date")
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("Draft")
+                        .HasColumnType("INTEGER");
 
                     b.PrimitiveCollection<string>("Figures")
                         .IsRequired()

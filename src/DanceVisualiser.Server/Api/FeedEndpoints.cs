@@ -23,8 +23,9 @@ internal static class FeedEndpoints
             // Behind the proxy the scheme and host come from X-Forwarded-* (Program.cs).
             string site = $"{context.Request.Scheme}://{context.Request.Host}{context.Request.PathBase}/";
             Profile? profile = await db.Profiles.AsNoTracking().OrderBy(p => p.Id).FirstOrDefaultAsync(ct);
-            List<Moment> moments = await db.Moments.AsNoTracking().ToListAsync(ct);
-            List<Lesson> lessons = await db.Lessons.AsNoTracking().Include(l => l.Course).Where(l => l.Date != null).ToListAsync(ct);
+            // Concepts never: a feed is read by others.
+            List<Moment> moments = await db.Moments.AsNoTracking().Where(m => !m.Draft).ToListAsync(ct);
+            List<Lesson> lessons = await db.Lessons.AsNoTracking().Include(l => l.Course).Where(l => l.Date != null && !l.Draft).ToListAsync(ct);
 
             List<Item> items = [
                 .. moments.Select(m => MomentItem(m, site)),
