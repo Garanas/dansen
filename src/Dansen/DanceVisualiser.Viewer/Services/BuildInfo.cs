@@ -8,7 +8,7 @@ namespace DanceVisualiser.Viewer.Services;
 /// </summary>
 public static partial class BuildInfo
 {
-    public const string Repository = "https://github.com/Garanas/dansen";
+    public const string Repository = "https://github.com/Garanas/jipwijnia-websites";
 
     /// <summary>The first 7 characters of the commit, or null when the build did not know it.</summary>
     public static string? ShortCommit => Commit.Length >= 7 ? Commit[..7] : null;

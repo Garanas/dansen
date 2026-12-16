@@ -5,7 +5,7 @@ page is a front door to a diary of lessons, parties and workshops, and to salsa 
 count by count, from a top-down view of the floor showing where the leader's and the follower's
 feet go. Blazor WebAssembly, hosted by an ASP.NET Core server, in one Docker image.
 
-Repository: github.com/Garanas/dansen. The server it runs on is configured in
+Repository: github.com/Garanas/jipwijnia-websites. The server it runs on is configured in
 github.com/Garanas/jipwijnia-vps (Traefik, compose, the deploy key).
 
 This repository is becoming the home of all the personal sites of jipwijnia.nl (cooking, guitar and a
