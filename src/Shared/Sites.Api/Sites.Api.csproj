@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- What every site's browser app and server say to each other in the same way: signing in, photos, a
+       refusal. Pure .NET, no packages; each site lists these records in its own JSON context. -->
+  <PropertyGroup>
+    <IsTrimmable>true</IsTrimmable>
+  </PropertyGroup>
+</Project>

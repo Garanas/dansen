@@ -1,24 +1,29 @@
 using System.Security.Claims;
-using DanceVisualiser.Choreography.Api;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
+using Sites.Api;
 
-namespace DanceVisualiser.Server.Api;
+namespace Sites.Server;
 
 /// <summary>The administrator's sign-in: one password (Admin:PasswordHash), a cookie for the session.</summary>
-internal static class AuthEndpoints
+public static class AuthEndpoints
 {
     public const string AdminRole = "admin";
 
+    /// <summary>The rate limit on signing in (<see cref="SiteSetup.AddSite"/>).</summary>
+    internal const string LoginLimit = "login";
+
     /// <summary>The claim holding <see cref="AdminPassword.Stamp"/> of the password the session began with.</summary>
-    public const string PasswordStampClaim = "dansen:wachtwoord";
+    private static string PasswordStampClaim(Site site) => $"{site.Name}:wachtwoord";
 
     /// <summary>Refuses a session cookie made before the password changed (or with no stamp at all).</summary>
-    public static async Task RejectOldPasswordSessions(CookieValidatePrincipalContext context)
+    internal static async Task RejectOldPasswordSessions(CookieValidatePrincipalContext context)
     {
-        string? current = context.HttpContext.RequestServices.GetRequiredService<IConfiguration>()["Admin:PasswordHash"];
-        if (!AdminPassword.IsConfigured(current) || context.Principal?.FindFirst(PasswordStampClaim)?.Value != AdminPassword.Stamp(current))
+        IServiceProvider services = context.HttpContext.RequestServices;
+        string? current = services.GetRequiredService<IConfiguration>()["Admin:PasswordHash"];
+        string claim = PasswordStampClaim(services.GetRequiredService<Site>());
+        if (!AdminPassword.IsConfigured(current) || context.Principal?.FindFirst(claim)?.Value != AdminPassword.Stamp(current))
         {
             context.RejectPrincipal();
             await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
@@ -27,13 +32,14 @@ internal static class AuthEndpoints
 
     public static void MapAuthEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapGet(ApiRoutes.Auth.Session, (HttpContext context, IConfiguration configuration) =>
+        app.MapGet(SharedRoutes.Auth.Session, (HttpContext context, IConfiguration configuration) =>
             Results.Ok(new SessionDto(
                 context.User.IsInRole(AdminRole),
                 AdminPassword.IsConfigured(configuration["Admin:PasswordHash"]))));
 
-        app.MapPost(ApiRoutes.Auth.Login, async (LoginInput input, HttpContext context, IConfiguration configuration, ILogger<Program> logger) =>
+        app.MapPost(SharedRoutes.Auth.Login, async (LoginInput input, HttpContext context, IConfiguration configuration, Site site, ILoggerFactory loggers) =>
         {
+            ILogger logger = loggers.CreateLogger(typeof(AuthEndpoints));
             string? hash = configuration["Admin:PasswordHash"];
             if (!AdminPassword.IsConfigured(hash))
             {
@@ -50,15 +56,15 @@ internal static class AuthEndpoints
             ClaimsIdentity identity = new([
                     new Claim(ClaimTypes.Name, "beheerder"),
                     new Claim(ClaimTypes.Role, AdminRole),
-                    new Claim(PasswordStampClaim, AdminPassword.Stamp(hash)),
+                    new Claim(PasswordStampClaim(site), AdminPassword.Stamp(hash)),
                 ],
                 CookieAuthenticationDefaults.AuthenticationScheme);
             await context.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(identity),
                 new AuthenticationProperties { IsPersistent = true });
             return Results.Ok(new SessionDto(true, true));
-        }).WithMetadata(new RequestSizeLimitAttribute(4 * 1024)).RequireRateLimiting("login");
+        }).WithMetadata(new RequestSizeLimitAttribute(4 * 1024)).RequireRateLimiting(LoginLimit);
 
-        app.MapPost(ApiRoutes.Auth.Logout, async (HttpContext context) =>
+        app.MapPost(SharedRoutes.Auth.Logout, async (HttpContext context) =>
         {
             await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
             return Results.Ok(new SessionDto(false, true));

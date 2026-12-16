@@ -1,9 +1,9 @@
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 
-namespace DanceVisualiser.Server.Data;
+namespace Sites.Server;
 
-/// <summary>Photos of diary moments and the profile, as files in the data folder (Data:Path/photos). The
+/// <summary>The photos of a site, as files in the data folder (Data:Path/photos). The
 /// browser makes them small before uploading (IBrowserFile.RequestImageFileAsync); here they are only
 /// checked to be a JPEG, PNG or WebP of a sensible size, and named at random so a name is never guessed
 /// nor reused: a photo can be cached forever. Beside a photo may lie its small version (`{name}-klein.{ext}`,

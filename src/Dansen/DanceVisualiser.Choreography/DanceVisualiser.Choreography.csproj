@@ -8,6 +8,9 @@
     <PackageReference Include="YamlDotNet" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\..\Shared\Sites.Api\Sites.Api.csproj" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="DanceVisualiser.Choreography.Tests" />
   </ItemGroup>
 </Project>

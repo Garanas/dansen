@@ -2,6 +2,7 @@ using DanceVisualiser.Choreography.Api;
 using DanceVisualiser.Choreography.Model;
 using DanceVisualiser.Server.Data;
 using Microsoft.EntityFrameworkCore;
+using Sites.Server;
 
 namespace DanceVisualiser.Server.Api;
 
@@ -139,8 +140,7 @@ internal static class LessonEndpoints
             await db.Lessons.Where(l => l.Id == id).ExecuteDeleteAsync(ct) > 0 ? Results.NoContent() : Results.NotFound());
     }
 
-    internal static IResult Refuse(string message, string field) =>
-        Results.BadRequest(new ProblemDto(message, new Dictionary<string, string> { [field] = message }));
+    internal static IResult Refuse(string message, string field) => Problems.Refuse(message, field);
 
     /// <summary>A course or moment may name a place on the map; it has to exist.</summary>
     internal static async Task<IResult?> CheckLocation(int? id, DanceDb db, CancellationToken ct) =>

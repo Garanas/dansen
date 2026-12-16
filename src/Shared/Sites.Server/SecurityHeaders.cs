@@ -1,4 +1,4 @@
-namespace DanceVisualiser.Server;
+namespace Sites.Server;
 
 /// <summary>The browser's own defences, on every response: what a page may load and run (CSP), that no
 /// other site may show it in a frame (clickjacking, e.g. of /beheer), what a link tells the site it leads
@@ -6,21 +6,22 @@ namespace DanceVisualiser.Server;
 public static class SecurityHeaders
 {
     /// <summary>
-    /// The app's scripts only, no inline script and no eval; WebAssembly needs 'wasm-unsafe-eval'.
-    /// Styles allow 'unsafe-inline' because Blazor writes style attributes. The map draws tiles from
-    /// OpenStreetMap and looks up addresses at Nominatim, both from the browser; music plays in the
-    /// players of YouTube (without cookies), Spotify and Tidal (MusicLink.EmbedUrl). Page views go to the
-    /// GoatCounter on the VPS (Viewer's AnalyticsService, endpoint in its wwwroot/appsettings.Production.json). Keep in step with
-    /// what the app loads: a blocked request shows up in the browser console as a CSP violation.
+    /// What a page may load and run. The app's scripts only, no inline script and no eval; WebAssembly needs
+    /// 'wasm-unsafe-eval'. Styles allow 'unsafe-inline' because Blazor writes style attributes. Everything comes
+    /// from the site itself, plus the hosts a site names here. Keep in step with what the app loads: a blocked
+    /// request shows up in the browser console as a CSP violation.
     /// </summary>
-    public const string ContentSecurityPolicy =
+    /// <param name="images">Hosts to show images from, besides the site itself.</param>
+    /// <param name="connections">Hosts the app calls, besides the site itself.</param>
+    /// <param name="frames">Sites that may be shown in a frame; none when left out.</param>
+    public static string Policy(string[]? images = null, string[]? connections = null, string[]? frames = null) =>
         "default-src 'self'; " +
         "script-src 'self' 'wasm-unsafe-eval'; " +
         "style-src 'self' 'unsafe-inline'; " +
-        "img-src 'self' data: blob: https://tile.openstreetmap.org; " +
+        $"img-src {string.Join(' ', ["'self'", "data:", "blob:", .. images ?? []])}; " +
         "font-src 'self'; " +
-        "connect-src 'self' https://nominatim.openstreetmap.org https://stats.jipwijnia.nl; " +
-        "frame-src https://www.youtube-nocookie.com https://open.spotify.com https://embed.tidal.com; " +
+        $"connect-src {string.Join(' ', ["'self'", .. connections ?? []])}; " +
+        $"frame-src {(frames is { Length: > 0 } ? string.Join(' ', frames) : "'none'")}; " +
         "object-src 'none'; " +
         "base-uri 'self'; " +
         "form-action 'self'; " +
@@ -30,11 +31,11 @@ public static class SecurityHeaders
 
     /// <summary>In Development the policy only reports, so `dotnet watch` (its refresh script and
     /// web socket) keeps working while violations still show in the console.</summary>
-    public static IApplicationBuilder UseSecurityHeaders(this IApplicationBuilder app, bool reportOnly) =>
+    public static IApplicationBuilder UseSecurityHeaders(this IApplicationBuilder app, string policy, bool reportOnly) =>
         app.Use(async (context, next) =>
         {
             IHeaderDictionary headers = context.Response.Headers;
-            headers[reportOnly ? "Content-Security-Policy-Report-Only" : "Content-Security-Policy"] = ContentSecurityPolicy;
+            headers[reportOnly ? "Content-Security-Policy-Report-Only" : "Content-Security-Policy"] = policy;
             headers.XFrameOptions = "DENY";
             headers.XContentTypeOptions = "nosniff";
             headers["Referrer-Policy"] = "strict-origin-when-cross-origin";

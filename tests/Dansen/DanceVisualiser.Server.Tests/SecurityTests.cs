@@ -3,6 +3,8 @@ using System.Net.Http.Json;
 using DanceVisualiser.Choreography.Api;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Sites.Api;
+using Sites.Server;
 
 namespace DanceVisualiser.Server.Tests;
 
@@ -60,7 +62,7 @@ public sealed class SecurityTests
     {
         HttpResponseMessage response = await Client().GetAsync(path);
 
-        Assert.AreEqual(SecurityHeaders.ContentSecurityPolicy, Header(response, "Content-Security-Policy"));
+        Assert.AreEqual(DansenSite.Site.ContentSecurityPolicy, Header(response, "Content-Security-Policy"));
         Assert.IsNull(Header(response, "Content-Security-Policy-Report-Only"));
         Assert.AreEqual("DENY", Header(response, "X-Frame-Options"));
         Assert.AreEqual("nosniff", Header(response, "X-Content-Type-Options"));
@@ -71,11 +73,11 @@ public sealed class SecurityTests
     [TestMethod]
     public void ThePolicyRefusesInlineScriptsAndFrames()
     {
-        string script = SecurityHeaders.ContentSecurityPolicy.Split(';').Select(d => d.Trim()).Single(d => d.StartsWith("script-src "));
+        string script = DansenSite.Site.ContentSecurityPolicy.Split(';').Select(d => d.Trim()).Single(d => d.StartsWith("script-src "));
         Assert.IsFalse(script.Contains("'unsafe-inline'"), script);
         Assert.IsFalse(script.Contains("'unsafe-eval'"), script);
-        StringAssert.Contains(SecurityHeaders.ContentSecurityPolicy, "frame-ancestors 'none'");
-        StringAssert.Contains(SecurityHeaders.ContentSecurityPolicy, "object-src 'none'");
+        StringAssert.Contains(DansenSite.Site.ContentSecurityPolicy, "frame-ancestors 'none'");
+        StringAssert.Contains(DansenSite.Site.ContentSecurityPolicy, "object-src 'none'");
     }
 
     [TestMethod]
@@ -138,10 +140,20 @@ public sealed class SecurityTests
     public void TheRateLimitCountsIPv6PerNetwork(string address, string key) =>
         Assert.AreEqual(key, ClientAddress.PartitionKey(IPAddress.Parse(address)));
 
+    /// <summary>The names the administrator's browser and the data folder already hold: another one signs them
+    /// out, or leaves the older database copies behind.</summary>
+    [TestMethod]
+    public async Task TheSessionCookieKeepsItsName()
+    {
+        Assert.AreEqual("dansen", DansenSite.Site.Name);
+        HttpResponseMessage login = await Client().PostAsJsonAsync(ApiRoutes.Auth.Login, new LoginInput(Password), ApiJson.Default.LoginInput);
+        StringAssert.StartsWith(Header(login, "Set-Cookie"), "__Host-dansen.beheer=");
+    }
+
     [TestMethod]
     public void TheDevelopmentPasswordIsRefusedOutsideDevelopment()
     {
-        WebApplicationFactory<Program> server = Server(AdminPassword.Hash(AdminPassword.DevelopmentPassword));
+        WebApplicationFactory<Program> server = Server(AdminPassword.Hash(DansenSite.Site.DevelopmentPassword));
         InvalidOperationException problem = Assert.ThrowsException<InvalidOperationException>(() => server.CreateClient());
         StringAssert.Contains(problem.Message, "development password");
     }
