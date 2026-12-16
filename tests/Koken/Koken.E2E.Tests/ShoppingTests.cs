@@ -153,8 +153,11 @@ public sealed class ShoppingTests
             light[pixel] = 0;
         }
 
-        Result? read = new ZXing.QrCode.QRCodeReader().decode(new BinaryBitmap(new HybridBinarizer(
-            new RGBLuminanceSource(light, width, width, RGBLuminanceSource.BitmapFormat.Gray8))));
+        // PURE_BARCODE: the picture is the code and nothing else. Without it ZXing first looks for the code, as in a
+        // photo, and now and then takes a few squares of a good code for a corner.
+        Result? read = new ZXing.QrCode.QRCodeReader().decode(
+            new BinaryBitmap(new HybridBinarizer(new RGBLuminanceSource(light, width, width, RGBLuminanceSource.BitmapFormat.Gray8))),
+            new Dictionary<DecodeHintType, object> { [DecodeHintType.PURE_BARCODE] = true });
         Assert.IsNotNull(read, "De QR-code is niet te lezen.");
         return read.Text;
     }
