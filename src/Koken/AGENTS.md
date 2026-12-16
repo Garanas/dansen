@@ -23,6 +23,10 @@ The recipes site, koken.jipwijnia.nl. The root `AGENTS.md` describes the reposit
 - **A herb is an ingredient** with `Herb` on: one table, one kind of line, so units, the ticks, the search and the
   shopping list treat it the same. Only the recipe, its form and Beheer show the herbs in a list of their own.
 - **A tool** (`Tool`, "keukenspullen") is only a name: no amount, no tick, never on the shopping list.
+- **A recipe has two texts**: `Intro`, one sentence for the card and the top of the page, and `Story`, what there is
+  to tell about it, in plain text above the ingredients. Only the whole recipe carries the story, not the list.
+- **A step can be a tip, optional, or both** (`Tip`, `Optional`). A tip has no number on the page and the steps
+  after it count on; the form numbers every row.
 - **A phone may run an older app or read an older copy.** A field added to a DTO later is optional: missing in what
   the app sends means "as it was", missing in what it reads has a default.
 - **Ingredients, units and tools are data, not code.** A new database starts with the units in `StartUnits.cs`, in

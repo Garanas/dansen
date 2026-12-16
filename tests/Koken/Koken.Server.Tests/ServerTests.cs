@@ -232,6 +232,7 @@ public sealed class ServerTests
         (RecipeInput Input, string Message)[] wrong =
         [
             (good with { Title = " " }, "Geef het recept een naam van hooguit 120 tekens."),
+            (good with { Story = new string('a', 10_001) }, "Het verhaal is hooguit 10000 tekens."),
             (good with { Category = "brunch" }, "Kies een categorie: ontbijt, lunch, diner, snack, overig."),
             (good with { Servings = 0 }, "Een recept is voor 1 tot 50 personen."),
             (good with { Minutes = 0 }, "De tijd is 1 tot 2880 minuten, of leeg."),
@@ -332,6 +333,34 @@ public sealed class ServerTests
     }
 
     [TestMethod]
+    public async Task ARecipeTellsItsStory()
+    {
+        HttpClient client = await Admin();
+        RecipeDto soup = await Read(await Post(client, Input("Soep") with { Story = " Van oma.\r\n\r\nElke zondag. " }), ApiJson.Default.RecipeDto);
+        Assert.AreEqual("Van oma.\n\nElke zondag.", soup.Story);
+        // An app from before the stories does not send one: it stays. An empty one takes it away.
+        soup = await Read(await Put(client, soup.Id, Input("Soep")), ApiJson.Default.RecipeDto);
+        Assert.AreEqual("Van oma.\n\nElke zondag.", soup.Story);
+        soup = await Read(await Put(client, soup.Id, Input("Soep") with { Story = "" }), ApiJson.Default.RecipeDto);
+        Assert.AreEqual("", soup.Story);
+    }
+
+    [TestMethod]
+    public async Task AStepIsATipOrOptional()
+    {
+        HttpClient client = await Admin();
+        RecipeDto soup = await Read(await Post(client, Input("Soep") with { Steps = [new(null, "Rooster pitjes.", null, false, true), new(null, "Maak dubbel.", null, true, false)] }), ApiJson.Default.RecipeDto);
+        CollectionAssert.AreEqual(new[] { (false, true), (true, false) }, Marks());
+        // An app from before the marks does not send them: they stay with their step, also in another order.
+        soup = await Read(await Put(client, soup.Id, Input("Soep") with { Steps = [new(soup.Steps[1].Id, "Maak dubbel.", null), new(soup.Steps[0].Id, "Rooster pitjes.", null)] }), ApiJson.Default.RecipeDto);
+        CollectionAssert.AreEqual(new[] { (true, false), (false, true) }, Marks());
+        soup = await Read(await Put(client, soup.Id, Input("Soep") with { Steps = [new(soup.Steps[0].Id, "Maak dubbel.", null, false, false)] }), ApiJson.Default.RecipeDto);
+        CollectionAssert.AreEqual(new[] { (false, false) }, Marks());
+
+        (bool, bool)[] Marks() => [.. soup.Steps.Select(s => (s.Tip, s.Optional))];
+    }
+
+    [TestMethod]
     public async Task TheExampleRecipesAreWholeAndComeOnce()
     {
         HttpClient client = Client(Server(samples: true));
@@ -343,7 +372,8 @@ public sealed class ServerTests
         RecipeDto stew = (await client.GetFromJsonAsync(ApiRoutes.Recipes.For("boerenkoolstamppot"), ApiJson.Default.RecipeDto))!;
         Assert.AreEqual("1,2 kg", Amounts.Text(stew.Lines[0].Amount, stew.Lines[0].Unit));
         Assert.AreEqual("kruimig, geschild", stew.Lines[0].Note);
-        Assert.AreEqual(4, stew.Steps.Count);
+        Assert.AreEqual(5, stew.Steps.Count);
+        Assert.IsTrue(stew.Steps[2].Optional && stew.Steps[4].Tip);
 
         Client(Server(samples: true));
         using IServiceScope scope = servers[^1].Services.CreateScope();

@@ -49,6 +49,13 @@ else
                 </div>
             </div>
         </header>
+        @if (recipe.Story.Length > 0)
+        {
+            <section class="stack about">
+                <h2>Het verhaal</h2>
+                <p>@recipe.Story</p>
+            </section>
+        }
         <div class="recipe-body">
             <section class="card ingredients">
                 <div class="row between">
@@ -99,13 +106,28 @@ else
                 <ol class="steps">
                     @foreach ((int index, RecipeStepDto step) in recipe.Steps.Index())
                     {
+                        // A tip is nothing to do: it does not count.
+                        int number = recipe.Steps.Take(index).Count(s => !s.Tip) + 1;
                         <li @key="step.Id">
-                            <span class="number" aria-hidden="true">@(index + 1)</span>
+                            <span class="number" aria-hidden="true">
+                                @if (step.Tip)
+                                {
+                                    <svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M8.5 15a6 6 0 1 1 7 0c-.6.5-.9 1.2-1 2h-5c-.1-.8-.4-1.5-1-2z" /></svg>
+                                }
+                                else
+                                {
+                                    @number
+                                }
+                            </span>
                             <div>
+                                @if (step.Tip || step.Optional)
+                                {
+                                    <span class="mark">@(step.Tip && step.Optional ? "Tip · optioneel" : step.Tip ? "Tip" : "Optioneel")</span>
+                                }
                                 <p>@step.Text</p>
                                 @if (step.Photo is not null)
                                 {
-                                    <Picture Photo="@step.Photo" Alt="@($"Stap {index + 1}")" Small="true" Class="step-photo" />
+                                    <Picture Photo="@step.Photo" Alt="@(step.Tip ? "Tip" : $"Stap {number}")" Small="true" Class="step-photo" />
                                 }
                             </div>
                         </li>

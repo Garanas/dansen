@@ -53,6 +53,12 @@
             </section>
 
             <section class="card">
+                <h2 id="story-title">Verhaal</h2>
+                <p class="muted small" id="story-help">Wat je erover wilt vertellen; het komt boven de ingrediënten. Een lege regel begint een nieuwe alinea. Leeg laten mag.</p>
+                <textarea class="input" rows="8" maxlength="@Limits.Story" aria-labelledby="story-title" aria-describedby="story-help" @bind="draft.Story" @bind:event="oninput"></textarea>
+            </section>
+
+            <section class="card">
                 <h2>Ingrediënten</h2>
                 <p class="muted small">Voor het aantal personen hierboven. Geen hoeveelheid betekent naar smaak.</p>
                 @LineFields(draft.Lines, herb: false)
@@ -92,6 +98,7 @@
 
             <section class="card">
                 <h2>Stappen</h2>
+                <p class="muted small">Een tip staat tussen de stappen, zonder nummer. Een optionele stap kun je overslaan.</p>
                 <ol class="draft-steps">
                     @foreach ((int index, DraftStep step) in draft.Steps.Index())
                     {
@@ -101,6 +108,8 @@
                                 <textarea class="input" rows="3" maxlength="@Limits.StepText" aria-label="@($"Stap {index + 1}")" @bind="step.Text" @bind:event="oninput"></textarea>
                                 <div class="row wrap">
                                     <PhotoField Choose="@($"Foto bij stap {index + 1}")" @bind-Value="step.Photo" Busy="Uploading" />
+                                    <button type="button" class="label" aria-label="@($"Tip, stap {index + 1}")" aria-pressed="@(step.Tip ? "true" : "false")" @onclick="() => step.Tip = !step.Tip">Tip</button>
+                                    <button type="button" class="label" aria-label="@($"Optioneel, stap {index + 1}")" aria-pressed="@(step.Optional ? "true" : "false")" @onclick="() => step.Optional = !step.Optional">Optioneel</button>
                                     <span class="tools">
                                         <button type="button" class="x" aria-label="@($"Stap {index + 1} omhoog")" disabled="@(index == 0)" @onclick="() => Move(draft.Steps, index, -1)">↑</button>
                                         <button type="button" class="x" aria-label="@($"Stap {index + 1} omlaag")" disabled="@(index == draft.Steps.Count - 1)" @onclick="() => Move(draft.Steps, index, 1)">↓</button>

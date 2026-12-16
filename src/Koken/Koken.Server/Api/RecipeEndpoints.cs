@@ -97,6 +97,7 @@ internal static class RecipeEndpoints
     {
         recipe.Title = input.Title.Trim();
         recipe.Intro = input.Intro.Trim().ReplaceLineEndings("\n");
+        recipe.Story = input.Story?.Trim().ReplaceLineEndings("\n") ?? recipe.Story;
         recipe.Category = input.Category;
         recipe.Labels = Labels(input.Labels);
         recipe.Servings = input.Servings;
@@ -113,6 +114,8 @@ internal static class RecipeEndpoints
         {
             step.Text = i.Text.Trim().ReplaceLineEndings("\n");
             step.Photo = i.Photo;
+            step.Tip = i.Tip ?? step.Tip;
+            step.Optional = i.Optional ?? step.Optional;
         });
         if (input.ToolIds is not null)
         {
@@ -191,6 +194,11 @@ internal static class RecipeEndpoints
         if (input.Intro.Length > Limits.Intro)
         {
             return Problems.Refuse($"De inleiding is hooguit {Limits.Intro} tekens.", "intro");
+        }
+
+        if (input.Story?.Length > Limits.Story)
+        {
+            return Problems.Refuse($"Het verhaal is hooguit {Limits.Story} tekens.", "story");
         }
 
         if (!Categories.All.Contains(input.Category))

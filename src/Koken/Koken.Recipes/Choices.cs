@@ -58,6 +58,7 @@ public static class Limits
     public const int Title = 120;
     public const int Slug = 80;
     public const int Intro = 500;
+    public const int Story = 10_000;
     public const int Servings = 50;
     public const int Minutes = 2880;
     public const int Labels = 8;

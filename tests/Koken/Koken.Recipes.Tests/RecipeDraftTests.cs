@@ -49,14 +49,15 @@ public sealed class RecipeDraftTests
     public void SavingAnUnchangedRecipeChangesNothing()
     {
         RecipeDto recipe = new(7, "puree", "Puree", "Romig.", "diner", ["bijgerecht"], 3, 25, "a.jpg",
-            [new(11, Potato, Gram, 333.3333, "geschild"), new(13, Nutmeg, null, null, "vers"), new(12, Cream, null, null, "")], [new(21, "Stamp.", "b.jpg")], [Tools[1]]);
+            [new(11, Potato, Gram, 333.3333, "geschild"), new(13, Nutmeg, null, null, "vers"), new(12, Cream, null, null, "")], [new(21, "Stamp.", "b.jpg", Optional: true), new(22, "Lekker met jus.", null, Tip: true)], [Tools[1]], "Van oma.\n\nElke zondag.");
         RecipeDraft draft = RecipeDraft.From(recipe);
         Assert.AreEqual("nootmuskaat", draft.Herbs.Single().Name);
         RecipeInput input = draft.Read(Known, Tools).Input!;
         Assert.AreEqual("Puree|Romig.|diner|3|25|a.jpg", string.Join('|', input.Title, input.Intro, input.Category, input.Servings, input.Minutes, input.Photo));
         CollectionAssert.AreEqual(new RecipeLineInput[] { new(11, 1, 1, 333.3333, "geschild"), new(12, 2, null, null, ""), new(13, 3, null, null, "vers") }, input.Lines.ToArray());
-        CollectionAssert.AreEqual(new RecipeStepInput[] { new(21, "Stamp.", "b.jpg") }, input.Steps.ToArray());
+        CollectionAssert.AreEqual(new RecipeStepInput[] { new(21, "Stamp.", "b.jpg", false, true), new(22, "Lekker met jus.", null, true, false) }, input.Steps.ToArray());
         CollectionAssert.AreEqual(new[] { 2 }, input.ToolIds!.ToArray());
+        Assert.AreEqual("Van oma.\n\nElke zondag.", input.Story);
     }
 
     [TestMethod]
@@ -74,15 +75,17 @@ public sealed class RecipeDraftTests
         Assert.AreEqual("Bij '2' staat geen kruid.", draft.Read(null).Problem);
     }
 
-    /// <summary>Without a network the app reads what a phone kept, also from before there were herbs and tools.</summary>
+    /// <summary>Without a network the app reads what a phone kept, also from before there were herbs, tools and stories.</summary>
     [TestMethod]
     public void AnOlderCopyOfARecipeIsStillRead()
     {
         RecipeDto recipe = System.Text.Json.JsonSerializer.Deserialize("""
             {"id":1,"slug":"soep","title":"Soep","intro":"","category":"diner","labels":[],"servings":4,
-             "lines":[{"id":1,"ingredient":{"id":1,"name":"ui","plural":"uien","aisle":"Groente & fruit"},"amount":1,"note":""}],"steps":[]}
+             "lines":[{"id":1,"ingredient":{"id":1,"name":"ui","plural":"uien","aisle":"Groente & fruit"},"amount":1,"note":""}],"steps":[{"id":1,"text":"Kook."}]}
             """, ApiJson.Default.RecipeDto)!;
         Assert.AreEqual(0, recipe.Tools.Count);
+        Assert.AreEqual("", recipe.Story);
+        Assert.AreEqual(new RecipeStepDto(1, "Kook.", null, false, false), recipe.Steps.Single());
         Assert.IsFalse(recipe.Lines.Single().Ingredient.Herb);
     }
 
