@@ -43,3 +43,11 @@ dotnet run --project src/Koken/Koken.Server -- hash-password
 
 The documented admin password in Development is `proeven-thuis`; the server refuses it anywhere else.
 Data in Development: `src/Koken/Koken.Server/dev-data/`.
+
+## Releasing
+
+`git push origin main:deploy/koken` runs `.github/workflows/koken.yml`: the tests, the image
+`ghcr.io/garanas/koken` and `koken-deploy` on the VPS, then a check of `/healthz`. `deploy/production` is Dansen's
+and leaves Koken alone. The server side (address, password hash, backups, rolling back) is in
+[jipwijnia-vps](https://github.com/Garanas/jipwijnia-vps). The GitHub environment `koken` holds the deploy key and
+only lets `deploy/koken` at it.
