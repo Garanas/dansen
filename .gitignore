@@ -19,3 +19,6 @@ tools/tailwindcss.exe
 
 # Playwright MCP screenshots and snapshots
 .playwright-mcp/
+
+# Git worktrees: other branches checked out inside this folder (git worktree add .wt/<branch>)
+.wt/

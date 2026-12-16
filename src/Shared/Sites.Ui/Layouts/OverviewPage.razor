@@ -1,0 +1,22 @@
+@* Many of the same: cards (.card-grid), rows (.rows) or a .timeline, with a few choices above to narrow it down.
+   Needs more than one row of choices? Then BrowsePage. *@
+<div class="page-design canvas">
+    @Crumbs
+    <PageHead Title="@Title" Lead="@Lead" Actions="Actions" />
+    @if (Filters is not null)
+    {
+        <div class="at-wide overview-filters">@Filters</div>
+    }
+    <div class="at-@Size.ToString().ToLowerInvariant()" aria-live="polite">@ChildContent</div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string? Lead { get; set; }
+    /// <summary>The width of the list: Wide for cards, Text for a timeline.</summary>
+    [Parameter] public Breadth Size { get; set; } = Breadth.Wide;
+    [Parameter] public RenderFragment? Crumbs { get; set; }
+    [Parameter] public RenderFragment? Actions { get; set; }
+    [Parameter] public RenderFragment? Filters { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

@@ -1,0 +1,33 @@
+@* The front door: who or what this is, three doors, and what is new (PageSections). *@
+<div class="page-design canvas front">
+    <header class="at-pop front-head @(Picture is null ? "no-picture" : "")">
+        @if (Picture is not null)
+        {
+            <div class="front-picture">@Picture</div>
+        }
+        <div class="front-title">
+            @if (Eyebrow is not null)
+            {
+                <p class="eyebrow">@Eyebrow</p>
+            }
+            <h1>@Title</h1>
+        </div>
+        <div class="front-text">
+            @if (Lead is not null)
+            {
+                <p class="lead">@Lead</p>
+            }
+            @Facts
+        </div>
+    </header>
+    @ChildContent
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string? Eyebrow { get; set; }
+    [Parameter] public string? Lead { get; set; }
+    [Parameter] public RenderFragment? Picture { get; set; }
+    [Parameter] public RenderFragment? Facts { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

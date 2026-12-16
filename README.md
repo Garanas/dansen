@@ -21,6 +21,8 @@ De server waar ze op draaien (Traefik, Docker Compose, de deploy-sleutels) staat
 | `src/<Site>/` | De projecten van één site, met een eigen `Dockerfile` en een `README.md` of `AGENTS.md`. |
 | `src/Shared/Sites.Server` | De serverkant die de sites delen: inloggen, beveiligingsheaders, foto's, de dagelijkse databasekopie, en de pagina's voor zoekmachines en linkvoorbeelden. |
 | `src/Shared/Sites.Api` | Wat de app en de server van een site met elkaar uitwisselen: de gedeelde DTO's en routes. |
+| `src/Shared/Sites.Ui` | De huisstijl: kleuren, letters, elementen en schermontwerpen. |
+| `src/Huisstijl` | Een lokale app die de huisstijl laat zien, in de kleur van elke site. Komt niet online. |
 | `tests/<Site>/` | De tests van een site: rekenwerk, server en de app in een echte browser. |
 | `docs/<Site>/` | Ontwerpen en plannen. |
 | `tools/` | De Tailwind CLI, voor alle sites. |
@@ -36,6 +38,7 @@ Je hebt de .NET 10 SDK nodig. Een site start je met zijn serverproject:
 ```
 dotnet tool restore
 dotnet watch --project src/Dansen/DanceVisualiser.Server   # of src/Koken/Koken.Server, src/Cv/Cv.Server
+dotnet watch --project src/Huisstijl                       # alle elementen en schermontwerpen
 dotnet test                                                # alle tests van alle sites
 ```
 
@@ -74,4 +77,5 @@ wijziging in `src/Shared/` bereikt een site pas als die site wordt uitgerold.
    die branch toelaat. Neem de site ook op in `rebuild.yml` en `dependabot.yml`.
 4. De service, het deployscript, de DNS en de back-up: zie *Adding a site* in
    [jipwijnia-vps](https://github.com/Garanas/jipwijnia-vps#adding-a-site).
-5. Een regel in de tabellen hierboven.
+5. De huisstijl uit `src/Shared/Sites.Ui`, met een eigen accentkleur; bekijk eerst in Huisstijl wat er al is.
+6. Een regel in de tabellen hierboven.

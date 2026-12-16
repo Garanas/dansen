@@ -1,0 +1,166 @@
+/* The page designs (Layouts/*.razor). One grid for every page: text in the middle in a line that reads well, and
+   four wider widths anything in it can take. */
+@layer components {
+  .main:has(> .page-design) { padding-top: 0; }
+  .page-design { padding-top: var(--sp-6); }
+
+  /* Each pair of columns takes what is left up to its width, from the inside out: on a narrow screen the widest
+     disappear first, and on a phone every width is the same but Full. */
+  .canvas {
+    --room: calc(100% - 2 * var(--gutter));
+    display: grid; row-gap: var(--sp-5); width: 100%;
+    grid-template-columns:
+      [full-start] minmax(var(--gutter), 1fr)
+      [huge-start] clamp(0px, (var(--room) - var(--w-wide)) / 2, (var(--w-huge) - var(--w-wide)) / 2)
+      [wide-start] clamp(0px, (var(--room) - var(--w-pop)) / 2, (var(--w-wide) - var(--w-pop)) / 2)
+      [pop-start] clamp(0px, (var(--room) - var(--w-text)) / 2, (var(--w-pop) - var(--w-text)) / 2)
+      [text-start] min(var(--room), var(--w-text)) [text-end]
+      clamp(0px, (var(--room) - var(--w-text)) / 2, (var(--w-pop) - var(--w-text)) / 2) [pop-end]
+      clamp(0px, (var(--room) - var(--w-pop)) / 2, (var(--w-wide) - var(--w-pop)) / 2) [wide-end]
+      clamp(0px, (var(--room) - var(--w-wide)) / 2, (var(--w-huge) - var(--w-wide)) / 2) [huge-end]
+      minmax(var(--gutter), 1fr) [full-end];
+  }
+  .canvas > * { grid-column: text; }
+  .canvas > .at-pop { grid-column: pop; }
+  .canvas > .at-wide, .canvas > .crumb-row { grid-column: wide; }
+  .canvas > .at-huge { grid-column: huge; }
+  .canvas > .at-full { grid-column: full; }
+  .article-page .canvas > .crumb-row, form.canvas > .crumb-row { grid-column: text; }
+  /* A band from edge to edge with its content in the same grid: <div class="at-full band canvas">. */
+  .band { background: var(--th-band); border-block: 1px solid var(--th-edge); padding-block: var(--sp-6); }
+
+  /* The top of a page */
+  .starts-wide > * { grid-column: wide; }
+  .page-head { display: grid; gap: var(--sp-3); }
+  .page-head.at-wide { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--sp-4); }
+  .page-head.at-wide > div:first-child { display: grid; gap: var(--sp-2); }
+  .page-head .eyebrow { margin: 0; }
+  .page-head h1 { text-wrap: balance; }
+  .page-head .lead { text-wrap: pretty; }
+  .page-meta { color: var(--th-ink-faint); font-size: var(--fs-small); gap: var(--sp-2) var(--sp-3); }
+  .entry-head { padding-block: var(--sp-4) var(--sp-3); }
+  .entry-head h1 { font-size: var(--fs-hero); max-width: 18ch; }
+  .page-section { display: grid; gap: var(--sp-4); margin-top: var(--sp-5); }
+  .page-section .section-title { margin: 0; }
+  .page-section > .row .go { margin: 0; padding: 0; }
+
+  /* Article: text sits directly in the grid, so every part of it can break out */
+  .article-page { display: grid; gap: var(--sp-5); }
+  .story { row-gap: 18px; font-size: var(--fs-lead); line-height: 1.65; }
+  .story > h2 { font-size: var(--fs-h2); line-height: 1.25; margin-top: var(--sp-4); }
+  .story > h3 { font-size: var(--fs-lead); margin-top: var(--sp-2); }
+  .story > :is(ul, ol):not([class]) { display: grid; gap: 6px; padding-left: 22px; }
+  .story > ul:not([class]) { list-style: disc; }
+  .story > ol:not([class]) { list-style: decimal; }
+  .story > :is(ul, ol):not([class]) ::marker { color: var(--th-primary); font-weight: 600; }
+  .story > p a:not([class]), .story > ul a:not([class]) { color: var(--th-primary); text-underline-offset: 3px; }
+  .story > :is(.at-pop, .at-wide, .at-huge, .at-full, .callout, .photo, .card) { margin-block: var(--sp-3); }
+  .story :is(.card, .stats, .side-by-side, .comparison) { line-height: 1.5; font-size: var(--fs-body); }
+  /* Beside a table of contents the widest part is the room next to it. */
+  .with-toc { width: 100%; max-width: calc(var(--w-wide) + 2 * var(--gutter)); margin-inline: auto; padding-inline: var(--gutter); display: grid; gap: var(--sp-5); }
+  .with-toc > .canvas { --gutter: 0px; }
+  .toc-side { display: none; }
+  @media (min-width: 1060px) {
+    .with-toc { grid-template-columns: 190px minmax(0, 1fr); gap: 50px; }
+    .with-toc > .toc-fold { display: none; }
+    .toc-side { display: block; position: sticky; top: 96px; align-self: start; max-height: calc(100dvh - 120px); overflow-y: auto; font-size: var(--fs-ui); }
+  }
+  .toc-side b { display: block; margin-bottom: var(--sp-2); font-size: var(--fs-small); color: var(--th-ink-faint); }
+  :is(.toc-side, .toc-fold) ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+  :is(.toc-side, .toc-fold) a { display: block; padding: 6px 10px; border-radius: var(--r-s); color: var(--th-ink-muted); text-decoration: none; }
+  :is(.toc-side, .toc-fold) a:hover { background: var(--th-raised); color: var(--th-ink); }
+
+  /* Side by side: looks at the room it gets, not at the screen */
+  .side-by-side { container-type: inline-size; }
+  .side-by-side-in { display: grid; gap: var(--sp-5); align-items: center; }
+  .side-by-side.top > .side-by-side-in { align-items: start; }
+  .side-by-side-in > div { display: grid; gap: var(--sp-3); justify-items: start; }
+  .side-by-side-in > div > :is(.photo, .card) { width: 100%; }
+  @container (min-width: 600px) {
+    .side-by-side-in { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-6); }
+    .first-wide > .side-by-side-in { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+    .second-wide > .side-by-side-in { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+    .flip > .side-by-side-in > :first-child { order: 2; }
+    .flip.first-wide > .side-by-side-in { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+    .flip.second-wide > .side-by-side-in { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+  }
+
+  /* Comparison */
+  .comparison { container-type: inline-size; border: 1px solid var(--th-edge); border-radius: var(--r-l); background: var(--th-surface); overflow: clip; }
+  .comparison > [role=row] { display: grid; grid-template-columns: 1fr 1fr; gap: 4px var(--sp-4); padding: var(--sp-4); }
+  .comparison > [role=row] + [role=row] { border-top: 1px solid var(--th-edge); }
+  .comparison > [role=row] > span { grid-column: 1 / -1; font-size: var(--fs-small); font-weight: 600; color: var(--th-ink-faint); }
+  .comparison-head { background: var(--th-raised); font: 700 var(--fs-lead) var(--font-display); }
+  @container (min-width: 600px) {
+    .comparison > [role=row] { grid-template-columns: 150px 1fr 1fr; padding: var(--sp-4) var(--sp-5); }
+    .comparison > [role=row] > span { grid-column: auto; line-height: 22px; }
+  }
+
+  /* Work with a side */
+  .work { display: grid; gap: var(--sp-5); align-items: start; }
+  .work-main, .work-aside { display: grid; gap: var(--sp-4); }
+  @media (max-width: 899px) { .work.aside-first > .work-aside { order: -1; } }
+  @media (min-width: 900px) {
+    .work { grid-template-columns: minmax(0, 1fr) 340px; }
+    .work-aside { position: sticky; top: 96px; max-height: calc(100dvh - 120px); overflow-y: auto; }
+  }
+
+  /* Overview and browse */
+  .overview-filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-4); }
+  .overview-filters .search-field { flex: 1 1 260px; max-width: 420px; }
+  .browse { display: grid; gap: var(--sp-5); align-items: start; }
+  .browse-filters-side { display: none; }
+  .browse-filters-side, .browse-filters-in { gap: var(--sp-4); }
+  .browse-filters-in { display: grid; }
+  .browse-results { display: grid; gap: var(--sp-4); }
+  @media (max-width: 1099px) { .browse-details { order: -1; } }
+  @media (min-width: 900px) {
+    .browse { grid-template-columns: 230px minmax(0, 1fr); }
+    .browse-filters { position: sticky; top: 96px; }
+    .browse-filters-side { display: grid; }
+    .browse-filters > .fold { display: none; }
+    .browse-details { grid-column: 1 / -1; }
+  }
+  @media (min-width: 1100px) {
+    .browse.with-details { grid-template-columns: 230px minmax(0, 1fr) 340px; }
+    .browse-details { grid-column: auto; position: sticky; top: 96px; }
+  }
+
+  /* Detail with tabs */
+  .detail-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--sp-5); align-items: center; }
+  .detail-head.no-picture { grid-template-columns: minmax(0, 1fr) auto; }
+  .detail-head .lead { margin-top: var(--sp-2); }
+  .detail-head .facts { margin-top: var(--sp-3); }
+  .detail-picture img { width: 190px; aspect-ratio: 1; object-fit: cover; border-radius: var(--r-l); }
+  .detail-actions { align-self: start; }
+  .detail-tabs { border-bottom: 1px solid var(--th-edge); padding-bottom: var(--sp-3); }
+  @media (max-width: 700px) {
+    .detail-head { grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-4); }
+    .detail-head.no-picture { grid-template-columns: minmax(0, 1fr); }
+    .detail-picture { align-self: start; }
+    .detail-picture img { width: 96px; border-radius: var(--r-m); }
+    .detail-actions { grid-column: 1 / -1; }
+  }
+
+  /* Entry and front page */
+  .entry-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: var(--sp-5); }
+  .entry-cards .door h3 { font-size: 24px; }
+  .front-head { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "picture title" "picture text"; column-gap: 44px; padding-bottom: var(--sp-4); }
+  .front-head.no-picture { grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "text"; }
+  .front-picture { grid-area: picture; align-self: center; }
+  .front-picture img { width: 168px; height: 200px; object-fit: cover; border-radius: 28px; transform: rotate(-2deg); }
+  .front-title { grid-area: title; align-self: end; }
+  .front-title h1 { font-size: var(--fs-hero); text-wrap: balance; }
+  .front-text { grid-area: text; }
+  .front-text .lead { margin-top: var(--sp-4); }
+  .front .doors { max-width: none; margin: 0; }
+  @media (max-width: 860px) {
+    .front-head:not(.no-picture) { grid-template-areas: "picture title" "text text"; column-gap: 18px; }
+    .front-title { align-self: center; }
+    .front-head:not(.no-picture) h1 { font-size: clamp(24px, 6.4vw, 34px); }
+    .front-picture img { width: 96px; height: 116px; border-radius: 20px; }
+  }
+
+  /* Form */
+  .form-actions { position: sticky; bottom: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: var(--sp-2); padding-block: var(--sp-3); border-top: 1px solid var(--th-edge); background: color-mix(in srgb, var(--th-base) 92%, transparent); backdrop-filter: blur(8px); }
+}

@@ -1,0 +1,26 @@
+@page "/schermen"
+
+<PageTitle>Schermen · Huisstijl</PageTitle>
+<OverviewPage Title="Schermen" Lead="Begin bij wat je wilt laten zien, niet bij hoe het eruit moet zien.">
+    <div style="display: grid; gap: var(--sp-6)">
+        <section aria-label="Wat heb je?">
+            <div class="data-box">
+                <table class="data as-list">
+                    <thead><tr><th>Wat heb je?</th><th>Neem dan</th></tr></thead>
+                    <tbody>
+                        @foreach (Screen s in Screen.All)
+                        {
+                            <tr><th scope="row">@s.Have</th><td data-label="Neem dan"><a class="link" href="@($"schermen/{s.Id}")">@s.Title</a></td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        <div class="screen-grid">
+            @foreach (Screen s in Screen.All)
+            {
+                <LinkCard Href="@($"schermen/{s.Id}")" Title="@s.Title"><Picture><svg class="wire" viewBox="0 0 160 100" aria-hidden="true">@((MarkupString)s.Wire)</svg></Picture><ChildContent>@s.Use</ChildContent></LinkCard>
+            }
+        </div>
+    </div>
+</OverviewPage>

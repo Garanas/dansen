@@ -1,0 +1,9 @@
+@* A part of a page that is wider than its text: Pop for a quote or a figure, Wide for a photo, a map or a
+   comparison, Huge for a large table, Full from edge to edge. Directly inside a page design (or .canvas). *@
+<div class="at-@Size.ToString().ToLowerInvariant() @Class">@ChildContent</div>
+
+@code {
+    [Parameter] public Breadth Size { get; set; } = Breadth.Wide;
+    [Parameter] public string Class { get; set; } = "";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

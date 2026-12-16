@@ -1,0 +1,13 @@
+<div class="row">
+    <button type="button" class="btn-secondary danger" @onclick="DeleteAsync">Verwijder recept</button>
+    <span class="faint small">@result</span>
+</div>
+
+<ConfirmDialog @ref="confirm" Title="Tomatensoep verwijderen?" Confirm="Verwijder recept">Dit kun je niet ongedaan maken.</ConfirmDialog>
+
+@code {
+    private ConfirmDialog confirm = default!;
+    private string result = "";
+
+    private async Task DeleteAsync() => result = await confirm.AskAsync() ? "Verwijderd." : "Niets gedaan.";
+}

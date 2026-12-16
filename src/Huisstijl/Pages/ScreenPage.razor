@@ -1,0 +1,55 @@
+@page "/schermen/{Id}"
+@inject IJSRuntime JS
+
+@* One page design: its example in a frame at the width of a real screen, when to use it, and its code. *@
+@if (screen is null)
+{
+    <div class="page-design canvas"><Problem Title="Dit scherm bestaat niet"><ChildContent>Misschien heet het nu anders.</ChildContent><Actions><a class="btn-secondary" href="schermen">Alle schermen</a></Actions></Problem></div>
+}
+else
+{
+    <PageTitle>@screen.Title · Huisstijl</PageTitle>
+    <div class="page-design canvas">
+        <Breadcrumbs Items="@([new("Schermen", "schermen"), new(screen.Title)])" />
+        <PageHead Title="@screen.Title" Lead="@screen.Use">
+            <Actions>
+                <Segmented Label="Breedte van het voorbeeld" Options="Widths" @bind-Value="width" />
+                <a class="btn-secondary small" href="@($"voorbeeld/{screen.Id}")" target="_blank"><Icon Name="extern" />Los openen</a>
+            </Actions>
+        </PageHead>
+        <div class="at-huge screen-frame" @ref="box"><iframe src="@($"voorbeeld/{screen.Id}")" title="@($"Voorbeeld: {screen.Title}")"></iframe></div>
+        <div class="at-wide card-grid three">
+            <section class="card"><h2>Wanneer</h2><p class="muted">@screen.Have.</p></section>
+            <section class="card"><h2>Op een telefoon</h2><p class="muted">@screen.Phone</p></section>
+            <section class="card"><h2>Component</h2><p><code>@screen.Component</code></p></section>
+        </div>
+        <div class="at-wide"><CodeView @key="screen" Example="screen.Example" /></div>
+        <div class="at-wide"><Pager Label="Andere schermen" Previous='Link(-1, "Vorige")' Next='Link(1, "Volgende")' /></div>
+    </div>
+}
+
+@code {
+    [Parameter] public string Id { get; set; } = "";
+
+    private static readonly Choice<int>[] Widths = [new(390, "Telefoon"), new(820, "Tablet"), new(1280, "Laptop"), new(1920, "Groot")];
+
+    private Screen? screen;
+    private int width = 1280;
+    private ElementReference box;
+
+    protected override void OnParametersSet() => screen = Screen.All.FirstOrDefault(s => s.Id == Id);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (screen is not null)
+        {
+            await JS.InvokeVoidAsync("huisstijl.fit", box, width, 760);
+        }
+    }
+
+    private PagerLink? Link(int step, string hint)
+    {
+        Screen? other = Screen.All.ElementAtOrDefault(Screen.All.ToList().IndexOf(screen!) + step);
+        return other is null ? null : new(hint, other.Title, $"schermen/{other.Id}");
+    }
+}

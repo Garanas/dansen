@@ -1,0 +1,58 @@
+@layer components {
+  /* Frame */
+  .container { width: 100%; max-width: 1184px; margin: 0 auto; padding: 0 16px; }
+  @media (min-width: 640px) { .container { padding: 0 32px; } }
+  .main { flex: 1; padding-top: 40px; padding-bottom: 56px; }
+  .skip { position: absolute; left: -9999px; top: 8px; z-index: 100; background: var(--th-surface); padding: 8px 14px; border-radius: 999px; }
+  .skip:focus { left: 12px; }
+  /* Blazor's own notice of an unexpected error: a calm card at the bottom, not a red block. */
+  #blazor-error-ui { display: none; position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(520px, calc(100% - 24px)); z-index: 1000; align-items: center; gap: 12px; padding: 10px 10px 10px 18px; border-radius: 999px; border: 1px solid var(--th-edge); background: var(--th-surface); color: var(--th-ink); font-size: 14px; box-shadow: 0 18px 40px -18px rgb(0 0 0 / .35); }
+  #blazor-error-ui[style*="block"] { display: flex !important; }
+  #blazor-error-ui span { flex: 1; }
+  #blazor-error-ui .reload { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 999px; background: var(--th-primary); color: var(--th-on-primary); font-weight: 600; text-decoration: none; white-space: nowrap; }
+  #blazor-error-ui .dismiss { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: none; border: 0; color: var(--th-ink-muted); font-size: 20px; cursor: pointer; }
+  /* Header */
+  .site-header { position: sticky; top: 0; z-index: 40; border-bottom: 1px solid var(--th-edge); background: color-mix(in srgb, var(--th-surface) 92%, transparent); backdrop-filter: blur(8px); }
+  .header-bar { display: flex; align-items: center; gap: 32px; height: 72px; }
+  .logo { display: flex; align-items: center; gap: 10px; white-space: nowrap; font: 700 24px var(--font-display); letter-spacing: -.01em; text-decoration: none; color: var(--th-ink); }
+  .logo-mark { width: 28px; height: 28px; fill: var(--th-primary); flex: none; }
+  .logo.small { font-size: 20px; }
+  .logo.small .logo-mark { width: 22px; height: 22px; }
+  .main-nav { display: flex; gap: 4px; flex: 1; min-width: 0; }
+  .nav-link { display: inline-flex; align-items: center; min-height: 44px; border-radius: 999px; padding: 0 16px; font-size: 15px; font-weight: 500; color: var(--th-ink-muted); text-decoration: none; transition: .15s; white-space: nowrap; }
+  .nav-link:hover { color: var(--th-ink); background: var(--th-raised); }
+  .nav-link.active { background: var(--th-soft); color: var(--th-soft-ink); }
+  .header-end { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+  .round { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 50%; border: 1px solid var(--th-edge); background: var(--th-surface); color: var(--th-ink-muted); cursor: pointer; transition: .15s; }
+  .round:hover { border-color: var(--th-primary); color: var(--th-primary); }
+  .round svg { width: 18px; height: 18px; }
+  .round svg.line { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .round.on { border-color: var(--th-primary); color: var(--th-primary); background: var(--th-soft); }
+  .round.small { width: 36px; height: 36px; }
+  .round.small svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  .cta { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; background: var(--th-primary); color: var(--th-on-primary); font-weight: 600; font-size: 15px; text-decoration: none; white-space: nowrap; transition: .15s; }
+  .cta:hover { background: var(--th-primary-strong); }
+  .cta.active { box-shadow: 0 0 0 3px var(--th-soft); }
+  @media (max-width: 760px) {
+    .header-bar { gap: 8px; height: 60px; }
+    .logo span { display: none; }
+    .header-end { margin-left: 0; }
+    /* The menu scrolls sideways when it does not fit, fading out at the edge so the cut-off pill reads as "more". */
+    .main-nav { gap: 2px; padding-right: 16px; overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent); }
+    .main-nav::-webkit-scrollbar { display: none; }
+    .main-nav .nav-link { flex: none; padding: 0 10px; font-size: 14px; min-height: 40px; }
+    .cta { padding: 0 14px; font-size: 14px; }
+  }
+  /* Footer */
+  .site-footer { border-top: 1px solid var(--th-edge); background: var(--th-band); }
+  .footer-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; padding-block: 40px 28px; font-size: 14px; }
+  .footer-grid h2 { font: 600 13px var(--font-sans); color: var(--th-ink); margin-bottom: 10px; letter-spacing: 0; }
+  .footer-grid ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .footer-grid a { color: var(--th-ink-muted); text-decoration: none; }
+  .footer-grid a:hover { color: var(--th-primary); }
+  .footer-grid a.logo { color: var(--th-ink); margin-bottom: 8px; }
+  .legal { border-top: 1px solid var(--th-edge); padding-block: 16px 24px; font-size: 13px; color: var(--th-ink-faint); display: flex; justify-content: space-between; gap: 16px; }
+  .legal a.build { color: inherit; text-decoration: none; font-variant-numeric: tabular-nums; }
+  .legal a.build:hover { color: var(--th-primary); }
+  @media (max-width: 760px) { .footer-grid { grid-template-columns: 1fr 1fr; } }
+}

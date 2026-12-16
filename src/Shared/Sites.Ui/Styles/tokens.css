@@ -1,0 +1,56 @@
+/* What every site has in common, as custom properties. A site sets only the five accent colours, in its own
+   Styles/accent.css under [data-site=...]. */
+@custom-variant dark (&:where([data-mode=dark], [data-mode=dark] *));
+
+@theme {
+  --font-sans: Inter, ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+}
+
+/* The same colours as Tailwind utilities (bg-surface, text-ink-muted, border-edge). The page itself is "page",
+   not "base": text-base would then be a colour instead of a size. */
+@theme inline {
+  --color-page: var(--th-base); --color-surface: var(--th-surface); --color-raised: var(--th-raised);
+  --color-band: var(--th-band); --color-edge: var(--th-edge);
+  --color-ink: var(--th-ink); --color-ink-muted: var(--th-ink-muted); --color-ink-faint: var(--th-ink-faint);
+  --color-primary: var(--th-primary); --color-primary-strong: var(--th-primary-strong); --color-on-primary: var(--th-on-primary);
+  --color-soft: var(--th-soft); --color-soft-ink: var(--th-soft-ink);
+  --color-danger: var(--th-danger); --color-ok: var(--th-ok); --color-warn: var(--th-warn);
+}
+
+:root {
+  color-scheme: light;
+  /* Warm neutrals */
+  --th-base: #fbf8f4; --th-surface: #ffffff; --th-raised: #f6f2ec; --th-edge: #ece5dc; --th-band: #f3eee7;
+  --th-ink: #1e1b18; --th-ink-muted: #5e5750; --th-ink-faint: #6f675f;
+  /* Meaning: never the accent, so an error is red on a green site too */
+  --th-danger: #b5322b; --th-danger-soft: #f9e4e1;
+  --th-ok: #2a7147; --th-ok-soft: #e2f0e6;
+  --th-warn: #8a5000; --th-warn-soft: #fbeccd;
+  /* The accent of a site that has not chosen one */
+  --th-primary: #4a443e; --th-primary-strong: #1e1b18; --th-on-primary: #ffffff; --th-soft: #ece5dc; --th-soft-ink: #1e1b18;
+
+  /* Type: nine sizes. The page title grows with the screen. */
+  --fs-tiny: 12px; --fs-small: 13px; --fs-ui: 14px; --fs-body: 15px; --fs-lead: 17px;
+  --fs-h3: 19px; --fs-h2: 22px; --fs-h1: clamp(28px, 3.6vw, 40px); --fs-hero: clamp(32px, 4.6vw, 50px);
+  /* Space: seven steps */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 40px; --sp-7: 64px;
+  /* Corners: small (inside a card), medium (fields, photos in a list), large (cards), pill */
+  --r-s: 8px; --r-m: 12px; --r-l: 18px; --r-pill: 999px;
+  --shadow-lift: 0 18px 40px -26px color-mix(in srgb, var(--th-primary) 60%, transparent);
+
+  /* Widths of the page grid (layouts.css) */
+  --w-text: 680px; --w-pop: 880px; --w-wide: 1120px; --w-huge: 1600px;
+  --gutter: 16px;
+}
+@media (min-width: 640px) { :root { --gutter: 32px; } }
+
+:root[data-mode=dark] {
+  color-scheme: dark;
+  --th-base: #171412; --th-surface: #201c19; --th-raised: #2a2521; --th-edge: #3a332d; --th-band: #1c1916;
+  --th-ink: #f3eee8; --th-ink-muted: #c4bab0; --th-ink-faint: #a1978c;
+  --th-danger: #f2857a; --th-danger-soft: #3f221f;
+  --th-ok: #7fcf9c; --th-ok-soft: #1f3327;
+  --th-warn: #f0bd68; --th-warn-soft: #3d2f17;
+  --th-primary: #d8cfc5; --th-primary-strong: #f3eee8; --th-on-primary: #1e1b18; --th-soft: #3a332d; --th-soft-ink: #f3eee8;
+}

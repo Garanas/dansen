@@ -1,0 +1,24 @@
+@* Something to use, with what you need beside it: a recipe and its ingredients, a figure and its steps. The side
+   stays in view while the work scrolls; on a phone AsideFirst decides which comes first. *@
+<div class="page-design canvas">
+    @Crumbs
+    <PageHead Title="@Title" Lead="@Lead" Meta="Meta" Actions="Actions" />
+    <div class="at-wide work @(AsideFirst ? "aside-first" : "")">
+        <div class="work-main">@ChildContent</div>
+        <aside class="work-aside" aria-label="@AsideLabel">@Aside</aside>
+    </div>
+    @After
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string? Lead { get; set; }
+    [Parameter] public RenderFragment? Crumbs { get; set; }
+    [Parameter] public RenderFragment? Meta { get; set; }
+    [Parameter] public RenderFragment? Actions { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter, EditorRequired] public RenderFragment? Aside { get; set; }
+    [Parameter, EditorRequired] public string AsideLabel { get; set; } = "";
+    [Parameter] public bool AsideFirst { get; set; }
+    [Parameter] public RenderFragment? After { get; set; }
+}

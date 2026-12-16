@@ -1,0 +1,10 @@
+/* Koken's accent: green (docs/Koken/design). The only colours a site chooses; Huisstijl shows this same file, and
+   its tests check the contrast of every pair. */
+[data-site=koken] {
+  --th-primary: #39722f; --th-primary-strong: #2c5b24; --th-on-primary: #ffffff;
+  --th-soft: #e6efdd; --th-soft-ink: #2c5b24;
+}
+[data-mode=dark][data-site=koken], [data-mode=dark] [data-site=koken] {
+  --th-primary: #8cc67b; --th-primary-strong: #a5d796; --th-on-primary: #10240b;
+  --th-soft: #2b3a24; --th-soft-ink: #b3dfa5;
+}

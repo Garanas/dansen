@@ -1,0 +1,27 @@
+@inherits LayoutComponentBase
+@inject SiteChoice Site
+@implements IDisposable
+
+@* Around a page design: the header and footer of the chosen site, as they would be there. *@
+<SiteHeader Name="@Site.Current.Name">
+    <Mark><SiteMark Site="Site.Current" /></Mark>
+    <ChildContent>
+        <a class="nav-link active" href="voorbeeld/overzicht">Overzicht</a>
+        <a class="nav-link" href="voorbeeld/artikel">Verhalen</a>
+        <a class="nav-link" href="voorbeeld/galerij">Foto's</a>
+    </ChildContent>
+</SiteHeader>
+<main id="main" class="main">@Body</main>
+<SiteFooter Name="@Site.Current.Name" Tagline="@Site.Current.About">
+    <Mark><SiteMark Site="Site.Current" /></Mark>
+    <ChildContent>
+        <div><h2>Bekijken</h2><ul><li><a href="voorbeeld/overzicht">Overzicht</a></li><li><a href="voorbeeld/artikel">Verhalen</a></li></ul></div>
+        <div><h2>Achter de schermen</h2><ul><li><a href="voorbeeld/beheer">Beheer</a></li></ul></div>
+    </ChildContent>
+</SiteFooter>
+
+@code {
+    protected override void OnInitialized() => Site.Changed += StateHasChanged;
+
+    public void Dispose() => Site.Changed -= StateHasChanged;
+}

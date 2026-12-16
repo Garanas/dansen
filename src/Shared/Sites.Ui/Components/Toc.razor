@@ -1,0 +1,30 @@
+@inject IJSRuntime JS
+
+@inject NavigationManager Nav
+
+@* The chapters of a long page. Beside the text it stays in view; where there is no room it folds away above it. *@
+<nav class="toc-side" aria-label="Op deze pagina"><b>Op deze pagina</b>@List</nav>
+<details class="fold toc-fold"><summary>Op deze pagina</summary>@List</details>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<TocItem> Items { get; set; } = [];
+
+    // With <base href> a bare "#id" would lead to the home page.
+    private string Page => Nav.Uri.Split('#')[0];
+
+    private RenderFragment List =>
+        @<ol>
+            @foreach (TocItem item in Items)
+            {
+                <li><a href="@($"{Page}#{item.Id}")">@item.Title</a></li>
+            }
+        </ol>;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await JS.InvokeVoidAsync("sitesUi.toHash");
+        }
+    }
+}

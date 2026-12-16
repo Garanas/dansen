@@ -1,0 +1,17 @@
+@inject IJSRuntime JS
+
+@* The code of an example, folded away, with a button to copy it. *@
+<details class="fold">
+    <summary>Code</summary>
+    <pre class="code" tabindex="0"><code>@Code</code></pre>
+    <button type="button" class="btn-secondary small" style="margin-top: 10px" @onclick="CopyAsync">@(copied ? "Gekopieerd" : "Kopieer code")</button>
+</details>
+
+@code {
+    [Parameter, EditorRequired] public Type Example { get; set; } = default!;
+
+    private string Code => ExampleSource.Of(Example);
+    private bool copied;
+
+    private async Task CopyAsync() => copied = await JS.InvokeAsync<bool>("huisstijl.copy", Code);
+}

@@ -1,0 +1,41 @@
+@* Photos in a grid; a click shows one large, with the ones before and after it (also with the arrow keys). *@
+<ul class="gallery">
+    @for (int i = 0; i < Photos.Count; i++)
+    {
+        int index = i;
+        <li><button type="button" @onclick="() => OpenAsync(index)" aria-label="@($"Vergroot: {Photos[index].Alt}")"><img src="@(Photos[index].Small ?? Photos[index].Src)" alt="" loading="lazy" decoding="async" /></button></li>
+    }
+</ul>
+<DialogBox @ref="box" Wide="true" OnKey="Browse" Title="@(Shown is null ? "Foto" : $"Foto {current + 1} van {Photos.Count}")">
+    <ChildContent>
+        @if (Shown is not null)
+        {
+            <figure class="photo"><img src="@Shown.Src" alt="@Shown.Alt" /><figcaption>@(Shown.Caption ?? Shown.Alt)</figcaption></figure>
+        }
+    </ChildContent>
+    <Actions>
+        <button type="button" class="btn-secondary" disabled="@(current <= 0)" @onclick="() => current--"><Icon Name="links" />Vorige</button>
+        <button type="button" class="btn-secondary" disabled="@(current >= Photos.Count - 1)" @onclick="() => current++">Volgende<Icon Name="rechts" /></button>
+    </Actions>
+</DialogBox>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<GalleryPhoto> Photos { get; set; } = [];
+
+    private DialogBox box = default!;
+    private int current = -1;
+
+    private GalleryPhoto? Shown => current >= 0 && current < Photos.Count ? Photos[current] : null;
+
+    private void Browse(KeyboardEventArgs e)
+    {
+        int step = e.Key switch { "ArrowLeft" => -1, "ArrowRight" => 1, _ => 0 };
+        current = Math.Clamp(current + step, 0, Photos.Count - 1);
+    }
+
+    private async Task OpenAsync(int index)
+    {
+        current = index;
+        await box.OpenAsync();
+    }
+}
