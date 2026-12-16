@@ -42,9 +42,10 @@ git push origin main:deploy/home            # release (cv.yml), only when the us
 - **Motion:** only the train, the clouds and the birds above the cv move by themselves, and nothing at all under
   `prefers-reduced-motion`: the train then stands at the left, the birds in the sky. Nothing moves in the footer.
   The birds fly in front of every building but the tower: `town.svg` draws the tower after them.
-- **The line of jobs** has no buffer stop at the top but fades out (the career goes on), with `availability` from
-  cv.yaml as a sign above it. A side track starts at a buffer stop when its job ended, and joins the main line below the
-  last job it ran beside. On a phone only the main line shows.
+- **The line of jobs** is a metro map: thin lines, a station per job (yellow while it runs). The main line fades out at
+  the top (the career goes on), under a sign with `availability` from cv.yaml. A job that ran beside another gets a line
+  of its own in a house colour (`--line-1` …): from the top while it runs, else from its station, bending back into the
+  main line below the last job it ran beside. On a phone the lines move closer together; nothing is hidden.
 - **Words:** the tools are "gereedschap" on the page ("dit gereedschap", "het" for it), never "tools". Code says `Tool`.
 - **The tower and the houses are decor**, not links. Amersfoort is a wink, not a subject.
 - **Koken's card** says "Komt binnenkort" until `Live` is set in `OwnSites.cs`.

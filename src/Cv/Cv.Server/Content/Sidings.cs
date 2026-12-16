@@ -3,7 +3,7 @@ namespace Cv.Server.Content;
 /// <summary>Jobs that ran at the same time, drawn as side tracks beside the main line of the cv.</summary>
 /// <remarks>Row i is item i of the list, newest first. A job's track runs from its row down to the last row of a job
 /// that ended after it began, and joins the main line below that row. A job that still runs comes from the top of
-/// the line; one that ended starts at a buffer stop. Each job takes the first lane that is free along its whole
+/// the line; one that ended starts at its own station. Each job takes the first lane that is free along its whole
 /// track; lane 0 is the main line itself.</remarks>
 public sealed class Sidings
 {
@@ -82,5 +82,5 @@ public sealed class Sidings
 /// <param name="Row">The row of its job.</param>
 /// <param name="Top">The first row it passes: 0 when it still runs, else <paramref name="Row"/>.</param>
 /// <param name="Bottom">The last row it passes; below it, it joins the main line.</param>
-/// <param name="Running">The job still runs: the track comes from the top of the line instead of a buffer stop.</param>
+/// <param name="Running">The job still runs: the track comes from the top of the line instead of at its station.</param>
 public sealed record Siding(int Lane, int Row, int Top, int Bottom, bool Running);

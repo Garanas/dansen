@@ -859,70 +859,63 @@ input[type="color"] {
   align-items: start;
   padding-top: 56px;
 }
-/* The main line comes out of the haze at the top: the career goes on. Jobs that ran at the same time get a lane of
-   their own (Content/Sidings.cs): it comes from the top too while the job runs, or starts at a buffer stop, and
-   joins the main line below the last job it ran beside. */
+/* The line of jobs as a metro map. The main line comes out of the haze at the top: the career goes on. Jobs that
+   ran at the same time get a line of their own (Content/Sidings.cs), in the colour of a house in the town: it comes
+   from the top too while the job runs, or starts at its station, and bends back into the main line below the last
+   job it ran beside. A station is yellow while its job still runs. */
 .line {
-  --gap: 42px;
-  --join: 64px;
-  --pad: calc(64px + (var(--lanes, 1) - 1) * var(--gap));
+  --gap: 16px;
+  --x0: 8px;
+  --pad: calc(40px + (var(--lanes, 1) - 1) * var(--gap));
+  --line-0: var(--train-blue);
+  --line-1: var(--koken);
+  --line-2: var(--dansen);
+  --line-3: var(--vault);
   position: relative;
   padding-left: var(--pad);
 }
-.track,
-.siding,
-.siding[data-join]::after {
-  width: 32px;
-  background:
-    linear-gradient(90deg, transparent 6px, var(--rail) 6px 9px, transparent 9px 23px, var(--rail) 23px 26px, transparent 26px),
-    repeating-linear-gradient(var(--sleeper) 0 6px, transparent 6px 17px);
-}
 .track {
   position: absolute;
-  left: 4px;
+  z-index: 1;
+  left: var(--x0);
   top: 0;
   bottom: 0;
-  border-radius: 3px;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--line-0);
 }
 .track,
 .siding.head {
-  mask-image: linear-gradient(transparent, #000 90px);
-}
-.track svg,
-.siding svg {
-  position: absolute;
-  left: -8px;
-  width: 48px;
-  height: 40px;
-}
-.track svg {
-  bottom: -8px;
-  transform: scaleY(-1);
+  mask-image: linear-gradient(transparent, #000 80px);
 }
 .siding {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: calc(4px - var(--pad) + var(--lane) * var(--gap));
+  left: calc(var(--x0) - var(--pad) + var(--lane) * var(--gap));
+  width: 4px;
+  border-radius: 2px;
+  background: var(--c);
 }
 .siding[data-stop] {
-  top: 2px;
-}
-.siding svg {
-  top: -8px;
+  top: 15px;
 }
 .siding[data-join] {
-  bottom: var(--join);
+  bottom: 30px;
 }
-/* The switch: a piece of the same track, slanted back to the main line. */
+/* The bend back: a rounded corner, drawn mirrored so that it runs from this line to the main line. */
 .siding[data-join]::after {
   content: "";
   position: absolute;
   top: 100%;
   left: 0;
-  height: var(--join);
-  transform-origin: top left;
-  transform: skewX(calc(-1 * atan2(var(--lane) * var(--gap), var(--join))));
+  width: calc(var(--lane) * var(--gap) + 2px);
+  height: 22px;
+  border-bottom: 4px solid var(--c);
+  border-left: 4px solid var(--c);
+  border-bottom-left-radius: 14px;
+  transform: scaleX(-1);
+  transform-origin: 2px 0;
 }
 .section-head {
   position: relative;
@@ -990,14 +983,30 @@ input[type="color"] {
   position: relative;
   padding-bottom: 34px;
 }
+/* The station on its line, and a thin path from there to the job. */
 .line .item::before {
   content: "";
   position: absolute;
-  left: calc(30px - var(--pad) + var(--lane, 0) * var(--gap));
+  z-index: 2;
+  left: calc(var(--x0) - var(--pad) + var(--lane, 0) * var(--gap) - 5px);
+  top: 8px;
+  width: 14px;
+  height: 14px;
+  border: 4px solid var(--line-0);
+  border-radius: 50%;
+  background: var(--th-surface);
+}
+.line .item.running::before {
+  background: var(--yellow);
+}
+.line .item::after {
+  content: "";
+  position: absolute;
+  left: calc(var(--x0) - var(--pad) + var(--lane, 0) * var(--gap) + 9px);
+  right: calc(100% + 8px);
   top: 14px;
-  width: calc(var(--pad) - 30px - var(--lane, 0) * var(--gap));
-  height: 3px;
-  background: var(--rail);
+  height: 2px;
+  background: var(--th-edge);
 }
 .line .when {
   justify-self: start;
@@ -1042,20 +1051,15 @@ input[type="color"] {
     gap: 44px;
   }
 }
-/* On a phone the cards need the room: only the main line. */
+/* On a phone the lines move closer together, and the paths to the jobs go. */
 @media (max-width: 600px) {
   .line {
-    padding-left: 50px;
+    --gap: 12px;
+    --x0: 2px;
+    --pad: calc(26px + (var(--lanes, 1) - 1) * var(--gap));
   }
-  .track {
-    left: -4px;
-  }
-  .siding {
+  .line .item::after {
     display: none;
-  }
-  .line .item::before {
-    left: -22px;
-    width: 22px;
   }
 }
 
@@ -1406,7 +1410,8 @@ noscript .callout {
   .no-print,
   .skip,
   .town > svg,
-  .line .item::before {
+  .line .item::before,
+  .line .item::after {
     display: none !important;
   }
   body {
