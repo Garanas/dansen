@@ -1,92 +1,75 @@
-# Dansen
+# Mijn websites
 
-Mijn ervaringen met dansen. Ik leer salsa en bachata, en houd hier bij wat ik leer en meemaak: de
-lessen, de feesten, de workshops en de avonden oefenen thuis. Elk pasje staat erbij als
-bovenaanzicht van de dansvloer, tel voor tel, zodat ik (en wie meeleest) kan zien waar de voeten van
-de leider en de volger heen gaan. Draait op [dansen.jipwijnia.nl](https://dansen.jipwijnia.nl).
+De persoonlijke sites van jipwijnia.nl, in één repository: elk een eigen app op een eigen subdomein,
+met gedeelde code voor wat ze allemaal nodig hebben. Blazor en ASP.NET Core op .NET 10, per site één
+Docker-image.
 
-Het is geen lesmethode voor iedereen, maar een persoonlijk dansdagboek met de pasjes als bewijs.
+| Site | Wat | Stand | Meer |
+|---|---|---|---|
+| [dansen.jipwijnia.nl](https://dansen.jipwijnia.nl) | Mijn dansdagboek: lessen, feesten en workshops, met salsa- en bachatapasjes tel voor tel | Live | [`src/Dansen`](src/Dansen/README.md) |
+| koken.jipwijnia.nl | Recepten en een boodschappenlijst | In ontwerp | [Ontwerp en bouwplan](https://github.com/Garanas/jipwijnia-websites/pull/5) |
+| gitaar.jipwijnia.nl | Gitaar leren spelen | Gepland | |
+| jipwijnia.nl | Mijn CV, en de weg naar de andere sites | Gepland | |
 
-## Wat er op de site staat
-
-| Pagina | Wat |
-|---|---|
-| `/` | De voorpagina: wie ik ben, drie deuren (dagboek, pasjes, lessen), mijn laatste momenten en de tip die het langst bleef hangen. |
-| `/dagboek` | Alles op een tijdlijn: lessen, feesten, workshops en oefenen. Elk moment heeft een eigen pagina (`/dagboek/{slug}`) met het verhaal, een foto en de pasjes van die dag. |
-| `/pasjes`, `/oefenen` | De pasjes die ik ken, en de vloer om ze af te spelen en mee te oefenen. |
-| `/lessen` | Per cursus wat er in elke les aan bod kwam, met de tips van de docent. |
-| `/plekken` | De dansscholen, zalen en cafés waar ik dans, op een kaart, met per plek wat ik er meemaakte. |
-| `/muziek` | Nummers en playlists op YouTube, Spotify en Tidal om op te dansen, per dans en met mijn eigen labels. |
-| `/uitleg`, `/editor` | Zo lees je de voetjes, en zo zet ik een pasje in elkaar. |
-| `/beheer` | Waar ik het dagboek, de lessen, de plekken, de muziek en de kop van de voorpagina bijhoud (achter een wachtwoord). |
-
-## Waar de inhoud staat
-
-- **Pasjes, dansstijlen en combinaties** staan als YAML in [`src/Dansen/content/`](src/Dansen/content/README.md) en gaan
-  via source control. Nieuwe pasjes maak ik in de editor op de site, die het bestand schrijft.
-- **Het dagboek, de lessen, de tips, de plekken, de muziek en de kop van de voorpagina** staan in een SQLite-database op
-  de server, de **foto's** in de map `photos/` ernaast. Iedereen kan ze lezen; alleen de beheerder
-  past ze aan.
-- **De kaart** is [Leaflet](https://leafletjs.com) (in `wwwroot/lib/leaflet`, BSD-2) met tegels van
-  OpenStreetMap. Een adres zoeken bij een nieuwe plek gaat via Nominatim, vanuit de browser van de
-  beheerder.
+De server waar ze op draaien (Traefik, Docker Compose, de deploy-sleutels) staat in
+[jipwijnia-vps](https://github.com/Garanas/jipwijnia-vps).
 
 ## Opbouw
 
-Deze repository wordt de plek voor al mijn persoonlijke sites: elke site krijgt een eigen map in `src/` en
-`tests/`, en een eigen image. Dansen is de eerste.
-
-| Project | Wat het doet |
+| Map | Wat |
 |---|---|
-| `src/Dansen/DanceVisualiser.Choreography` | Het model, de YAML-lezer en -schrijver, de controle van pasjes en de engine die tellen omzet in bewegingen. Draait in de browser en op de server. |
-| `src/Dansen/DanceVisualiser.Viewer` | De Blazor WebAssembly-app. `wwwroot/js/stage.js` tekent en speelt af; Tailwind CSS v4. |
-| `src/Shared/` | Wat elke site nodig heeft en niet van Dansen is: aanmelden, beveiligingsheaders, foto's en de dagelijkse databasekopie. |
-| `src/Dansen/DanceVisualiser.Server` | ASP.NET Core: serveert de app, `/api/catalog` (de pasjes), de API's voor lessen, dagboek, profiel en foto's, en het inloggen. |
-| `tests/…` | MSTest: de engine en elk pasje, en de server van begin tot eind. |
+| `src/<Site>/` | De projecten van één site, met een eigen `Dockerfile` en `README.md`. |
+| `src/Shared/Sites.Server` | De serverkant die elke site nodig heeft: inloggen, beveiligingsheaders, foto's en de dagelijkse databasekopie. |
+| `src/Shared/Sites.Api` | Wat de app en de server van elke site met elkaar uitwisselen: de gedeelde DTO's en routes. |
+| `tests/<Site>/` | De tests van een site: rekenwerk, server en de app in een echte browser. |
+| `docs/<Site>/` | Ontwerpen en plannen. |
+| `tools/` | De Tailwind CLI, voor alle sites. |
+
+De packageversies (`Directory.Packages.props`) en de solution (`DanceVisualiser.slnx`, nog genoemd naar
+de eerste site) zijn gedeeld. De afspraken voor wie aan de code werkt, mens of agent, staan in
+[`AGENTS.md`](AGENTS.md).
 
 ## Lokaal draaien
+
+Je hebt de .NET 10 SDK nodig. Een site start je met zijn serverproject:
 
 ```
 dotnet tool restore
 dotnet watch --project src/Dansen/DanceVisualiser.Server
+dotnet test                                               # alle tests van alle sites
 ```
 
-In Development staan de database, de foto's en de sleutels in `src/Dansen/DanceVisualiser.Server/dev-data/`,
-komen er voorbeeldlessen, verzonnen dagboekmomenten en een verzonnen profiel bij (alleen in een lege
-tabel), en is het beheerderswachtwoord `oefenen-thuis`. Op productie begint alles leeg: daar vul ik
-de echte inhoud in op `/beheer`.
+De eerste keer downloaden de browsertests Chromium.
 
 De CSS bouw je opnieuw met de Tailwind CLI: eenmalig `tools/install-tailwind.ps1`, daarna doet de
-build van de Viewer het zelf. Het gegenereerde `wwwroot/css/app.css` staat in git, zodat CI en
-Docker de CLI niet nodig hebben.
+build van de app het zelf. Het gegenereerde `wwwroot/css/app.css` staat in git, zodat CI en Docker de
+CLI niet nodig hebben.
+
+Een image bouw je altijd vanuit de root, want hij heeft ook de gedeelde code nodig:
 
 ```
-dotnet test                                               # alle tests
-dotnet ef migrations add <Naam> --project src/Dansen/DanceVisualiser.Server --output-dir Data/Migrations
+docker build -f src/Dansen/Dockerfile -t dansen:local .
 ```
-
-## Beheerderswachtwoord
-
-De server bewaart alleen een hash, in de instelling `Admin:PasswordHash` (op de VPS de
-omgevingsvariabele `ADMIN__PASSWORDHASH`). Maak er een met:
-
-```
-dotnet run --project src/Dansen/DanceVisualiser.Server -- hash-password
-# of met de image:
-docker run --rm -it ghcr.io/garanas/dansen hash-password
-```
-
-Zonder hash kan niemand inloggen; de site werkt verder gewoon. Inloggen is beperkt tot tien
-pogingen per minuut per adres.
 
 ## Uitrollen
 
-Zoals de vault: een push naar `deploy/production` (`git push origin main:deploy/production`) test,
-bouwt de image `ghcr.io/garanas/dansen`, en laat de VPS hem binnenhalen via de
-deploy-sleutel die alleen `dance-deploy` mag draaien. De serverkant staat in
-[jipwijnia-vps](https://github.com/Garanas/jipwijnia-vps). Het environment `production` heeft de
-secrets `DEPLOY_SSH_KEY`, `DEPLOY_HOST` en `DEPLOY_KNOWN_HOSTS` nodig.
+Een push naar `main` draait alleen de tests. Uitrollen is een aparte stap, per site met een eigen
+branch:
 
-De database en de foto's staan op het volume `/data` in de container; een nieuwe image laat ze
-staan en voert bij het starten de migraties uit. Neem bij een back-up dus de hele map mee, niet
-alleen `dansen.db`.
+| Site | Uitrollen | Image |
+|---|---|---|
+| Dansen | `git push origin main:deploy/production` | `ghcr.io/garanas/dansen` |
+
+Dat test alles, bouwt de image en laat de VPS hem ophalen. Elke maandag gebeurt hetzelfde vanzelf
+(`rebuild.yml`), zodat beveiligingsupdates van .NET ook zonder codewijziging op de site komen. Een
+wijziging in `src/Shared/` bereikt een site pas als die site wordt uitgerold.
+
+## Een site toevoegen
+
+1. De projecten in `src/<Site>/` en de tests in `tests/<Site>/`, allebei in de solution.
+2. Een `Dockerfile` in `src/<Site>/`, gebouwd vanuit de root, die ook `src/Shared/` kopieert.
+3. Een workflow met een eigen deploy-branch, een vaste imagenaam en een eigen environment dat alleen
+   die branch toelaat. Neem de site ook op in `rebuild.yml` en `dependabot.yml`.
+4. De service, het deployscript, de DNS en de back-up: zie *Adding a site* in
+   [jipwijnia-vps](https://github.com/Garanas/jipwijnia-vps#adding-a-site).
+5. Een regel in de tabellen hierboven.
