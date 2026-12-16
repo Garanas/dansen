@@ -45,18 +45,25 @@ public sealed class Visit
 
     public string? Header(string name) => Headers.FirstOrDefault(header => header.Key.Equals(name, StringComparison.OrdinalIgnoreCase)).Value;
 
-    /// <summary>The visit of this request, once per request: the form and the story share it.</summary>
-    public static async Task<Visit> OfAsync(HttpContext? context)
+    /// <summary>The visit of this request, looked up once per request: the form and the story share the lookup.</summary>
+    public static Task<Visit> OfAsync(HttpContext? context)
     {
         if (context is null)
         {
-            return new Visit(null, false, []);
+            return Task.FromResult(new Visit(null, false, []));
         }
 
-        if (context.Items[typeof(Visit)] is Visit known)
+        if (context.Items[typeof(Visit)] is not Task<Visit> lookup)
         {
-            return known;
+            lookup = LookUpAsync(context);
+            context.Items[typeof(Visit)] = lookup;
         }
+
+        return lookup;
+    }
+
+    private static async Task<Visit> LookUpAsync(HttpContext context)
+    {
 
         // Every visitor gets their own page: no cache may keep it.
         if (!context.Response.HasStarted)
@@ -89,7 +96,6 @@ public sealed class Visit
             }
         }
 
-        context.Items[typeof(Visit)] = visit;
         return visit;
     }
 

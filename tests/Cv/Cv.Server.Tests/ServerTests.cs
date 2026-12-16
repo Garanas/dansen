@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Cv.Server.Content;
 using Cv.Server.Tools;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -93,6 +94,33 @@ public sealed class ServerTests
         Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
         Assert.Contains("default-src 'self'", response.Headers.GetValues("Content-Security-Policy").Single());
         Assert.AreEqual("ok", await client.GetStringAsync("/healthz"));
+    }
+
+    [TestMethod]
+    public async Task Shows_a_visitor_from_the_internet_whose_name_takes_a_while()
+    {
+        // Locally the address is ::1 or none, and the name is not looked up. On the internet it is, and the page
+        // must wait for it: 203.0.113.7 is an address for examples, its name lookup never answers quickly.
+        using WebApplicationFactory<Program> visited = factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+            services.AddTransient<IStartupFilter, FromTheInternet>()));
+        using HttpResponseMessage response = await visited.CreateClient().GetAsync("/gereedschap/mijn-ip");
+        string html = await response.Content.ReadAsStringAsync();
+
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, html);
+        StringAssert.Contains(html, "203.0.113.7");
+    }
+
+    private sealed class FromTheInternet : IStartupFilter
+    {
+        public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
+        {
+            app.Use((context, then) =>
+            {
+                context.Connection.RemoteIpAddress = IPAddress.Parse("203.0.113.7");
+                return then(context);
+            });
+            next(app);
+        };
     }
 
     [TestMethod]
