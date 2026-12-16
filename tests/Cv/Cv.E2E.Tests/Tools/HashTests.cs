@@ -12,7 +12,7 @@ public sealed class HashTests
     [TestMethod]
     public async Task Calculates_every_method_also_for_special_signs_and_for_nothing()
     {
-        IPage page = await Site.OpenAsync("tools/hash");
+        IPage page = await Site.OpenAsync("gereedschap/hash");
         ILocator hash = page.Locator("#hash");
         await Expect(hash).ToHaveTextAsync("9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08");
 
@@ -34,7 +34,7 @@ public sealed class HashTests
     [TestMethod]
     public async Task Hashes_a_file_until_it_is_taken_away()
     {
-        IPage page = await Site.OpenAsync("tools/hash");
+        IPage page = await Site.OpenAsync("gereedschap/hash");
         byte[] content = [0, 255, 13, 10, 128];
         await page.GetByLabel("Of een bestand").SetInputFilesAsync(new FilePayload { Name = "foto.bin", MimeType = "application/octet-stream", Buffer = content });
         await Expect(page.Locator("#hash")).ToHaveTextAsync(Convert.ToHexStringLower(SHA256.HashData(content)));
@@ -48,7 +48,7 @@ public sealed class HashTests
     [TestMethod]
     public async Task Compares_and_says_what_is_wrong()
     {
-        IPage page = await Site.OpenAsync("tools/hash");
+        IPage page = await Site.OpenAsync("gereedschap/hash");
         ILocator expected = page.GetByLabel("Vergelijk met");
         ILocator verdict = page.Locator("#verdict");
         const string Right = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08";
@@ -72,7 +72,7 @@ public sealed class HashTests
     [TestMethod]
     public async Task One_letter_changes_about_half_of_the_bits()
     {
-        IPage page = await Site.OpenAsync("tools/hash");
+        IPage page = await Site.OpenAsync("gereedschap/hash");
         await page.GetByRole(AriaRole.Button, new() { Name = "Verander één teken" }).ClickAsync();
         Assert.AreNotEqual(await page.GetByLabel("De ene tekst").InputValueAsync(), await page.GetByLabel("De andere tekst").InputValueAsync());
         await Expect(page.Locator("#flipped")).ToContainTextAsync("van de 256 bits zijn anders");
@@ -87,7 +87,7 @@ public sealed class HashTests
     [TestMethod]
     public async Task The_blender_always_gives_64_signs()
     {
-        IPage page = await Site.OpenAsync("tools/hash");
+        IPage page = await Site.OpenAsync("gereedschap/hash");
         await page.GetByRole(AriaRole.Button, new() { Name = "Mijn tekst van hierboven" }).ClickAsync();
         await Expect(page.Locator("#blend-out")).ToHaveTextAsync(new Regex("^9f86d081.{56}$"));
         await page.GetByRole(AriaRole.Button, new() { Name = "Dit hele verhaal" }).ClickAsync();
@@ -98,7 +98,7 @@ public sealed class HashTests
     [TestMethod]
     public async Task Another_message_changes_the_next_commit_too()
     {
-        IPage page = await Site.OpenAsync("tools/hash");
+        IPage page = await Site.OpenAsync("gereedschap/hash");
         ILocator message = page.GetByLabel("Bericht van deze commit");
         await message.FillAsync("Koffie is bruin");
         await Expect(page.Locator("#commit-text")).ToContainTextAsync("Twee nieuwe nummers");

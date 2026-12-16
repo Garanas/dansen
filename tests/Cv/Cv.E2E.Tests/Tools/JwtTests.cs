@@ -16,7 +16,7 @@ public sealed class JwtTests
     [TestMethod]
     public async Task The_example_is_a_real_token_that_is_still_valid()
     {
-        IPage page = await Site.OpenAsync("tools/jwt");
+        IPage page = await Site.OpenAsync("gereedschap/jwt");
         await Expect(page.Locator("#token-state")).ToHaveTextAsync("Nog niet verlopen. Dat gebeurt over 50 minuten.");
         await Expect(page.Locator("#token-payload")).ToContainTextAsync("\"naam\": \"Jip\"");
         await Expect(page.Locator("#own-lifetime")).ToContainTextAsync("in totaal 1 uur geldig");
@@ -30,7 +30,7 @@ public sealed class JwtTests
     [TestMethod]
     public async Task Reads_a_token_from_a_header_and_sees_it_has_expired()
     {
-        IPage page = await Site.OpenAsync("tools/jwt");
+        IPage page = await Site.OpenAsync("gereedschap/jwt");
         await page.Locator("#token").FillAsync("Authorization: Bearer " + Token("""{"naam":"Zoë <b>","exp":1700000000}"""));
         await Expect(page.Locator("#token-state")).ToHaveTextAsync(new Regex("^Verlopen, .* geleden\\.$"));
         await Expect(page.Locator("#token-times")).ToContainTextAsync("14 november 2023");
@@ -49,7 +49,7 @@ public sealed class JwtTests
     public async Task Says_what_is_wrong(string token, string message)
     {
         List<string> problems = [];
-        IPage page = await Site.OpenAsync("tools/jwt", problems);
+        IPage page = await Site.OpenAsync("gereedschap/jwt", problems);
         await page.Locator("#token").FillAsync(token);
         await Expect(page.Locator("#token-problem")).ToContainTextAsync(message);
         Assert.IsEmpty(problems, string.Join("\n", problems));
@@ -62,7 +62,7 @@ public sealed class JwtTests
     [DataRow("""{"sub":"1"}""", "", "Deze token heeft geen eindtijd")]
     public async Task Reads_strange_times(string payload, string times, string state)
     {
-        IPage page = await Site.OpenAsync("tools/jwt");
+        IPage page = await Site.OpenAsync("gereedschap/jwt");
         await page.Locator("#token").FillAsync(Token(payload));
         await Expect(page.Locator("#token-state")).ToContainTextAsync(state);
         await Expect(page.Locator("#token-times")).ToContainTextAsync(times);
@@ -71,7 +71,7 @@ public sealed class JwtTests
     [TestMethod]
     public async Task A_long_token_fits_a_phone()
     {
-        IPage page = await Site.OpenAsync("tools/jwt");
+        IPage page = await Site.OpenAsync("gereedschap/jwt");
         await page.Locator("#token").FillAsync(Token($$"""{"scope":"{{new string('x', 900)}}"}"""));
         await page.GetByRole(AriaRole.Button, new() { Name = "Inhoud", Exact = true }).ClickAsync();
         await Expect(page.Locator("[data-explains=payload]")).ToContainTextAsync("xxx…");
@@ -81,7 +81,7 @@ public sealed class JwtTests
     [TestMethod]
     public async Task A_changed_role_needs_a_stamp_with_the_right_key()
     {
-        IPage page = await Site.OpenAsync("tools/jwt");
+        IPage page = await Site.OpenAsync("gereedschap/jwt");
         ILocator door = page.Locator("#door");
         await Expect(page.Locator("#token-state")).Not.ToBeEmptyAsync();
         await Expect(door).ToContainTextAsync("Loop maar door, bezoeker.");
@@ -102,7 +102,7 @@ public sealed class JwtTests
     [TestMethod]
     public async Task A_shorter_life_means_more_wristbands()
     {
-        IPage page = await Site.OpenAsync("tools/jwt");
+        IPage page = await Site.OpenAsync("gereedschap/jwt");
         await Expect(page.Locator("#token-state")).Not.ToBeEmptyAsync();
         await page.GetByLabel("Zo lang is een bandje geldig").FillAsync("0");
         await Expect(page.Locator("#lifetime-finder")).ToContainTextAsync("5 minuten");

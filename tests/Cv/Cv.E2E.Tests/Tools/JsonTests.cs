@@ -60,7 +60,7 @@ public sealed class JsonTests
     [TestMethod]
     public async Task The_game_explains_all_five_mistakes()
     {
-        IPage page = await Site.OpenAsync("tools/json");
+        IPage page = await Site.OpenAsync("gereedschap/json");
         ILocator round = page.Locator(".mistake:visible");
         await round.GetByRole(AriaRole.Button).Nth(3).ClickAsync();
         await Expect(round.Locator(".mistake-hint")).ToContainTextAsync("Bijna.");
@@ -82,7 +82,7 @@ public sealed class JsonTests
     [TestMethod]
     public async Task The_slider_weighs_the_list()
     {
-        IPage page = await Site.OpenAsync("tools/json");
+        IPage page = await Site.OpenAsync("gereedschap/json");
         await page.Locator("#load").FillAsync("500");
         await Expect(page.Locator("#size-pretty")).ToHaveTextAsync("36.027 bytes");
         await Expect(page.Locator("#size-compact")).ToHaveTextAsync("24.026 bytes");
@@ -90,7 +90,7 @@ public sealed class JsonTests
 
     private static async Task<IPage> OpenAsync(string json, List<string>? problems = null)
     {
-        IPage page = await Site.OpenAsync("tools/json", problems);
+        IPage page = await Site.OpenAsync("gereedschap/json", problems);
         await page.Locator("#source").FillAsync(json);
         return page;
     }

@@ -1,6 +1,6 @@
 # jipwijnia.nl
 
-Mijn cv, de weg naar mijn andere sites, en kleine tools voor ontwikkelaars met bij elke tool een
+Mijn cv, de weg naar mijn andere sites, en handig gereedschap voor ontwikkelaars met bij elk stuk een
 speelse uitleg. De server maakt elke pagina compleet op; er is geen database en geen beheerpagina.
 
 ## Je cv bijwerken

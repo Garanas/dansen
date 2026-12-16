@@ -10,7 +10,7 @@ public sealed class CompareTests
 {
     private static async Task<IPage> OpenAsync(string before, string after)
     {
-        IPage page = await Site.OpenAsync("tools/vergelijken");
+        IPage page = await Site.OpenAsync("gereedschap/vergelijken");
         await page.Locator("#before").FillAsync(before);
         await page.Locator("#after").FillAsync(after);
         return page;
@@ -22,7 +22,7 @@ public sealed class CompareTests
     [TestMethod]
     public async Task The_example_is_the_patch_of_the_story()
     {
-        IPage page = await Site.OpenAsync("tools/vergelijken");
+        IPage page = await Site.OpenAsync("gereedschap/vergelijken");
         await Expect(page.Locator("#summary")).ToHaveTextAsync("2 regels erbij, 1 weg, 3 gelijk.");
         await Expect(page.Locator("#diff del")).ToHaveTextAsync("12");
         await Expect(page.Locator("#diff ins")).ToHaveTextAsync("42");
@@ -86,7 +86,7 @@ public sealed class CompareTests
     [TestMethod]
     public async Task Keeps_the_line_ends_of_a_file_and_saves_a_patch_that_fits()
     {
-        IPage page = await Site.OpenAsync("tools/vergelijken");
+        IPage page = await Site.OpenAsync("gereedschap/vergelijken");
         await ChooseAsync(page, "before", "mijn lijst.txt", "een\r\ntwee\r\ndrie\r\n");
         await ChooseAsync(page, "after", "nieuw.txt", "een\r\n2\r\ndrie");
         await Expect(page.Locator("#before-about")).ToHaveTextAsync("mijn lijst.txt · 3 regels · regeleinden van Windows (CRLF)");
@@ -108,7 +108,7 @@ public sealed class CompareTests
     [TestMethod]
     public async Task Two_long_and_very_different_texts_do_not_hang_the_page()
     {
-        IPage page = await Site.OpenAsync("tools/vergelijken");
+        IPage page = await Site.OpenAsync("gereedschap/vergelijken");
         static string Shuffled(int seed) => string.Join('\n', new Random(seed).GetItems(Enumerable.Range(0, 500).ToArray(), 40_000));
         await ChooseAsync(page, "before", "a.txt", Shuffled(1));
         await ChooseAsync(page, "after", "b.txt", Shuffled(2));
@@ -121,7 +121,7 @@ public sealed class CompareTests
     [TestMethod]
     public async Task The_story_lets_you_find_the_longest_row_and_walk_the_map()
     {
-        IPage page = await Site.OpenAsync("tools/vergelijken");
+        IPage page = await Site.OpenAsync("gereedschap/vergelijken");
         ILocator stops = page.Locator("#stops-old button");
         await stops.Nth(0).ClickAsync();
         await Expect(page.Locator("#thread-says")).ToContainTextAsync("Er bestaat een langere");

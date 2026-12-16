@@ -135,7 +135,7 @@ function showTimes(payload) {
 
   const [start, end] = [timeOf(payload.iat), timeOf(payload.exp)];
   if (start && end > start)
-    put("own-lifetime", `De token uit de tool hierboven is in totaal ${duration((end - start) / 60_000)} geldig.`);
+    put("own-lifetime", `De token uit het gereedschap hierboven is in totaal ${duration((end - start) / 60_000)} geldig.`);
 }
 
 /** The date of a time in a token, or null for what is no date. */

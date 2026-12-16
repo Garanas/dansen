@@ -125,7 +125,7 @@ export function parse(text) {
 
   function readValue(depth) {
     skipSpace();
-    if (depth > deepest) fail(`Dit zit meer dan ${deepest} lagen diep. Zo ver kijkt deze tool niet.`);
+    if (depth > deepest) fail(`Dit zit meer dan ${deepest} lagen diep. Zo ver kijkt dit gereedschap niet.`);
     const c = text[at];
     if (c === undefined) fail("Hier houdt het op, maar er moet nog een waarde komen.");
     if (c === "{" || c === "[") return readList({ char: c, at, depth });

@@ -1,18 +1,18 @@
-@page "/tools/{Slug}"
+@page "/gereedschap/{Slug}"
 @inject NavigationManager Navigation
 
 @if (tool is not null)
 {
-    <PageMeta Title="@($"{tool.Name} · Jip Wijnia")" Description="@tool.Description" Path="@($"tools/{tool.Slug}")" Data="Application">
+    <PageMeta Title="@($"{tool.Name} · Jip Wijnia")" Description="@tool.Description" Path="@($"gereedschap/{tool.Slug}")" Data="Application">
         <link rel="stylesheet" href="@Assets[$"css/tools/{tool.Slug}.css"]" />
         <script type="module" src="@Assets[$"js/tools/{tool.Slug}.js"]"></script>
     </PageMeta>
 
     <div class="container">
-        <nav class="crumbs" aria-label="Kruimelpad"><a href="/tools">Tools</a> / @tool.Name</nav>
+        <nav class="crumbs" aria-label="Kruimelpad"><a href="/gereedschap">Gereedschap</a> / @tool.Name</nav>
         <h1>@tool.Name</h1>
         <p class="lead">@tool.Description</p>
-        <noscript><p class="callout">Deze tool rekent in je browser en heeft daar JavaScript voor nodig. De uitleg eronder kun je gewoon lezen.</p></noscript>
+        <noscript><p class="callout">Dit gereedschap rekent in je browser en heeft daar JavaScript voor nodig. De uitleg eronder kun je gewoon lezen.</p></noscript>
         <form class="card tool" id="tool"><DynamicComponent Type="tool.Form" /></form>
         <DynamicComponent Type="tool.Story" />
         <aside class="related">
@@ -20,7 +20,7 @@
             <ul>
                 @foreach (Tool other in ToolCatalog.All.Where(other => other.Group == tool.Group && other != tool))
                 {
-                    <li><a class="card" href="/tools/@other.Slug"><h3>@other.Name</h3><p class="muted small">@other.Description</p></a></li>
+                    <li><a class="card" href="/gereedschap/@other.Slug"><h3>@other.Name</h3><p class="muted small">@other.Description</p></a></li>
                 }
             </ul>
         </aside>
@@ -47,7 +47,7 @@
         ["@type"] = "WebApplication",
         ["name"] = tool!.Name,
         ["description"] = tool.Description,
-        ["url"] = $"{address}tools/{tool.Slug}",
+        ["url"] = $"{address}gereedschap/{tool.Slug}",
         ["applicationCategory"] = "DeveloperApplication",
         ["operatingSystem"] = "Any",
         ["inLanguage"] = "nl",

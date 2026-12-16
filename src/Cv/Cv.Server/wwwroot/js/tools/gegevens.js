@@ -82,7 +82,7 @@ run((event) => {
   waiting = setTimeout(() => ask({ source, options }), source.length > 50_000 ? 400 : 0);
 });
 
-const tooLarge = `Dit is te groot. Deze tool kan tot ${dutch(mostBytes / 1e6)} MB aan.`;
+const tooLarge = `Dit is te groot. Dit gereedschap kan tot ${dutch(mostBytes / 1e6)} MB aan.`;
 
 function show(answer) {
   current = answer;

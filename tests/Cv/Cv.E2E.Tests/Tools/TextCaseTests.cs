@@ -13,7 +13,7 @@ public sealed class TextCaseTests
     [DataRow("  al-in_kebab.en snake!  ", "alInKebabEnSnake", "al_in_kebab_en_snake")]
     public async Task Makes_a_name_in_every_style(string text, string camel, string snake)
     {
-        IPage page = await Site.OpenAsync("tools/tekst");
+        IPage page = await Site.OpenAsync("gereedschap/tekst");
         await page.Locator("#source").FillAsync(text);
         await Expect(page.Locator("#camel")).ToHaveTextAsync(camel);
         await Expect(page.Locator("#pascal")).ToHaveTextAsync(char.ToUpperInvariant(camel[0]) + camel[1..]);
@@ -25,7 +25,7 @@ public sealed class TextCaseTests
     [TestMethod]
     public async Task Counts_what_a_reader_sees()
     {
-        IPage page = await Site.OpenAsync("tools/tekst");
+        IPage page = await Site.OpenAsync("gereedschap/tekst");
         await page.Locator("#source").FillAsync("Eén hond - en een kat.\nBlaft hij? \U0001F44D\U0001F3FD");
         await Expect(page.Locator("#words")).ToHaveTextAsync("7");
         await Expect(page.Locator("#characters")).ToHaveTextAsync("35");
@@ -42,7 +42,7 @@ public sealed class TextCaseTests
     public async Task Says_when_there_is_no_good_name(string text, string note)
     {
         List<string> problems = [];
-        IPage page = await Site.OpenAsync("tools/tekst", problems);
+        IPage page = await Site.OpenAsync("gereedschap/tekst", problems);
         await page.Locator("#source").FillAsync(text);
         await Expect(page.Locator("#name-note")).ToContainTextAsync(note);
         Assert.IsEmpty(problems);
@@ -51,7 +51,7 @@ public sealed class TextCaseTests
     [TestMethod]
     public async Task One_capital_changes_the_meaning()
     {
-        IPage page = await Site.OpenAsync("tools/tekst");
+        IPage page = await Site.OpenAsync("gereedschap/tekst");
         await page.Locator("#cut").FillAsync("6");
         await Expect(page.Locator("#compound")).ToHaveTextAsync("bommelDing");
         await Expect(page.Locator("#compound-text")).ToContainTextAsync("heer Bommel");
@@ -62,7 +62,7 @@ public sealed class TextCaseTests
     [TestMethod]
     public async Task The_quiz_explains_and_keeps_the_score()
     {
-        IPage page = await Site.OpenAsync("tools/tekst");
+        IPage page = await Site.OpenAsync("gereedschap/tekst");
         await AnswerAsync("camelCase");
         await Expect(page.Locator("#quiz-text")).ToContainTextAsync("Nee");
         await Expect(page.Locator("#quiz-next")).ToBeHiddenAsync();
@@ -83,7 +83,7 @@ public sealed class TextCaseTests
     [TestMethod]
     public async Task Shows_the_pieces_of_a_character()
     {
-        IPage page = await Site.OpenAsync("tools/tekst");
+        IPage page = await Site.OpenAsync("gereedschap/tekst");
         await Expect(page.Locator("#units")).ToHaveTextAsync("8");
         await page.GetByRole(AriaRole.Button, new() { Name = "Een é in twee stukjes" }).ClickAsync();
         await Expect(page.Locator("#pieces li")).ToHaveCountAsync(2);

@@ -10,7 +10,7 @@ public sealed class CronTests
     /// <summary>The tool in Amsterdam, where it is always the same moment: by default Wednesday 16 December 2026, 13:00:30.</summary>
     private static async Task<IPage> OpenAsync(string now = "2026-12-16T12:00:30Z")
     {
-        IPage page = await Site.OpenAsync("tools/cron");
+        IPage page = await Site.OpenAsync("gereedschap/cron");
         await page.Clock.SetFixedTimeAsync(DateTime.Parse(now, null, System.Globalization.DateTimeStyles.AdjustToUniversal));
         await page.ReloadAsync();
         return page;

@@ -11,7 +11,7 @@ public sealed class XmlTests
     public async Task The_example_passes_both_checks_until_there_is_a_mistake_in_it()
     {
         List<string> problems = [];
-        IPage page = await Site.OpenAsync("tools/xml", problems);
+        IPage page = await Site.OpenAsync("gereedschap/xml", problems);
         await Expect(page.Locator("#check-form")).ToHaveAttributeAsync("data-state", "ok");
         await Expect(page.Locator("#check-rules")).ToHaveAttributeAsync("data-state", "ok");
         await Expect(page.Locator("#result")).ToContainTextAsync("  <naar>Groningen</naar>\n  <datum>");
@@ -74,7 +74,7 @@ public sealed class XmlTests
     [TestMethod]
     public async Task Drafts_a_schema_and_gives_the_old_one_back()
     {
-        IPage page = await Site.OpenAsync("tools/xml");
+        IPage page = await Site.OpenAsync("gereedschap/xml");
         string before = await page.Locator("#schema").InputValueAsync();
         await page.Locator("#source").FillAsync("<lijst><punt id='1'>0612</punt><punt id='2'>7</punt></lijst>");
         await page.GetByRole(AriaRole.Button, new() { Name = "Maak een XSD van deze XML" }).ClickAsync();
@@ -113,7 +113,7 @@ public sealed class XmlTests
     [DataRow("Laat ‘naar’ weg", "ok", "bad")]
     public async Task The_desk_gives_the_right_stamps(string choice, string form, string rules)
     {
-        IPage page = await Site.OpenAsync("tools/xml");
+        IPage page = await Site.OpenAsync("gereedschap/xml");
         await page.GetByRole(AriaRole.Button, new() { Name = choice }).ClickAsync();
         await Expect(page.Locator("#stamp-form")).ToHaveAttributeAsync("data-state", form);
         await Expect(page.Locator("#stamp-rules")).ToHaveAttributeAsync("data-state", rules);
@@ -123,7 +123,7 @@ public sealed class XmlTests
 
     private static async Task<IPage> OpenWithoutSchemaAsync()
     {
-        IPage page = await Site.OpenAsync("tools/xml");
+        IPage page = await Site.OpenAsync("gereedschap/xml");
         await page.Locator("#schema").FillAsync("");
         return page;
     }

@@ -10,7 +10,7 @@ public sealed class PasswordTests
     [TestMethod]
     public async Task Has_the_length_asked_and_every_kind_every_time()
     {
-        IPage page = await Site.OpenAsync("tools/wachtwoord");
+        IPage page = await Site.OpenAsync("gereedschap/wachtwoord");
         await Expect(page.Locator("#password")).ToHaveTextAsync(new Regex("^.{20}$"));
         await page.Locator("#size").FillAsync("8");
 
@@ -30,7 +30,7 @@ public sealed class PasswordTests
     [TestMethod]
     public async Task Leaves_out_what_is_not_chosen_and_what_looks_alike()
     {
-        IPage page = await Site.OpenAsync("tools/wachtwoord");
+        IPage page = await Site.OpenAsync("gereedschap/wachtwoord");
         await page.GetByLabel("Hoofdletters", new() { Exact = true }).UncheckAsync();
         await page.GetByLabel("Leestekens", new() { Exact = true }).UncheckAsync();
         await page.GetByLabel("Zonder l, I, 1, O en 0").CheckAsync();
@@ -42,7 +42,7 @@ public sealed class PasswordTests
     public async Task Asks_for_at_least_one_kind()
     {
         List<string> problems = [];
-        IPage page = await Site.OpenAsync("tools/wachtwoord", problems);
+        IPage page = await Site.OpenAsync("gereedschap/wachtwoord", problems);
         foreach (string kind in (string[])["Kleine letters", "Hoofdletters", "Cijfers", "Leestekens"])
         {
             await page.GetByLabel(kind, new() { Exact = true }).UncheckAsync();
@@ -59,7 +59,7 @@ public sealed class PasswordTests
     [TestMethod]
     public async Task The_lock_shows_what_a_wheel_more_does_and_takes_the_password_over()
     {
-        IPage page = await Site.OpenAsync("tools/wachtwoord");
+        IPage page = await Site.OpenAsync("gereedschap/wachtwoord");
         await Expect(page.Locator("#lock-time")).ToHaveTextAsync("17 minuten");
 
         await page.Locator("#guesser").SelectOptionAsync("100000000000");
@@ -79,7 +79,7 @@ public sealed class PasswordTests
     [TestMethod]
     public async Task Dice_choose_words_until_there_are_six()
     {
-        IPage page = await Site.OpenAsync("tools/wachtwoord");
+        IPage page = await Site.OpenAsync("gereedschap/wachtwoord");
         await Expect(page.Locator("#long-list")).ToHaveTextAsync("10 uur");
         ILocator more = page.Locator("#throw");
         await more.ClickAsync();

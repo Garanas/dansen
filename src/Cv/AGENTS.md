@@ -1,13 +1,14 @@
 # Agent guide: the cv (jipwijnia.nl)
 
-The owner's cv, links to the other sites, and developer tools, each with a playful explanation below it.
+The owner's cv, links to the other sites, and developer tools ("Gereedschap" on the page, at `/gereedschap`), each with a
+playful explanation below it.
 ASP.NET Core with Razor components rendered on the server (static, no WebAssembly, no circuit); no database.
 What every site shares is in the [root guide](../../AGENTS.md); of `src/Shared` this site uses only
 `SecurityHeaders` and `SitePages`, not `AddSite`/`UseSite`: it has no data folder and no administrator.
 
 | Path | What |
 |---|---|
-| `Cv.Server/Content/cv.yaml` | Everything on the cv. `Content/Resume.cs` reads and checks it at startup and refuses to start on a mistake. |
+| `Cv.Server/Content/cv.yaml` | Everything on the cv. `Content/Resume.cs` reads and checks it at startup and refuses to start on a mistake. `Content/Sidings.cs` gives jobs that ran at the same time a side track of their own. |
 | `Cv.Server/Pages` | The cv (`Home`), the list of tools, the page of one tool, the 404. |
 | `Cv.Server/Components` | The document and layout, the head of a page (`PageMeta`), `Output` (a result with a copy button), and `Story/` (the explanation's chapters and the example taken apart, `Anatomy`). |
 | `Cv.Server/Tools` | `ToolCatalog.cs` lists the tools; a folder per tool holds its `Form` and `Story`. |
@@ -32,14 +33,20 @@ git push origin main:deploy/home            # release (cv.yml), only when the us
 - **No inline scripts or handlers**: the Content-Security-Policy refuses them. Styles in attributes are allowed.
 - **Dutch on the page, English in the code.** Explanations in plain words with one comparison, and every number right.
 - **A new tool:** an entry in `ToolCatalog.cs`, a folder with the form and the story (three chapters or more), a script
-  and a stylesheet named after the slug, and a test class. The page, the sitemap, the list and the train follow.
+  and a stylesheet named after the slug, and a test class. The page, the sitemap and the lists follow.
   Never change a slug.
 - **Libraries** are copied into `wwwroot/js` as released, with their version and license, and loaded by the one tool that
   needs them: `qrcode-generator.js`, `js-yaml.js` (5.6.0) and `libxml2/` (libxml2-wasm 0.7.2; git must not touch its
   line endings, see `.gitattributes`). Nothing updates them by itself.
 - **A page has one `HeadContent`**, the one in `PageMeta`: put extra head elements inside that component.
-- **Motion:** only the train and the clouds above the cv move by themselves, and nothing at all under
-  `prefers-reduced-motion`: the train then stands at the left. Nothing moves in the footer.
+- **Motion:** only the train, the clouds and the birds above the cv move by themselves, and nothing at all under
+  `prefers-reduced-motion`: the train then stands at the left, the birds in the sky. Nothing moves in the footer.
+  The birds fly in front of every building but the tower: `town.svg` draws the tower after them.
+- **The line of jobs** is a metro map: thin lines, a station per job (yellow while it runs). The main line, right beside the jobs, fades out at
+  the top (the career goes on), under a sign with `availability` from cv.yaml. A job that ran beside another gets a line
+  of its own to the left of it, in a house colour (`--line-1` …): from the top while it runs, else from its station, bending back into the
+  main line below the last job it ran beside. On a phone the lines move closer together; nothing is hidden.
+- **Words:** the tools are "gereedschap" on the page ("dit gereedschap", "het" for it), never "tools". Code says `Tool`.
 - **The tower and the houses are decor**, not links. Amersfoort is a wink, not a subject.
 - **Koken's card** says "Komt binnenkort" until `Live` is set in `OwnSites.cs`.
 - **A form that posts** (a contact form, say) works with what is here: antiforgery is on. Then keep the Data Protection

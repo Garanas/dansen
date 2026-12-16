@@ -41,7 +41,7 @@ export function convert(source, { from = "auto", to, header = true, types = true
   const notes = new Notes();
   const text = source.replace(/^\uFEFF/, "");
   if (from === "auto") {
-    if (/^\s*<[?!\w]/.test(text)) throw new Mistake("Dit lijkt op XML of HTML. Deze tool leest alleen CSV, JSON en YAML.", text.indexOf("<"));
+    if (/^\s*<[?!\w]/.test(text)) throw new Mistake("Dit lijkt op XML of HTML. Dit gereedschap leest alleen CSV, JSON en YAML.", text.indexOf("<"));
     from = detect(text);
   }
   let tree;

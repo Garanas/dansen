@@ -1,11 +1,33 @@
-@* One block of the cv; nothing at all when there are no items. *@
+@* One block of the cv; nothing at all when there are no items. With Sidings, jobs that ran at the same time get a
+   track of their own beside the main line (Content/Sidings.cs); each row draws the pieces that pass it. *@
 @if (Items.Count > 0)
 {
     <section>
-        <h2>@Title</h2>
-        @foreach (ResumeItem item in Items)
+        <header class="section-head">
+            @if (Sidings is not null)
+            {
+                @foreach (Siding siding in Sidings.Running)
+                {
+                    <span class="siding head" style="@Style(siding)"></span>
+                }
+            }
+            @if (Note is not null)
+            {
+                <p class="availability"><b>Nu</b> @Note</p>
+            }
+            <h2>@Title</h2>
+        </header>
+        @for (int row = 0; row < Items.Count; row++)
         {
-            <article class="item">
+            ResumeItem item = Items[row];
+            <article class="item@(item.From is not null && item.To is null ? " running" : "")" style="@(Sidings is null ? null : $"--lane: {Sidings.LaneOf(row)}")">
+                @if (Sidings is not null)
+                {
+                    @foreach (Siding siding in Sidings.At(row))
+                    {
+                        <span class="siding" style="@Style(siding)" data-stop="@(siding.Row == row && !siding.Running)" data-join="@(siding.Bottom == row)"></span>
+                    }
+                }
                 @if (item.When.Length > 0)
                 {
                     <p class="when">@item.When</p>
@@ -38,4 +60,13 @@
 @code {
     [Parameter, EditorRequired] public string Title { get; set; } = "";
     [Parameter, EditorRequired] public IReadOnlyList<ResumeItem> Items { get; set; } = [];
+
+    /// <summary>The side tracks of these items, for the line of jobs.</summary>
+    [Parameter] public Sidings? Sidings { get; set; }
+
+    /// <summary>Its lane and the colour of that lane: three colours, then they come round again.</summary>
+    private static string Style(Siding siding) => $"--lane: {siding.Lane}; --c: var(--line-{(siding.Lane - 1) % 3 + 1})";
+
+    /// <summary>A sign above the title.</summary>
+    [Parameter] public string? Note { get; set; }
 }

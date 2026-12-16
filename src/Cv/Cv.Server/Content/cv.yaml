@@ -21,9 +21,11 @@ profile:
     duidelijkheid, structuur en een gezonde sfeer centraal staan.
   # Wat een zoekmachine onder de titel toont.
   description: >-
-    Het cv van Jip Wijnia, softwareontwikkelaar uit Amersfoort: projecten, vaardigheden en een reeks
-    handige tools voor ontwikkelaars.
-  facts: [Vanuit Amersfoort, C# en .NET, Open source]
+    Het cv van Jip Wijnia, softwareontwikkelaar uit Amersfoort: projecten, vaardigheden en handig
+    gereedschap voor ontwikkelaars.
+  facts: [Vanuit Amersfoort, C# en .NET, Agentic workflows, Open source]
+  # Bovenaan het spoor van de werkervaring. Haal de regel weg als er niets hoeft te staan.
+  availability: Ik sta alleen open voor relatief kleine opdrachten.
   email: hi@jipwijnia.nl
   github: https://github.com/Garanas
   # Een bestand in wwwroot/images. Haal de regel weg voor een cv zonder foto.
@@ -103,6 +105,8 @@ skills:
     tags: [C#, TypeScript, JavaScript, Lua, Haskell]
   - title: Web
     tags: [ASP.NET Core, Blazor, Angular, Vue, Node.js, Express]
+  - title: Werken met AI-agents
+    tags: [Agentic workflows opzetten, Dagelijks werken met agents]
   - title: Snel en grafisch
     tags: [Performance-optimalisatie, OpenCL, OpenGL]
   - title: Draaiend houden

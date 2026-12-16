@@ -10,7 +10,7 @@ public sealed class UuidTests
     [TestMethod]
     public async Task Makes_as_many_as_asked_in_the_shape_asked()
     {
-        IPage page = await Site.OpenAsync("tools/uuid");
+        IPage page = await Site.OpenAsync("gereedschap/uuid");
         Assert.HasCount(5, await LinesAsync(page));
 
         await page.GetByLabel("Hoeveel").FillAsync("3");
@@ -26,7 +26,7 @@ public sealed class UuidTests
     [TestMethod]
     public async Task Version_7_carries_the_time()
     {
-        IPage page = await Site.OpenAsync("tools/uuid");
+        IPage page = await Site.OpenAsync("gereedschap/uuid");
         await page.Locator("#version").SelectOptionAsync("7");
 
         Guid made = Guid.Parse((await LinesAsync(page))[0]);
@@ -38,7 +38,7 @@ public sealed class UuidTests
     [TestMethod]
     public async Task The_story_takes_the_first_one_apart_and_fills_the_shelves()
     {
-        IPage page = await Site.OpenAsync("tools/uuid");
+        IPage page = await Site.OpenAsync("gereedschap/uuid");
         string first = (await LinesAsync(page))[0];
         await Expect(page.Locator(".specimen")).ToHaveTextAsync(first);
 
