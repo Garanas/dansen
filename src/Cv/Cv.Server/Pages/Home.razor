@@ -10,9 +10,11 @@
             {
                 <img class="portrait" src="@Assets[$"images/{photo}"]" width="480" height="560" alt="Foto van @Profile.Name" />
             }
-            <p class="eyebrow">@Profile.Name</p>
+            <div>
+                <p class="eyebrow">@Profile.Name</p>
+                <h1>@Profile.Headline</h1>
+            </div>
         </div>
-        <h1>@Profile.Headline</h1>
         <p class="lead">@Profile.Intro</p>
         <ul class="facts">@foreach (string fact in Profile.Facts) { <li>@fact</li> }</ul>
         <p class="print-only">@string.Join(" · ", new[] { Profile.Email, "jipwijnia.nl", Profile.Github?["https://".Length..] }.OfType<string>())</p>

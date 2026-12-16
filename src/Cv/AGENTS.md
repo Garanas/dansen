@@ -41,11 +41,12 @@ git push origin main:deploy/home            # release (cv.yml), only when the us
   needs them: `qrcode-generator.js`, `js-yaml.js` (5.6.0) and `libxml2/` (libxml2-wasm 0.7.2; git must not touch its
   line endings, see `.gitattributes`). Nothing updates them by itself.
 - **A page has one `HeadContent`**, the one in `PageMeta`: put extra head elements inside that component.
-- **Motion:** only the train, the clouds and the birds above the cv move by themselves, and nothing at all under
-  `prefers-reduced-motion`: the train then stands at the left, the birds in the sky. Nothing moves in the footer.
+- **Motion:** only the train, the clouds and the birds above the cv and the train in the footer (`skyline.svg`, from right
+  to left) move by themselves, and nothing at all under `prefers-reduced-motion`: the trains then stand at the left,
+  the birds in the sky.
   The birds fly in front of every building but the tower: `town.svg` draws the tower after them.
 - **The line of jobs** is a metro map: thin lines, a station per job (yellow while it runs). The main line, right beside the jobs, fades out at
-  the top (the career goes on), under a sign with `availability` from cv.yaml. A job that ran beside another gets a line
+  the top (the career goes on), under a sign with `availability` (a title and a text: the work, the rate) from cv.yaml. A job that ran beside another gets a line
   of its own to the left of it, in a house colour (`--line-1` …): from the top while it runs, else from its station, bending back into the
   main line below the last job it ran beside. On a phone the lines move closer together; nothing is hidden.
 - **Words:** the tools are "gereedschap" on the page ("dit gereedschap", "het" for it), never "tools". Code says `Tool`.

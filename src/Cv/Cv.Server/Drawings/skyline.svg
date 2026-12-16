@@ -79,6 +79,7 @@
 <rect x="1410" y="175" width="15" height="6" fill="var(--sleeper)"/>
 <rect x="1436" y="175" width="15" height="6" fill="var(--sleeper)"/>
 <rect x="-20" y="172" width="1480" height="4" fill="var(--rail)"/>
+<g class="train-back">
 <g transform="translate(150 172) scale(0.8)">
 <path d="M142 -6v-40h-116q-18 4 -26 28v12z" fill="#ffc61a"/>
 <rect x="26" y="-37" width="108" height="14" fill="#1c2a4a"/>
@@ -104,5 +105,6 @@
 <rect x="387" y="-36" width="10" height="12" fill="#1c2a4a"/>
 <rect x="308" y="-6" width="26" height="6" fill="#333"/>
 <rect x="392" y="-6" width="26" height="6" fill="#333"/>
+</g>
 </g>
 </svg>

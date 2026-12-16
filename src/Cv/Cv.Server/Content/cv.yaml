@@ -24,8 +24,10 @@ profile:
     Het cv van Jip Wijnia, softwareontwikkelaar uit Amersfoort: projecten, vaardigheden en handig
     gereedschap voor ontwikkelaars.
   facts: [Vanuit Amersfoort, C# en .NET, Agentic workflows, Open source]
-  # Bovenaan het spoor van de werkervaring. Haal de regel weg als er niets hoeft te staan.
-  availability: Ik sta alleen open voor relatief kleine opdrachten.
+  # Het bord bovenaan het spoor van de werkervaring. Haal het blok weg als er niets hoeft te staan.
+  availability:
+    title: Ik sta open voor relatief kleine opdrachten
+    text: Ik werk op zzp-basis. Mijn standaardtarief is € 110 per uur, exclusief btw.
   email: hi@jipwijnia.nl
   github: https://github.com/Garanas
   # Een bestand in wwwroot/images. Haal de regel weg voor een cv zonder foto.

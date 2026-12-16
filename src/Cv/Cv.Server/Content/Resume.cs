@@ -79,7 +79,7 @@ public sealed class Profile
     public string? Github { get; set; }
 
     /// <summary>What work is welcome now, at the head of the line of jobs; null for nothing.</summary>
-    public string? Availability { get; set; }
+    public Availability? Availability { get; set; }
 
     /// <summary>A file in wwwroot/images; null for a cv without a photo.</summary>
     public string? Photo { get; set; }
@@ -99,7 +99,19 @@ public sealed class Profile
         {
             problems.Add("profile: github moet met https:// beginnen.");
         }
+
+        if (Availability is not null && (string.IsNullOrWhiteSpace(Availability.Title) || string.IsNullOrWhiteSpace(Availability.Text)))
+        {
+            problems.Add("profile: availability heeft een title en een text nodig.");
+        }
     }
+}
+
+/// <summary>The sign at the head of the line of jobs: the work that is welcome, and on what terms.</summary>
+public sealed class Availability
+{
+    public string Title { get; set; } = "";
+    public string Text { get; set; } = "";
 }
 
 /// <summary>One job, project, school, certificate or group of skills.</summary>
