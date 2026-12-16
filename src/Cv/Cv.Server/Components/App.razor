@@ -1,6 +1,6 @@
 @* The document around every page. Script files only: the Content-Security-Policy runs no inline script. *@
 <!DOCTYPE html>
-<html lang="nl">
+<html lang="nl" data-site="cv">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -9,7 +9,16 @@
     <script src="@Assets["js/theme.js"]"></script>
     <link rel="icon" type="image/svg+xml" href="@Assets["favicon.svg"]" />
     <link rel="preload" as="font" type="font/woff2" href="fonts/bricolage-grotesque-latin.woff2" crossorigin />
-    <link rel="stylesheet" href="@Assets["css/site.css"]" />
+    @if (Blog)
+    {
+        @* site.css in a layer below the house style, then the house style (Styles/app.css). *@
+        <link rel="stylesheet" href="@Assets["css/blog.css"]" />
+        <link rel="stylesheet" href="@Assets["css/app.css"]" />
+    }
+    else
+    {
+        <link rel="stylesheet" href="@Assets["css/site.css"]" />
+    }
     <script src="@Assets["js/site.js"]" defer></script>
     <HeadOutlet />
 </head>
@@ -21,3 +30,10 @@
     </Router>
 </body>
 </html>
+
+@code {
+    [CascadingParameter] private HttpContext Context { get; set; } = null!;
+
+    /// <summary>The pages of the blog are in the house style (src/Shared/Sites.Ui).</summary>
+    private bool Blog => Context.Request.Path.StartsWithSegments("/blog", StringComparison.Ordinal);
+}

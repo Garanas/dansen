@@ -11,6 +11,7 @@ WORKDIR /src
 COPY global.json Directory.Packages.props Directory.Build.props ./
 COPY src/Shared/Sites.Api/Sites.Api.csproj src/Shared/Sites.Api/
 COPY src/Shared/Sites.Server/Sites.Server.csproj src/Shared/Sites.Server/
+COPY src/Shared/Sites.Ui/Sites.Ui.csproj src/Shared/Sites.Ui/
 COPY src/Cv/Cv.Server/Cv.Server.csproj src/Cv/Cv.Server/
 RUN dotnet restore src/Cv/Cv.Server/Cv.Server.csproj
 

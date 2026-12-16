@@ -1,0 +1,5 @@
+/* The pages of the blog load this file, then app.css (the house style, from Styles/app.css), in place of site.css.
+   site.css comes in here in the layer "cv": below the components of the house style, so that where both name the
+   same class the house style wins, while the header, the footer and the skyline keep their own look. */
+@layer properties, theme, base, cv, components, utilities;
+@import url("site.css") layer(cv);

@@ -1,0 +1,10 @@
+/* The cv's accent: blue, the same as in wwwroot/css/site.css. The only colours a site chooses; Huisstijl shows this
+   same file, and its tests check the contrast of every pair. */
+[data-site=cv] {
+  --th-primary: #2b5fae; --th-primary-strong: #214c8d; --th-on-primary: #ffffff;
+  --th-soft: #e4ecf7; --th-soft-ink: #214c8d;
+}
+[data-mode=dark][data-site=cv], [data-mode=dark] [data-site=cv] {
+  --th-primary: #86b3f2; --th-primary-strong: #a3c6f7; --th-on-primary: #0b1d38;
+  --th-soft: #22304a; --th-soft-ink: #a9c9f8;
+}

@@ -10,7 +10,8 @@
         <nav class="main-nav" aria-label="Hoofdmenu">
             <a href="/" aria-current="@(Path == "" ? "page" : null)">Cv</a>
             <a href="/gereedschap" aria-current="@(Path == "gereedschap" ? "page" : Path.StartsWith("gereedschap/", StringComparison.Ordinal) ? "true" : null)">Gereedschap</a>
-            <a href="/#sites">Mijn sites</a>
+            <a href="/blog" aria-current="@(Path == "blog" ? "page" : Path.StartsWith("blog/", StringComparison.Ordinal) ? "true" : null)">Blog</a>
+            <a href="/#hobbys">Hobby's</a>
         </nav>
         <button class="round" type="button" data-theme-toggle aria-label="Wissel licht en donker" title="Wissel licht en donker">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2" /><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" /></svg>
@@ -23,10 +24,10 @@
     <div class="container footer-columns">
         <div>
             <a class="logo" href="/"><svg aria-hidden="true"><use href="#twr" /></svg><span>@Resume.Profile.Name</span></a>
-            <p class="muted">Mijn cv, mijn andere sites en handig gereedschap.</p>
+            <p class="muted">Mijn cv, mijn blog, mijn hobby's en handig gereedschap.</p>
         </div>
         <div>
-            <h2>Mijn sites</h2>
+            <h2>Hobby's</h2>
             <ul>
                 @foreach (OwnSite site in OwnSites.All.Where(site => site.Live))
                 {

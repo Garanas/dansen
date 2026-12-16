@@ -10,12 +10,13 @@ public sealed record ElementGroup(string Id, string Title, string About, IReadOn
 {
     public static readonly IReadOnlyList<ElementGroup> All =
     [
-        new("basis", "Basis", "Koppen, tekst, lijsten, citaten en iconen.",
+        new("basis", "Basis", "Koppen, tekst, lijsten, citaten, code en iconen.",
         [
             new("koppen", "Koppen", "Eén h1 per pagina. Sla geen niveau over; kies de grootte met een klasse als dat nodig is.", typeof(HeadingsExample)),
             new("tekst", "Tekst", "Gewone tekst is inkt. Grijs is voor wat je mag overslaan, nooit voor iets wat je moet weten.", typeof(TextExample)),
             new("lijsten", "Lijsten", "In een verhaal (class story) krijgen gewone lijsten vanzelf hun opmaak.", typeof(ListsExample)),
             new("citaat", "Citaat", "Klein tussen de tekst, of groot als rustpunt. Noem wie het zei.", typeof(QuoteExample)),
+            new("code", "Code", "Noem de taal. Lange regels schuiven opzij in plaats van af te breken; regelnummers alleen als de tekst ernaar verwijst.", typeof(CodeExample)),
             new("iconen", "Iconen", "Altijd met woorden erbij, of met een aria-label op de knop.", typeof(IconsExample)),
         ]),
         new("acties", "Acties", "Knoppen en keuzes: iets wat er gebeurt als je klikt.",

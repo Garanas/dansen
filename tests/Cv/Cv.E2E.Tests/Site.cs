@@ -31,6 +31,8 @@ public static class Site
             builder.UseEnvironment("Production");
             // Outside Development the server finds wwwroot only when asked; a published site has it beside it.
             builder.UseStaticWebAssets();
+            // The posts of the tests, and GitHub without the internet.
+            FakeGitHub.Use(builder, new FakeGitHub());
         });
         // Not UseKestrel(0): that takes port 5000, and the sites' tests run at the same time.
         factory.UseKestrel(options => options.Listen(System.Net.IPAddress.Loopback, 0));

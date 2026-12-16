@@ -1,9 +1,0 @@
-/* A proposal for the CV: blue. Moves to the site's own Styles/accent.css when that site exists. */
-[data-site=cv] {
-  --th-primary: #2f5f8f; --th-primary-strong: #244b73; --th-on-primary: #ffffff;
-  --th-soft: #e3ecf5; --th-soft-ink: #244b73;
-}
-[data-mode=dark][data-site=cv], [data-mode=dark] [data-site=cv] {
-  --th-primary: #86b4e0; --th-primary-strong: #a3c7ea; --th-on-primary: #0b1c2c;
-  --th-soft: #1e2f40; --th-soft-ink: #b4d2ee;
-}

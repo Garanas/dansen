@@ -9,15 +9,20 @@
 
   <ItemGroup>
     <PackageReference Include="YamlDotNet" />
+    <PackageReference Include="Markdig" />
+    <PackageReference Include="ColorCode.Core" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\Shared\Sites.Server\Sites.Server.csproj" />
+    <!-- The house style: only the blog uses it (Styles/app.css). -->
+    <ProjectReference Include="..\..\Shared\Sites.Ui\Sites.Ui.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <EmbeddedResource Include="Drawings\*.svg" LogicalName="%(Filename)" />
     <Content Include="Content\cv.yaml" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="Content\blog\*.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Update="appsettings.Development.json" CopyToPublishDirectory="Never" />
   </ItemGroup>
 
@@ -25,6 +30,23 @@
   <ItemGroup>
     <AssemblyMetadata Include="Commit" Value="$(BuildCommit)" />
   </ItemGroup>
+
+  <!--
+    Rebuild wwwroot/css/app.css (the house style of the blog) from Styles/app.css with the Tailwind standalone CLI.
+    The generated file is committed, so builds still work without the CLI (CI, the Docker build); run
+    tools/install-tailwind.ps1 once to enable local rebuilds.
+  -->
+  <Target Name="BuildTailwindCss" BeforeTargets="ResolveStaticWebAssetsInputs">
+    <PropertyGroup>
+      <TailwindCli Condition="'$(OS)' == 'Windows_NT'">$(MSBuildProjectDirectory)\..\..\..\tools\tailwindcss.exe</TailwindCli>
+      <TailwindCli Condition="'$(OS)' != 'Windows_NT'">$(MSBuildProjectDirectory)/../../../tools/tailwindcss</TailwindCli>
+    </PropertyGroup>
+    <Exec Condition="Exists('$(TailwindCli)')"
+          Command="&quot;$(TailwindCli)&quot; -i &quot;$(MSBuildProjectDirectory)/Styles/app.css&quot; -o &quot;$(MSBuildProjectDirectory)/wwwroot/css/app.css&quot; --minify"
+          StandardOutputImportance="low" />
+    <Message Condition="!Exists('$(TailwindCli)')" Importance="normal"
+             Text="Tailwind CLI not found at $(TailwindCli); using the committed wwwroot/css/app.css. Run tools/install-tailwind.ps1 to enable CSS rebuilds." />
+  </Target>
 
   <ItemGroup>
     <InternalsVisibleTo Include="Cv.Server.Tests" />
