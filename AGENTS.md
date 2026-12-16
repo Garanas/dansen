@@ -8,23 +8,28 @@ feet go. Blazor WebAssembly, hosted by an ASP.NET Core server, in one Docker ima
 Repository: github.com/Garanas/dansen. The server it runs on is configured in
 github.com/Garanas/jipwijnia-vps (Traefik, compose, the deploy key).
 
+This repository is becoming the home of all the personal sites of jipwijnia.nl (cooking, guitar and a
+CV are to follow). Each site has its own folders, `src/<Site>/` and `tests/<Site>/`, its own Dockerfile
+(built from the repository root) and its own image; `tools/`, the package versions and the solution are
+shared. Everything below is about Dansen, the only site so far.
+
 ## Layout
 
 | Path | What |
 |---|---|
-| `src/DanceVisualiser.Choreography` | The model (`Model/`), the YAML reader, writer and validator (`Yaml/`), the engine that turns counts into foot movements (`Engine/`), and the DTOs and API routes (`ApiRoutes`) shared with the browser (`Api/`). Runs in the browser **and** on the server; trimmable. |
-| `src/DanceVisualiser.Viewer` | Blazor WebAssembly app. Pages in `Pages/`, the stage in `Components/Stage.razor` + `wwwroot/js/stage.js`, the maps in `Components/MapView.razor`/`MapPicker.razor` + `wwwroot/js/map.js` (Leaflet 1.9.4 vendored in `wwwroot/lib/leaflet`, loaded on demand), styles in `Styles/app.css` (Tailwind v4), services in `Services/`. |
-| `src/DanceVisualiser.Server` | Serves the app, `GET /api/catalog` (the figures, precomputed with an ETag), the lessons and diary APIs, the photos, the admin sign-in, the diary's RSS feed (`/feed.xml`, `Api/FeedEndpoints.cs`), `/sitemap.xml` and `/robots.txt` (`Api/SearchEndpoints.cs`), `/healthz`. Every page of the app is index.html with that page's title, description and link preview in its head (`Pages/PageHead.cs`; a missing figure, lesson or moment is a 404). EF Core + SQLite in `Data/`, migrations in `Data/Migrations/`. |
-| `content/` | The figures (`figures/<dance>/<id>.yaml`), the dance styles (`dances.yaml`) and the routines (`routines.yaml`). Format: [`content/README.md`](content/README.md). |
-| `tests/DanceVisualiser.Choreography.Tests` | Engine invariants over every figure and routine, YAML round trips, validator messages. |
-| `tests/DanceVisualiser.Server.Tests` | The server in memory (WebApplicationFactory): catalog, auth, CRUD, 404s, migrations over existing data. |
-| `tests/DanceVisualiser.E2E.Tests` | The app in a headless Chromium (Playwright, browser language Dutch) against the real server on a free port (`WebApplicationFactory.UseKestrel`, Development with the example data): typing in date fields, tips from Beheer to the pages. The first run downloads Chromium; CI installs it with its system libraries. |
-| `docs/design` | `index.html`: the technical design from before the site became personal (engine, API, deploy still hold). `hoofdscherm-d.html`: the chosen home page, diary and moment. Reference only. |
+| `src/Dansen/DanceVisualiser.Choreography` | The model (`Model/`), the YAML reader, writer and validator (`Yaml/`), the engine that turns counts into foot movements (`Engine/`), and the DTOs and API routes (`ApiRoutes`) shared with the browser (`Api/`). Runs in the browser **and** on the server; trimmable. |
+| `src/Dansen/DanceVisualiser.Viewer` | Blazor WebAssembly app. Pages in `Pages/`, the stage in `Components/Stage.razor` + `wwwroot/js/stage.js`, the maps in `Components/MapView.razor`/`MapPicker.razor` + `wwwroot/js/map.js` (Leaflet 1.9.4 vendored in `wwwroot/lib/leaflet`, loaded on demand), styles in `Styles/app.css` (Tailwind v4), services in `Services/`. |
+| `src/Dansen/DanceVisualiser.Server` | Serves the app, `GET /api/catalog` (the figures, precomputed with an ETag), the lessons and diary APIs, the photos, the admin sign-in, the diary's RSS feed (`/feed.xml`, `Api/FeedEndpoints.cs`), `/sitemap.xml` and `/robots.txt` (`Api/SearchEndpoints.cs`), `/healthz`. Every page of the app is index.html with that page's title, description and link preview in its head (`Pages/PageHead.cs`; a missing figure, lesson or moment is a 404). EF Core + SQLite in `Data/`, migrations in `Data/Migrations/`. |
+| `src/Dansen/content/` | The figures (`figures/<dance>/<id>.yaml`), the dance styles (`dances.yaml`) and the routines (`routines.yaml`). Format: [`src/Dansen/content/README.md`](src/Dansen/content/README.md). |
+| `tests/Dansen/DanceVisualiser.Choreography.Tests` | Engine invariants over every figure and routine, YAML round trips, validator messages. |
+| `tests/Dansen/DanceVisualiser.Server.Tests` | The server in memory (WebApplicationFactory): catalog, auth, CRUD, 404s, migrations over existing data. |
+| `tests/Dansen/DanceVisualiser.E2E.Tests` | The app in a headless Chromium (Playwright, browser language Dutch) against the real server on a free port (`WebApplicationFactory.UseKestrel`, Development with the example data): typing in date fields, tips from Beheer to the pages. The first run downloads Chromium; CI installs it with its system libraries. |
+| `docs/Dansen/design` | `index.html`: the technical design from before the site became personal (engine, API, deploy still hold). `hoofdscherm-d.html`: the chosen home page, diary and moment. Reference only. |
 | `tools/` | `install-tailwind.ps1`; the Tailwind CLI itself is downloaded there and gitignored. |
 
 ## Where data lives
 
-- **Figures, dances, routines:** YAML in `content/`, changed through pull requests. A dance's `slug` is
+- **Figures, dances, routines:** YAML in `src/Dansen/content/`, changed through pull requests. A dance's `slug` is
   its address (`/salsa`; figures at `/salsa/pasjes/{id}`, lessons at `/salsa/lessen/{lessonId}`), kept
   clear of the other pages by `ContentLoader.ReservedSlugs`: add a new top-level page there too. The server
   loads and validates them at startup and **refuses to start** when one is broken, listing every
@@ -58,19 +63,19 @@ github.com/Garanas/jipwijnia-vps (Traefik, compose, the deploy key).
   a photo without one is served there itself, cached a day. The server only checks the bytes. A photo nobody uses any more is deleted with its moment or music, or when replaced.
 - **Data folder:** `/data` in the container (the `dance-data` volume on the VPS), also holding the
   DataProtection keys of the sign-in cookie and `backups/`: a daily copy of the database (`VACUUM INTO`,
-  `Data/DatabaseBackup.cs`, the last 7), which the VPS packs with the photos (jipwijnia-vps). In Development: `src/DanceVisualiser.Server/dev-data/`
+  `Data/DatabaseBackup.cs`, the last 7), which the VPS packs with the photos (jipwijnia-vps). In Development: `src/Dansen/DanceVisualiser.Server/dev-data/`
   (not `data/`: on a case-insensitive disk that is the `Data/` source folder).
 
 ## Commands
 
 ```
 dotnet tool restore                                        # dotnet-ef
-dotnet watch --project src/DanceVisualiser.Server          # http://localhost:5xxx, Development
+dotnet watch --project src/Dansen/DanceVisualiser.Server   # http://localhost:5xxx, Development
 dotnet build
 dotnet test                                                # all tests; run before every push
-dotnet ef migrations add <Name> --project src/DanceVisualiser.Server --output-dir Data/Migrations
-dotnet run --project src/DanceVisualiser.Server -- hash-password   # admin password hash
-docker build -t dansen:local .
+dotnet ef migrations add <Name> --project src/Dansen/DanceVisualiser.Server --output-dir Data/Migrations
+dotnet run --project src/Dansen/DanceVisualiser.Server -- hash-password   # admin password hash
+docker build -f src/Dansen/Dockerfile -t dansen:local .
 ```
 
 Development seeds example courses, diary moments and a profile with made-up text (`Data:SampleLessons`,
@@ -127,7 +132,7 @@ generated file is committed (CI and Docker have no Tailwind CLI): after changing
   keys), `FigureYamlWriter` (round trip tested), `FigureValidator`, the editor
   (`Services/FigureDraft.cs`, `Pages/Editor.razor`, and the floor's handles in
   `Components/EditFloor.razor` + `wwwroot/js/editfloor.js` when a new field is a place or an angle)
-  and `content/README.md`.
+  and `src/Dansen/content/README.md`.
 - **Lessons and diary APIs.** Reads are public (`GET /api/courses`, `/api/moments`, `/api/tips`, `/api/profile`,
   `/api/locations`, `/api/music`, `/api/photos/{name}`); every change is an admin-only JSON endpoint (a photo upload sends the image
   itself as the body, `image/jpeg|png|webp`)
@@ -176,7 +181,7 @@ generated file is committed (CI and Docker have no Tailwind CLI): after changing
 and **Microsoft Learn** (official .NET, Blazor, EF Core and ASP.NET Core documentation; prefer it to
 memory for API details).
 
-1. Start the server: `dotnet run --project src/DanceVisualiser.Server` (Development).
+1. Start the server: `dotnet run --project src/Dansen/DanceVisualiser.Server` (Development).
 2. Visit `/`, `/dagboek`, a moment (`/dagboek/2026-12-05-mijn-eerste-salsafeest`), `/stijlen`, a style's hub (`/salsa`), a figure (`/salsa/pasjes/rechtsdraai`), a lesson (`/salsa/lessen/2`), `/oefenen`, `/plekken`, `/muziek`, `/tips`, `/uitleg`, `/editor` and `/beheer`; check the console for
    errors, take a screenshot, and look at both light and dark mode (the round toggle in the header).
 3. For the stage: the counts row and the two text rows under the floor must not jump in height

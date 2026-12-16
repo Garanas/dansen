@@ -357,7 +357,7 @@ else
 
     private string FileName => $"{(string.IsNullOrWhiteSpace(draft?.Id) ? "pasje" : draft.Id.Trim())}.yaml";
 
-    private string PathHint => $"content/figures/{draft?.Dance}/{FileName}";
+    private string PathHint => $"src/Dansen/content/figures/{draft?.Dance}/{FileName}";
 
     private double Separation => catalog!.FindDance(draft!.Dance)?.Separation ?? 0.6;
 

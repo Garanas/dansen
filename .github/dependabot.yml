@@ -1,5 +1,5 @@
 # Pull requests for updates: NuGet packages (Directory.Packages.props), the .NET base images in the
-# Dockerfile and the actions in the workflows. Weekly, grouped, minor and patch versions only: a new
+# Dockerfiles (src/<Site>/) and the actions in the workflows. Weekly, grouped, minor and patch only: a new
 # major version (.NET 11, a new action) is a deliberate change. The Test workflow checks each one.
 version: 2
 updates:
@@ -15,7 +15,7 @@ updates:
         update-types: ["version-update:semver-major"]
 
   - package-ecosystem: docker
-    directory: /
+    directory: /src/Dansen
     schedule:
       interval: weekly
     ignore:

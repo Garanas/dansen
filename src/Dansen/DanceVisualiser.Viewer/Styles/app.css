@@ -1,4 +1,4 @@
-/* Dansen: friendly and calm, a personal dance diary (variant A of the header study, docs/design).
+/* Dansen: friendly and calm, a personal dance diary (variant A of the header study, docs/Dansen/design).
    Warm neutrals with one red accent; blue and pink for leader and follower; a warm dark mode.
    Bricolage Grotesque for headings, the logo and the counts, Inter for everything else.
    Build: tools/tailwindcss.exe -i Styles/app.css -o wwwroot/css/app.css --minify (the Viewer build does this). */
@@ -361,7 +361,7 @@
   .yaml details pre { margin-top: 8px; }
   @media (max-width: 1100px) { .editor-grid { grid-template-columns: minmax(0, 1fr); } }
 
-  /* Home: a personal front door (docs/design/hoofdscherm-d.html) */
+  /* Home: a personal front door (docs/Dansen/design/hoofdscherm-d.html) */
   /* The photo beside the title and the text; on a phone beside the title only, the text under both. */
   .home-hero { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "photo title" "photo text"; column-gap: 44px; max-width: 940px; margin: 8px auto 56px; }
   .home-hero > :is(.portrait, .avatar) { grid-area: photo; align-self: center; }
@@ -459,7 +459,7 @@
   .pager a:hover b { color: var(--th-primary); }
   @media (max-width: 640px) { .in-moment { grid-template-columns: minmax(0, 1fr); } }
 
-  /* Styles: the overview, a hub per style, a figure and a lesson (docs/design/stijlen.html, version A) */
+  /* Styles: the overview, a hub per style, a figure and a lesson (docs/Dansen/design/stijlen.html, version A) */
   .style-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 24px; margin-top: 8px; }
   .style-card { grid-template-rows: auto 1fr; padding: 0; gap: 0; overflow: hidden; text-decoration: none; transition: border-color .15s, box-shadow .2s; }
   .style-card:hover, .lesson-figure:hover { border-color: var(--th-primary); box-shadow: 0 18px 40px -26px color-mix(in srgb, var(--th-primary) 60%, transparent); }

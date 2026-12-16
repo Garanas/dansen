@@ -22,7 +22,7 @@ Het is geen lesmethode voor iedereen, maar een persoonlijk dansdagboek met de pa
 
 ## Waar de inhoud staat
 
-- **Pasjes, dansstijlen en combinaties** staan als YAML in [`content/`](content/README.md) en gaan
+- **Pasjes, dansstijlen en combinaties** staan als YAML in [`src/Dansen/content/`](src/Dansen/content/README.md) en gaan
   via source control. Nieuwe pasjes maak ik in de editor op de site, die het bestand schrijft.
 - **Het dagboek, de lessen, de tips, de plekken, de muziek en de kop van de voorpagina** staan in een SQLite-database op
   de server, de **foto's** in de map `photos/` ernaast. Iedereen kan ze lezen; alleen de beheerder
@@ -33,21 +33,24 @@ Het is geen lesmethode voor iedereen, maar een persoonlijk dansdagboek met de pa
 
 ## Opbouw
 
+Deze repository wordt de plek voor al mijn persoonlijke sites: elke site krijgt een eigen map in `src/` en
+`tests/`, en een eigen image. Dansen is de eerste.
+
 | Project | Wat het doet |
 |---|---|
-| `src/DanceVisualiser.Choreography` | Het model, de YAML-lezer en -schrijver, de controle van pasjes en de engine die tellen omzet in bewegingen. Draait in de browser en op de server. |
-| `src/DanceVisualiser.Viewer` | De Blazor WebAssembly-app. `wwwroot/js/stage.js` tekent en speelt af; Tailwind CSS v4. |
-| `src/DanceVisualiser.Server` | ASP.NET Core: serveert de app, `/api/catalog` (de pasjes), de API's voor lessen, dagboek, profiel en foto's, en het inloggen. |
+| `src/Dansen/DanceVisualiser.Choreography` | Het model, de YAML-lezer en -schrijver, de controle van pasjes en de engine die tellen omzet in bewegingen. Draait in de browser en op de server. |
+| `src/Dansen/DanceVisualiser.Viewer` | De Blazor WebAssembly-app. `wwwroot/js/stage.js` tekent en speelt af; Tailwind CSS v4. |
+| `src/Dansen/DanceVisualiser.Server` | ASP.NET Core: serveert de app, `/api/catalog` (de pasjes), de API's voor lessen, dagboek, profiel en foto's, en het inloggen. |
 | `tests/…` | MSTest: de engine en elk pasje, en de server van begin tot eind. |
 
 ## Lokaal draaien
 
 ```
 dotnet tool restore
-dotnet watch --project src/DanceVisualiser.Server
+dotnet watch --project src/Dansen/DanceVisualiser.Server
 ```
 
-In Development staan de database, de foto's en de sleutels in `src/DanceVisualiser.Server/dev-data/`,
+In Development staan de database, de foto's en de sleutels in `src/Dansen/DanceVisualiser.Server/dev-data/`,
 komen er voorbeeldlessen, verzonnen dagboekmomenten en een verzonnen profiel bij (alleen in een lege
 tabel), en is het beheerderswachtwoord `oefenen-thuis`. Op productie begint alles leeg: daar vul ik
 de echte inhoud in op `/beheer`.
@@ -58,7 +61,7 @@ Docker de CLI niet nodig hebben.
 
 ```
 dotnet test                                               # alle tests
-dotnet ef migrations add <Naam> --project src/DanceVisualiser.Server --output-dir Data/Migrations
+dotnet ef migrations add <Naam> --project src/Dansen/DanceVisualiser.Server --output-dir Data/Migrations
 ```
 
 ## Beheerderswachtwoord
@@ -67,7 +70,7 @@ De server bewaart alleen een hash, in de instelling `Admin:PasswordHash` (op de 
 omgevingsvariabele `ADMIN__PASSWORDHASH`). Maak er een met:
 
 ```
-dotnet run --project src/DanceVisualiser.Server -- hash-password
+dotnet run --project src/Dansen/DanceVisualiser.Server -- hash-password
 # of met de image:
 docker run --rm -it ghcr.io/garanas/dansen hash-password
 ```

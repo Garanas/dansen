@@ -188,7 +188,7 @@ public partial class Program;
 internal static class ServerPaths
 {
     /// <summary>The content folder: next to the app when published (/app/content in the image), else the
-    /// repository's content/ found by walking up, for `dotnet run` and the tests.</summary>
+    /// content/ beside the project (src/Dansen/content) found by walking up, for `dotnet run` and the tests.</summary>
     public static string Content(string configured, string contentRoot)
     {
         string direct = Path.GetFullPath(configured, contentRoot);

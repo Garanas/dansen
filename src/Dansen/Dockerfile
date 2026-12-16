@@ -2,7 +2,7 @@
 # figures from content/ and the lessons API. Built in CI and pushed to ghcr.io/garanas/dansen;
 # the server that runs it is configured in github.com/Garanas/jipwijnia-vps.
 #
-#   docker build -t dansen .
+#   docker build -f src/Dansen/Dockerfile -t dansen .   # from the repository root
 #   docker run --rm -p 8080:8080 -v dansen-data:/data dansen      # http://localhost:8080
 
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
@@ -10,19 +10,21 @@ WORKDIR /src
 
 # Restore first, from the project files only, so the layer is reused while only code changes.
 COPY global.json Directory.Packages.props Directory.Build.props ./
-COPY src/DanceVisualiser.Choreography/DanceVisualiser.Choreography.csproj src/DanceVisualiser.Choreography/
-COPY src/DanceVisualiser.Viewer/DanceVisualiser.Viewer.csproj src/DanceVisualiser.Viewer/
-COPY src/DanceVisualiser.Server/DanceVisualiser.Server.csproj src/DanceVisualiser.Server/
-RUN dotnet restore src/DanceVisualiser.Server/DanceVisualiser.Server.csproj
+COPY src/Dansen/DanceVisualiser.Choreography/DanceVisualiser.Choreography.csproj src/Dansen/DanceVisualiser.Choreography/
+COPY src/Dansen/DanceVisualiser.Viewer/DanceVisualiser.Viewer.csproj src/Dansen/DanceVisualiser.Viewer/
+COPY src/Dansen/DanceVisualiser.Server/DanceVisualiser.Server.csproj src/Dansen/DanceVisualiser.Server/
+RUN dotnet restore src/Dansen/DanceVisualiser.Server/DanceVisualiser.Server.csproj
 
 # The committed wwwroot/css/app.css is used: the Tailwind CLI is not in the build context.
-COPY src/ src/
+COPY src/Dansen/DanceVisualiser.Choreography/ src/Dansen/DanceVisualiser.Choreography/
+COPY src/Dansen/DanceVisualiser.Viewer/ src/Dansen/DanceVisualiser.Viewer/
+COPY src/Dansen/DanceVisualiser.Server/ src/Dansen/DanceVisualiser.Server/
 # The commit shown in the footer (there is no .git in the build context); docker.yml passes it.
 ARG GIT_COMMIT=""
-RUN dotnet publish src/DanceVisualiser.Server/DanceVisualiser.Server.csproj -c Release -o /app --no-restore -p:BuildCommit=$GIT_COMMIT
+RUN dotnet publish src/Dansen/DanceVisualiser.Server/DanceVisualiser.Server.csproj -c Release -o /app --no-restore -p:BuildCommit=$GIT_COMMIT
 
 # The figures: read and checked when the server starts; a broken figure stops it with the problems listed.
-COPY content/ /app/content/
+COPY src/Dansen/content/ /app/content/
 
 # The data folder (SQLite and the cookie keys), owned by the app user: a new named volume takes this
 # owner, and the chiseled image has no shell to create it later.

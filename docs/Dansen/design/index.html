@@ -119,7 +119,7 @@ footer{border-top:6px solid var(--ink)}
 <header class="band top">
 <div class="wrap">
 <h1>Dansen: technisch ontwerp</h1>
-<p class="lede"><b>Let op:</b> dit is het ontwerp van 6 december 2026, van vóór de keuze voor een persoonlijke site. Het doel staat nu in de <a href="../../README.md">README</a>: mijn ervaringen met dansen, met een dagboek als voorpagina (zie <a href="hoofdscherm-d.html">hoofdscherm-d.html</a>). De techniek hieronder (pasjes als YAML, de engine, de API, de uitrol) geldt nog.</p>
+<p class="lede"><b>Let op:</b> dit is het ontwerp van 6 december 2026, van vóór de keuze voor een persoonlijke site. Het doel staat nu in de <a href="../../../README.md">README</a>: mijn ervaringen met dansen, met een dagboek als voorpagina (zie <a href="hoofdscherm-d.html">hoofdscherm-d.html</a>). De techniek hieronder (pasjes als YAML, de engine, de API, de uitrol) geldt nog.</p>
 <p class="lede">Een webapp op <code>dansen.jipwijnia.nl</code> die salsa- en bachatapasjes tel voor tel afspeelt: waar elke voet landt, hoe hij staat en waar het gewicht naartoe gaat, voor leider en volger. Pasjes schrijf je als YAML-bestanden; lessen en tips staan in SQLite. Bovenaan het werkende prototype, daaronder het technische plan.</p>
 </div>
 </header>
@@ -633,7 +633,7 @@ ENTRYPOINT ["dotnet", "DanceVisualiser.Server.dll"]</code></pre>
 <h3>Uitrollen, de eerste keer</h3>
 <ol>
 <li>DNS bij TransIP: A- en AAAA-record voor <code>dansen</code> naar de VPS, zoals <code>vault</code> en <code>stats</code>.</li>
-<li>In <code>/opt/vault/.env</code>: <code>DANCE_HOST</code>, <code>DANCE_IMAGE</code>, <code>DANCE_USER</code> en <code>DANCE_PASSWORD_HASH</code>. De hash maak je lokaal met <code>dotnet run --project src/DanceVisualiser.Server -- hash-password</code>; base64, dus geen <code>$</code> die Compose zou interpoleren.</li>
+<li>In <code>/opt/vault/.env</code>: <code>DANCE_HOST</code>, <code>DANCE_IMAGE</code>, <code>DANCE_USER</code> en <code>DANCE_PASSWORD_HASH</code>. De hash maak je lokaal met <code>dotnet run --project src/Dansen/DanceVisualiser.Server -- hash-password</code>; base64, dus geen <code>$</code> die Compose zou interpoleren.</li>
 <li>Het image moet op GHCR staan vóór je de nieuwe <code>compose.yaml</code> uitrolt, anders faalt <code>docker compose pull</code> voor de hele stack.</li>
 <li>Daarna de bekende stap uit de README: bestanden ophalen, <code>docker compose pull &amp;&amp; docker compose up -d</code>.</li>
 </ol>
