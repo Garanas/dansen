@@ -69,7 +69,8 @@ public sealed class CookingTests
         List<string> errors = [];
         page.Console += (_, message) =>
         {
-            if (message.Type == "error")
+            // The SDK's hot reload asks for its settings in a Debug build; a published site does not have it.
+            if (message.Type == "error" && !message.Location.Contains("/_framework/dotnet-browser-tools/"))
             {
                 errors.Add($"{page.Url}: {message.Text} ({message.Location})");
             }
