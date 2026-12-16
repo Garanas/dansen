@@ -14,6 +14,8 @@ public sealed class KokenDb(DbContextOptions<KokenDb> options) : DbContext(optio
     public DbSet<RecipeStep> RecipeSteps => Set<RecipeStep>();
     public DbSet<Ingredient> Ingredients => Set<Ingredient>();
     public DbSet<Unit> Units => Set<Unit>();
+    public DbSet<Tool> Tools => Set<Tool>();
+    public DbSet<RecipeTool> RecipeTools => Set<RecipeTool>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -27,6 +29,7 @@ public sealed class KokenDb(DbContextOptions<KokenDb> options) : DbContext(optio
             e.Property(r => r.Photo).HasMaxLength(Limits.Photo);
             e.HasMany(r => r.Lines).WithOne().HasForeignKey(l => l.RecipeId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany(r => r.Steps).WithOne().HasForeignKey(s => s.RecipeId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(r => r.Tools).WithOne().HasForeignKey(t => t.RecipeId).OnDelete(DeleteBehavior.Cascade);
         });
         model.Entity<RecipeIngredient>(e =>
         {
@@ -46,6 +49,16 @@ public sealed class KokenDb(DbContextOptions<KokenDb> options) : DbContext(optio
             e.HasIndex(i => i.Name).IsUnique();
             e.Property(i => i.Plural).HasMaxLength(Limits.Name);
             e.Property(i => i.Aisle).HasMaxLength(Limits.Name);
+        });
+        model.Entity<RecipeTool>(e =>
+        {
+            e.HasKey(t => new { t.RecipeId, t.ToolId });
+            e.HasOne(t => t.Tool).WithMany().HasForeignKey(t => t.ToolId).OnDelete(DeleteBehavior.Restrict);
+        });
+        model.Entity<Tool>(e =>
+        {
+            e.Property(t => t.Name).HasMaxLength(Limits.Name);
+            e.HasIndex(t => t.Name).IsUnique();
         });
         model.Entity<Unit>(e =>
         {
@@ -91,15 +104,17 @@ public sealed class Recipe
     public DateTimeOffset CreatedAt { get; set; }
     public List<RecipeIngredient> Lines { get; set; } = [];
     public List<RecipeStep> Steps { get; set; } = [];
+    public List<RecipeTool> Tools { get; set; } = [];
 
     /// <summary>Needs <see cref="Lines"/> with their ingredients.</summary>
     public RecipeSummaryDto ToSummary() => new(Id, Slug, Title, Intro, Category, Labels, Servings, Minutes, Photo,
         [.. Lines.OrderBy(l => l.Position).Select(l => l.Ingredient!).DistinctBy(i => i.Id).Select(i => new IngredientNameDto(i.Id, i.Name, i.Plural))]);
 
-    /// <summary>Needs <see cref="Lines"/> with their ingredients and units, and <see cref="Steps"/>.</summary>
+    /// <summary>Needs <see cref="Lines"/> with their ingredients and units, <see cref="Steps"/>, and <see cref="Tools"/> with their tool.</summary>
     public RecipeDto ToDto() => new(Id, Slug, Title, Intro, Category, Labels, Servings, Minutes, Photo,
         [.. Lines.OrderBy(l => l.Position).Select(l => new RecipeLineDto(l.Id, l.Ingredient!.ToDto(), l.Unit?.ToDto(), l.Amount, l.Note))],
-        [.. Steps.OrderBy(s => s.Position).Select(s => new RecipeStepDto(s.Id, s.Text, s.Photo))]);
+        [.. Steps.OrderBy(s => s.Position).Select(s => new RecipeStepDto(s.Id, s.Text, s.Photo))],
+        [.. Tools.OrderBy(t => t.Position).Select(t => t.Tool!.ToDto())]);
 }
 
 /// <summary>One line of a recipe: "800 gram aardappelen, geschild".</summary>
@@ -133,6 +148,23 @@ public sealed class RecipeStep : IRecipePart
     public string? Photo { get; set; }
 }
 
+/// <summary>Something a recipe needs in the kitchen. Nothing on a phone points at it, so it has no id of its own.</summary>
+public sealed class RecipeTool
+{
+    public int RecipeId { get; set; }
+    public int ToolId { get; set; }
+    public Tool? Tool { get; set; }
+    public int Position { get; set; }
+}
+
+public sealed class Tool
+{
+    public int Id { get; set; }
+    public required string Name { get; set; }
+
+    public ToolDto ToDto() => new(Id, Name);
+}
+
 public sealed class Ingredient
 {
     public int Id { get; set; }
@@ -142,7 +174,10 @@ public sealed class Ingredient
     /// <summary>One of <see cref="Aisles.All"/>.</summary>
     public required string Aisle { get; set; }
 
-    public IngredientDto ToDto() => new(Id, Name, Plural, Aisle);
+    /// <summary>In the list of herbs, on the recipe and in Beheer.</summary>
+    public bool Herb { get; set; }
+
+    public IngredientDto ToDto() => new(Id, Name, Plural, Aisle, Herb);
 }
 
 public sealed class Unit

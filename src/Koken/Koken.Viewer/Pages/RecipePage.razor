@@ -56,30 +56,25 @@ else
                     <Stepper Value="@servings" ValueChanged="SetServingsAsync" />
                 </div>
                 <p class="muted small">Voor @Dutch.People(servings)@(servings == recipe.Servings ? "" : $", omgerekend van {recipe.Servings}")</p>
-                <ul class="checks">
-                    @foreach (RecipeLineDto line in recipe.Lines)
-                    {
-                        double? amount = Amounts.Scale(line.Amount, servings, recipe.Servings);
-                        string text = Amounts.Text(amount, line.Unit);
-                        string note = string.Join(", ", new[] { line.Amount is null ? "naar smaak" : "", line.Note }.Where(n => n.Length > 0));
-                        <li @key="line.Id">
-                            <label>
-                                <input type="checkbox" checked="@ticked.Contains(line.Id)" @onchange="() => ToggleAsync(line.Id)" />
-                                <span>
-                                    <span class="name">@if (text.Length > 0)
-                                        {
-                                            <b>@text</b>
-                                            @(" ")
-                                        }@Amounts.Name(line.Ingredient.Name, line.Ingredient.Plural, amount, line.Unit)</span>
-                                    @if (note.Length > 0)
-                                    {
-                                        <small>@note</small>
-                                    }
-                                </span>
-                            </label>
-                        </li>
-                    }
-                </ul>
+                @if (recipe.Lines.Any(l => !l.Ingredient.Herb))
+                {
+                    <ul class="checks">
+                        @foreach (RecipeLineDto line in recipe.Lines.Where(l => !l.Ingredient.Herb))
+                        {
+                            @Line(line)
+                        }
+                    </ul>
+                }
+                @if (recipe.Lines.Any(l => l.Ingredient.Herb))
+                {
+                    <h3>Kruiden</h3>
+                    <ul class="checks">
+                        @foreach (RecipeLineDto line in recipe.Lines.Where(l => l.Ingredient.Herb))
+                        {
+                            @Line(line)
+                        }
+                    </ul>
+                }
                 @if (ticked.Count > 0)
                 {
                     <div class="row between">
@@ -90,6 +85,16 @@ else
                 <AddToList Recipe="@recipe" Servings="@servings" InHouse="@ticked" />
             </section>
             <section class="stack">
+                @if (recipe.Tools.Count > 0)
+                {
+                    <h2>Keukenspullen</h2>
+                    <ul class="kitchen">
+                        @foreach (ToolDto tool in recipe.Tools)
+                        {
+                            <li @key="tool.Id">@tool.Name</li>
+                        }
+                    </ul>
+                }
                 <h2>Zo maak je het</h2>
                 <ol class="steps">
                     @foreach ((int index, RecipeStepDto step) in recipe.Steps.Index())
@@ -112,6 +117,31 @@ else
 }
 
 @code {
+    /// <summary>An ingredient or herb to tick off, reckoned for the people at the table.</summary>
+    private RenderFragment Line(RecipeLineDto line)
+    {
+        double? amount = Amounts.Scale(line.Amount, servings, recipe!.Servings);
+        string text = Amounts.Text(amount, line.Unit);
+        string note = string.Join(", ", new[] { line.Amount is null ? "naar smaak" : "", line.Note }.Where(n => n.Length > 0));
+        return
+            @<li>
+                <label>
+                    <input type="checkbox" checked="@ticked.Contains(line.Id)" @onchange="() => ToggleAsync(line.Id)" />
+                    <span>
+                        <span class="name">@if (text.Length > 0)
+                            {
+                                <b>@text</b>
+                                @(" ")
+                            }@Amounts.Name(line.Ingredient.Name, line.Ingredient.Plural, amount, line.Unit)</span>
+                        @if (note.Length > 0)
+                        {
+                            <small>@note</small>
+                        }
+                    </span>
+                </label>
+            </li>;
+    }
+
     [Parameter] public string Slug { get; set; } = "";
 
     /// <summary>"lijst" when it was opened from the shopping list.</summary>

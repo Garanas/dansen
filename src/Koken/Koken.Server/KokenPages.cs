@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Koken.Recipes;
 using Koken.Recipes.Api;
+using Koken.Server.Api;
 using Koken.Server.Data;
 using Microsoft.EntityFrameworkCore;
 using Sites.Server;
@@ -27,8 +28,7 @@ internal static class KokenPages
                     json.WriteString("inLanguage", "nl-NL");
                 });
             case ["recepten", string slug]:
-                Recipe? found = await db.Recipes.AsNoTracking().Include(r => r.Lines).ThenInclude(l => l.Ingredient)
-                    .Include(r => r.Lines).ThenInclude(l => l.Unit).Include(r => r.Steps).FirstOrDefaultAsync(r => r.Slug == slug, ct);
+                Recipe? found = await RecipeEndpoints.Whole(db).AsNoTracking().FirstOrDefaultAsync(r => r.Slug == slug, ct);
                 if (found is null)
                 {
                     return Missing;
@@ -41,7 +41,7 @@ internal static class KokenPages
                 return new PageHead("Boodschappen · Koken", "Je boodschappenlijst, op je eigen telefoon en ook zonder bereik.", Index: false);
             case ["lijst", "ontvangen"]:
                 return new PageHead("Gedeelde boodschappenlijst · Koken", "Open de link om de lijst op je eigen telefoon te zetten.", Index: false);
-            case ["beheer"] or ["beheer", "ingredienten"] or ["beheer", "recepten", _]:
+            case ["beheer"] or ["beheer", "ingredienten" or "kruiden" or "keukenspullen" or "eenheden"] or ["beheer", "recepten", _]:
                 return new PageHead("Beheer · Koken", Description, Index: false);
             default:
                 return Missing;
@@ -91,6 +91,17 @@ internal static class KokenPages
         }
 
         json.WriteEndArray();
+        if (recipe.Tools.Count > 0)
+        {
+            json.WriteStartArray("tool");
+            foreach (ToolDto tool in recipe.Tools)
+            {
+                json.WriteStringValue(tool.Name);
+            }
+
+            json.WriteEndArray();
+        }
+
         json.WriteStartArray("recipeInstructions");
         foreach (RecipeStepDto step in recipe.Steps)
         {

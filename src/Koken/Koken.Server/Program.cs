@@ -45,6 +45,7 @@ app.MapAuthEndpoints();
 app.MapPhotoEndpoints();
 app.MapRecipeEndpoints();
 app.MapIngredientEndpoints();
+app.MapToolEndpoints();
 app.MapUnitEndpoints();
 app.MapSearchFiles();
 app.MapGet(ApiRoutes.Health, () => Results.Text("ok"));

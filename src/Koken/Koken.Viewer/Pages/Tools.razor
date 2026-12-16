@@ -1,0 +1,88 @@
+@page "/beheer/keukenspullen"
+@inject RecipeService Recipes
+@inject SessionService Sessions
+
+@* A change is saved when you leave the field; what the server refuses goes back to what it was, with the reason. *@
+<AdminFrame Title="Keukenspullen" Message="@problem">
+    @if (tools is null)
+    {
+        <Loading Failed="@failed" />
+    }
+    else
+    {
+        <section class="page">
+            <h1>Keukenspullen</h1>
+            <p class="muted">Een wijziging wordt meteen opgeslagen.</p>
+            <p class="@(problem is null ? "" : "error")" role="alert">@problem</p>
+            <section class="card">
+                <form class="row" @onsubmit="AddAsync">
+                    <input class="input" maxlength="@Limits.Name" aria-label="Nieuw keukenspul" placeholder="Nieuw keukenspul, zoals staafmixer" @bind="newTool" />
+                    <button type="submit" class="btn">Voeg toe</button>
+                </form>
+                <ul class="lines">
+                    @foreach (ToolRow row in tools)
+                    {
+                        <li @key="row.Saved.Id" class="name-only">
+                            <input class="input name" maxlength="@Limits.Name" aria-label="@($"Naam van {row.Saved.Name}")" @bind="row.Name" @bind:after="() => SaveAsync(row)" />
+                            <span class="tools"><button type="button" class="x" aria-label="@($"{row.Saved.Name} verwijderen")" @onclick="() => DeleteAsync(row)">×</button></span>
+                        </li>
+                    }
+                </ul>
+            </section>
+        </section>
+    }
+</AdminFrame>
+
+@code {
+    private sealed class ToolRow(ToolDto saved)
+    {
+        public ToolDto Saved { get; private set; } = saved;
+        public string Name { get; set; } = saved.Name;
+
+        public void Show(ToolDto tool) => (Saved, Name) = (tool, tool.Name);
+    }
+
+    private List<ToolRow>? tools;
+    private string newTool = "";
+    private string? problem;
+    private bool failed;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            tools = [.. (await Recipes.ToolsAsync(fresh: true)).Select(t => new ToolRow(t))];
+        }
+        catch (HttpRequestException)
+        {
+            failed = true;
+        }
+    }
+
+    private async Task SaveAsync(ToolRow row)
+    {
+        Result<ToolDto> result = await Sessions.SaveToolAsync(row.Saved.Id, new ToolInput(row.Name));
+        problem = result.Error;
+        row.Show(result.Value ?? row.Saved);
+    }
+
+    private async Task AddAsync()
+    {
+        Result<ToolDto> result = await Sessions.SaveToolAsync(null, new ToolInput(newTool));
+        problem = result.Error;
+        if (result.Value is ToolDto tool)
+        {
+            tools!.Insert(0, new ToolRow(tool));
+            newTool = "";
+        }
+    }
+
+    private async Task DeleteAsync(ToolRow row)
+    {
+        problem = await Sessions.DeleteAsync(ApiRoutes.Tools.For(row.Saved.Id));
+        if (problem is null)
+        {
+            tools!.Remove(row);
+        }
+    }
+}

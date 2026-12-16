@@ -60,7 +60,7 @@ internal static class UnitEndpoints
                 return Results.NotFound();
             }
 
-            if (await InUse.By(db, l => l.UnitId == id, unit.Name, ct) is { } problem)
+            if (await InUse.By(db, db.RecipeIngredients.Where(l => l.UnitId == id).Select(l => l.RecipeId), unit.Name, ct) is { } problem)
             {
                 return problem;
             }

@@ -7,7 +7,7 @@ using Sites.Server;
 
 namespace Koken.Server.Api;
 
-/// <summary>The ingredients: anyone may read them (the shopping list recognizes them), only the administrator
+/// <summary>The ingredients, the herbs among them: anyone may read them (the shopping list recognizes them), only the administrator
 /// may change them.</summary>
 internal static class IngredientEndpoints
 {
@@ -61,7 +61,7 @@ internal static class IngredientEndpoints
                 return Results.NotFound();
             }
 
-            if (await InUse.By(db, l => l.IngredientId == id, ingredient.Name, ct) is { } problem)
+            if (await InUse.By(db, db.RecipeIngredients.Where(l => l.IngredientId == id).Select(l => l.RecipeId), ingredient.Name, ct) is { } problem)
             {
                 return problem;
             }
@@ -77,13 +77,14 @@ internal static class IngredientEndpoints
         ingredient.Name = input.Name.Trim();
         ingredient.Plural = string.IsNullOrWhiteSpace(input.Plural) ? ingredient.Name : input.Plural.Trim();
         ingredient.Aisle = input.Aisle;
+        ingredient.Herb = input.Herb ?? ingredient.Herb;
     }
 
     private static async Task<IResult?> Check(IngredientInput input, int? id, KokenDb db, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(input.Name) || input.Name.Trim().Length > Limits.Name)
         {
-            return Problems.Refuse($"Geef het ingrediënt een naam van hooguit {Limits.Name} tekens.", "name");
+            return Problems.Refuse($"Geef het {(input.Herb == true ? "kruid" : "ingrediënt")} een naam van hooguit {Limits.Name} tekens.", "name");
         }
 
         if (input.Plural.Trim().Length > Limits.Name)
@@ -100,7 +101,7 @@ internal static class IngredientEndpoints
         // and not in SQLite, which does not fold "é" or "Ë".
         List<Ingredient> others = await db.Ingredients.AsNoTracking().Where(i => i.Id != id).ToListAsync(ct);
         return others.FirstOrDefault(i => SameName.Is(i.Name, i.Plural, input.Name, input.Plural)) is Ingredient same
-            ? Problems.Refuse($"Dit ingrediënt is er al, als '{same.Name}'.", "name")
+            ? Problems.Refuse(same.Herb ? $"Dit is er al, als kruid '{same.Name}'." : $"Dit ingrediënt is er al, als '{same.Name}'.", "name")
             : null;
     }
 }

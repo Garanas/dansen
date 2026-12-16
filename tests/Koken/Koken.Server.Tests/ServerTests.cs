@@ -82,6 +82,9 @@ public sealed class ServerTests
     private static async Task<IngredientDto> Ingredient(HttpClient client, string name, string plural = "") =>
         await Read(await client.PostAsJsonAsync(ApiRoutes.Ingredients.Base, new IngredientInput(name, plural, Aisles.All[0]), ApiJson.Default.IngredientInput), ApiJson.Default.IngredientDto);
 
+    private static async Task<ToolDto> Tool(HttpClient client, string name) =>
+        await Read(await client.PostAsJsonAsync(ApiRoutes.Tools.Base, new ToolInput(name), ApiJson.Default.ToolInput), ApiJson.Default.ToolDto);
+
     private static async Task<UnitDto> Unit(HttpClient client, string name) =>
         (await client.GetFromJsonAsync(ApiRoutes.Units.Base, ApiJson.Default.ListUnitDto))!.Single(u => u.Name == name);
 
@@ -124,6 +127,9 @@ public sealed class ServerTests
             await visitor.PostAsJsonAsync(ApiRoutes.Units.Base, new UnitInput("bosje", "bosjes", UnitKinds.Count, null), ApiJson.Default.UnitInput),
             await visitor.PutAsJsonAsync(ApiRoutes.Units.For(1), new UnitInput("bosje", "bosjes", UnitKinds.Count, null), ApiJson.Default.UnitInput),
             await visitor.DeleteAsync(ApiRoutes.Units.For(1)),
+            await visitor.PostAsJsonAsync(ApiRoutes.Tools.Base, new ToolInput("garde"), ApiJson.Default.ToolInput),
+            await visitor.PutAsJsonAsync(ApiRoutes.Tools.For(1), new ToolInput("garde"), ApiJson.Default.ToolInput),
+            await visitor.DeleteAsync(ApiRoutes.Tools.For(1)),
             await visitor.PostAsync(ApiRoutes.Photos.Base, new ByteArrayContent([1])),
         ];
         foreach (HttpResponseMessage response in tries)
@@ -233,6 +239,7 @@ public sealed class ServerTests
             (good with { Lines = [new(null, onion.Id, null, -1, "")] }, "Een hoeveelheid is meer dan nul, of leeg voor naar smaak."),
             (good with { Lines = [new(null, 999, null, 1, "")] }, "Een van de ingrediënten bestaat niet (meer)."),
             (good with { Lines = [new(null, onion.Id, 999, 1, "")] }, "Een van de eenheden bestaat niet (meer)."),
+            (good with { ToolIds = [999] }, "Een van de keukenspullen bestaat niet (meer)."),
             (good with { Steps = [new(null, "", null)] }, "Een stap heeft een tekst van hooguit 2000 tekens."),
             (good with { Photo = "../koken.db" }, "Een foto bestaat niet (meer): upload hem opnieuw."),
         ];
@@ -280,6 +287,48 @@ public sealed class ServerTests
         Assert.AreEqual("Deze eenheid is er al, als 'bosje'.", await Refused(await client.PostAsJsonAsync(ApiRoutes.Units.Base, new UnitInput("Bosjes", "", UnitKinds.Count, null), ApiJson.Default.UnitInput)));
         Assert.AreEqual("Hoeveel gram is dit?", await Refused(await client.PostAsJsonAsync(ApiRoutes.Units.Base, new UnitInput("pond", "", UnitKinds.Weight, null), ApiJson.Default.UnitInput)));
         Assert.AreEqual("Geef de eenheid een naam van één woord, hooguit 60 tekens.", await Refused(await client.PostAsJsonAsync(ApiRoutes.Units.Base, new UnitInput("flinke scheut", "", UnitKinds.Count, null), ApiJson.Default.UnitInput)));
+    }
+
+    [TestMethod]
+    public async Task AHerbIsAnIngredientInAListOfItsOwn()
+    {
+        HttpClient client = await Admin();
+        IngredientInput input = new("kaneel", "", Aisles.Herbs, true);
+        IngredientDto cinnamon = await Read(await client.PostAsJsonAsync(ApiRoutes.Ingredients.Base, input, ApiJson.Default.IngredientInput), ApiJson.Default.IngredientDto);
+        Assert.IsTrue(cinnamon.Herb);
+        UnitDto spoon = await Unit(client, "tl");
+        RecipeDto recipe = await Read(await Post(client, Input("Pap", new RecipeLineInput(null, cinnamon.Id, spoon.Id, 1, ""))), ApiJson.Default.RecipeDto);
+        Assert.AreEqual((cinnamon, spoon), (recipe.Lines.Single().Ingredient, recipe.Lines.Single().Unit));
+        Assert.AreEqual("Dit is er al, als kruid 'kaneel'.", await Refused(await client.PostAsJsonAsync(ApiRoutes.Ingredients.Base, input with { Herb = false }, ApiJson.Default.IngredientInput)));
+
+        // An app from before the herbs does not name the field: it stays a herb.
+        Assert.IsTrue((await Change(input with { Herb = null })).Herb);
+        Assert.IsFalse((await Change(input with { Herb = false })).Herb);
+
+        async Task<IngredientDto> Change(IngredientInput change) =>
+            await Read(await client.PutAsJsonAsync(ApiRoutes.Ingredients.For(cinnamon.Id), change, ApiJson.Default.IngredientInput), ApiJson.Default.IngredientDto);
+    }
+
+    [TestMethod]
+    public async Task ARecipeNamesItsToolsInOrder()
+    {
+        HttpClient client = await Admin();
+        ToolDto pan = await Tool(client, "grote pan"), whisk = await Tool(client, " garde "), blender = await Tool(client, "staafmixer");
+        Assert.AreEqual("garde", whisk.Name);
+        Assert.AreEqual("Dit keukenspul is er al, als 'garde'.", await Refused(await client.PostAsJsonAsync(ApiRoutes.Tools.Base, new ToolInput("Garde"), ApiJson.Default.ToolInput)));
+        CollectionAssert.AreEqual(new[] { whisk, pan, blender }, (await client.GetFromJsonAsync(ApiRoutes.Tools.Base, ApiJson.Default.ListToolDto))!);
+
+        RecipeDto soup = await Read(await Post(client, Input("Soep") with { ToolIds = [pan.Id, whisk.Id, pan.Id] }), ApiJson.Default.RecipeDto);
+        CollectionAssert.AreEqual(new[] { pan, whisk }, soup.Tools.ToArray());
+        soup = await Read(await Put(client, soup.Id, Input("Soep") with { ToolIds = [blender.Id, pan.Id] }), ApiJson.Default.RecipeDto);
+        CollectionAssert.AreEqual(new[] { blender, pan }, soup.Tools.ToArray());
+        // An app from before the tools does not name them: they stay.
+        soup = await Read(await Put(client, soup.Id, Input("Soep")), ApiJson.Default.RecipeDto);
+        CollectionAssert.AreEqual(new[] { blender, pan }, soup.Tools.ToArray());
+
+        Assert.AreEqual("'grote pan' wordt nog gebruikt: Soep.", await Refused(await client.DeleteAsync(ApiRoutes.Tools.For(pan.Id)), HttpStatusCode.Conflict));
+        Assert.AreEqual(HttpStatusCode.NoContent, (await client.DeleteAsync(ApiRoutes.Recipes.For(soup.Id))).StatusCode);
+        Assert.AreEqual(HttpStatusCode.NoContent, (await client.DeleteAsync(ApiRoutes.Tools.For(pan.Id))).StatusCode);
     }
 
     [TestMethod]
