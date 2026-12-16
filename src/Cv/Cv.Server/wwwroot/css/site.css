@@ -859,10 +859,11 @@ input[type="color"] {
   align-items: start;
   padding-top: 56px;
 }
-/* The line of jobs as a metro map. The main line comes out of the haze at the top: the career goes on. Jobs that
-   ran at the same time get a line of their own (Content/Sidings.cs), in the colour of a house in the town: it comes
-   from the top too while the job runs, or starts at its station, and bends back into the main line below the last
-   job it ran beside. A station is yellow while its job still runs. */
+/* The line of jobs as a metro map. The main line, on the right beside the jobs, comes out of the haze at the top:
+   the career goes on. Jobs that ran at the same time get a line of their own to the left of it (Content/Sidings.cs),
+   in the colour of a house in the town: it comes from the top too while the job runs, or starts at its station, and
+   bends back into the main line below the last job it ran beside. A station is yellow while its job still runs.
+   --at is where a lane is, seen from the left edge of a job: lane 0 furthest right. */
 .line {
   --gap: 16px;
   --x0: 8px;
@@ -874,10 +875,15 @@ input[type="color"] {
   position: relative;
   padding-left: var(--pad);
 }
+/* Declared where --lane is, so that each job and each line gets its own. */
+.line .item,
+.siding {
+  --at: calc(var(--x0) - var(--pad) + (var(--lanes, 1) - 1 - var(--lane, 0)) * var(--gap));
+}
 .track {
   position: absolute;
   z-index: 1;
-  left: var(--x0);
+  left: calc(var(--x0) + (var(--lanes, 1) - 1) * var(--gap));
   top: 0;
   bottom: 0;
   width: 4px;
@@ -892,7 +898,7 @@ input[type="color"] {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: calc(var(--x0) - var(--pad) + var(--lane) * var(--gap));
+  left: var(--at);
   width: 4px;
   border-radius: 2px;
   background: var(--c);
@@ -903,7 +909,7 @@ input[type="color"] {
 .siding[data-join] {
   bottom: 30px;
 }
-/* The bend back: a rounded corner, drawn mirrored so that it runs from this line to the main line. */
+/* The bend back: a rounded corner from this line to the middle of the main line, on its right. */
 .siding[data-join]::after {
   content: "";
   position: absolute;
@@ -914,8 +920,6 @@ input[type="color"] {
   border-bottom: 4px solid var(--c);
   border-left: 4px solid var(--c);
   border-bottom-left-radius: 14px;
-  transform: scaleX(-1);
-  transform-origin: 2px 0;
 }
 .section-head {
   position: relative;
@@ -988,7 +992,7 @@ input[type="color"] {
   content: "";
   position: absolute;
   z-index: 2;
-  left: calc(var(--x0) - var(--pad) + var(--lane, 0) * var(--gap) - 5px);
+  left: calc(var(--at) - 5px);
   top: 8px;
   width: 14px;
   height: 14px;
@@ -1002,7 +1006,7 @@ input[type="color"] {
 .line .item::after {
   content: "";
   position: absolute;
-  left: calc(var(--x0) - var(--pad) + var(--lane, 0) * var(--gap) + 9px);
+  left: calc(var(--at) + 9px);
   right: calc(100% + 8px);
   top: 14px;
   height: 2px;
