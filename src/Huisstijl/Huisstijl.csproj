@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+  <!-- The house style, to look at: every shared element and page design of Sites.Ui, in the colours of every site.
+       Only for the developer's own machine: no server, no image, never deployed. Start it with "dotnet watch". -->
+
+  <PropertyGroup>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Shared\Sites.Ui\Sites.Ui.csproj" />
+  </ItemGroup>
+
+  <!-- The source of every example, so the code shown is the code that runs (Services/ExampleSource.cs). -->
+  <ItemGroup>
+    <EmbeddedResource Include="Examples\**\*.razor" LogicalName="%(Filename).razor" />
+  </ItemGroup>
+
+  <!-- See the same target in DanceVisualiser.Viewer.csproj: the generated app.css is committed. -->
+  <Target Name="BuildTailwindCss" BeforeTargets="ResolveStaticWebAssetsInputs">
+    <PropertyGroup>
+      <TailwindCli Condition="'$(OS)' == 'Windows_NT'">$(MSBuildProjectDirectory)\..\..\tools\tailwindcss.exe</TailwindCli>
+      <TailwindCli Condition="'$(OS)' != 'Windows_NT'">$(MSBuildProjectDirectory)/../../tools/tailwindcss</TailwindCli>
+    </PropertyGroup>
+    <Exec Condition="Exists('$(TailwindCli)')"
+          Command="&quot;$(TailwindCli)&quot; -i &quot;$(MSBuildProjectDirectory)/Styles/app.css&quot; -o &quot;$(MSBuildProjectDirectory)/wwwroot/css/app.css&quot; --minify"
+          StandardOutputImportance="low" />
+  </Target>
+</Project>

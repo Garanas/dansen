@@ -1,0 +1,10 @@
+<div style="max-width: 320px"><Segmented Label="Weergave" Options="Views" @bind-Value="view" /></div>
+<Choices Label="Labels" Options="Labels" @bind-Values="labels" />
+
+@code {
+    private static readonly Choice<string>[] Views = [new("kaarten", "Kaarten"), new("rijen", "Rijen"), new("tijdlijn", "Tijdlijn")];
+    private static readonly Choice<string>[] Labels = [new("snel", "Snel klaar"), new("vega", "Vegetarisch"), new("oven", "Uit de oven"), new("gasten", "Voor gasten")];
+
+    private string view = "kaarten";
+    private IReadOnlyList<string> labels = ["vega"];
+}

@@ -1,0 +1,11 @@
+@* One element: when to use it, how it looks and its code. *@
+<section class="demo" id="@Item.Id">
+    <h2>@Item.Title</h2>
+    <p>@Item.Use</p>
+    <div class="demo-box @(Item.Bare ? "bare" : "")"><DynamicComponent Type="Item.Example" /></div>
+    <CodeView Example="Item.Example" />
+</section>
+
+@code {
+    [Parameter, EditorRequired] public Element Item { get; set; } = default!;
+}

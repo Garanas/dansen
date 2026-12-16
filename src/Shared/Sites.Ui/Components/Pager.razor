@@ -1,0 +1,17 @@
+@* At the end of a story: the one before and the one after. *@
+<nav class="pager" aria-label="@Label">
+    @if (Previous is not null)
+    {
+        <a href="@Previous.Href"><span class="faint small">← @Previous.Hint</span><b>@Previous.Title</b></a>
+    }
+    @if (Next is not null)
+    {
+        <a class="next" href="@Next.Href"><span class="faint small">@Next.Hint →</span><b>@Next.Title</b></a>
+    }
+</nav>
+
+@code {
+    [Parameter] public string Label { get; set; } = "Vorige en volgende";
+    [Parameter] public PagerLink? Previous { get; set; }
+    [Parameter] public PagerLink? Next { get; set; }
+}

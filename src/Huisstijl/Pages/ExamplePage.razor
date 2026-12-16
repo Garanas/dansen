@@ -1,0 +1,17 @@
+@page "/voorbeeld/{Id}"
+@layout ExampleLayout
+
+@* A page design on its own, as a site would show it. *@
+@if (Screen.All.FirstOrDefault(s => s.Id == Id) is { } screen)
+{
+    <PageTitle>@screen.Title · voorbeeld</PageTitle>
+    <DynamicComponent Type="screen.Example" />
+}
+else
+{
+    <div class="page-design canvas"><Problem Title="Dit voorbeeld bestaat niet">Ga terug naar Schermen.</Problem></div>
+}
+
+@code {
+    [Parameter] public string Id { get; set; } = "";
+}

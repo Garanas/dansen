@@ -1,0 +1,41 @@
+@layer components {
+  .btn-primary, .btn-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border-radius: 999px; padding: 8px 18px; font: 600 14px var(--font-sans); cursor: pointer; transition: .15s; text-decoration: none; white-space: nowrap; }
+  .btn-primary { border: 0; background: var(--th-primary); color: var(--th-on-primary); }
+  .btn-primary:hover { background: var(--th-primary-strong); }
+  .btn-primary:disabled { opacity: .5; cursor: not-allowed; }
+  .btn-secondary { border: 1px solid var(--th-edge); background: var(--th-raised); color: var(--th-ink); }
+  .btn-secondary:hover { border-color: var(--th-primary); }
+  .btn-secondary.danger:hover { border-color: var(--th-danger); color: var(--th-danger); }
+  .share svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .btn-primary.small, .btn-secondary.small { min-height: 34px; padding: 4px 14px; font-size: 13px; }
+  .btn-primary svg, .btn-secondary svg { width: 16px; height: 16px; fill: currentColor; }
+  :is(.btn-primary, .btn-secondary) svg.icon { fill: none; }
+  .x { border: 0; background: none; color: var(--th-ink-faint); cursor: pointer; font-size: 18px; min-width: 32px; min-height: 32px; border-radius: 8px; }
+  .x:hover { color: var(--th-primary); background: var(--th-raised); }
+  /* Tabs and segmented choices */
+  .tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+  .tab { flex: none; display: inline-flex; align-items: center; min-height: 40px; border-radius: 999px; padding: 6px 16px; color: var(--th-ink-muted); font-weight: 500; font-size: 14px; text-decoration: none; }
+  .tab:hover { background: var(--th-raised); color: var(--th-ink); }
+  .tab.on { background: var(--th-ink); color: var(--th-base); }
+  .segmented { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--th-raised); border: 1px solid var(--th-edge); }
+  .segmented button { flex: 1; min-height: 34px; border: 0; border-radius: 7px; background: transparent; color: var(--th-ink-muted); font: 500 13px var(--font-sans); padding: 0 10px; cursor: pointer; white-space: nowrap; }
+  .segmented button.on { background: var(--th-surface); color: var(--th-primary); box-shadow: 0 1px 0 var(--th-edge); }
+  .seg { display: inline-flex; align-items: center; min-height: 32px; border-radius: 999px; border: 1px solid var(--th-edge); background: var(--th-raised); color: var(--th-ink); padding: 0 12px; font-size: 13px; text-decoration: none; }
+  a.seg:hover { border-color: var(--th-primary); color: var(--th-primary); }
+  .seg.disabled { color: var(--th-ink-faint); border-style: dashed; }
+  .choices { display: flex; flex-wrap: wrap; gap: 6px; }
+  .choices button { min-height: 34px; border: 1px solid var(--th-edge); border-radius: 999px; background: var(--th-raised); color: var(--th-ink-muted); font: 500 13px var(--font-sans); padding: 4px 12px; cursor: pointer; }
+  .choices button:hover { border-color: var(--th-primary); color: var(--th-ink); }
+  .choices button.on { border-color: var(--th-primary); background: var(--th-soft); color: var(--th-soft-ink); font-weight: 600; }
+  .small-choices button { min-height: 30px; font-size: 12px; padding: 2px 10px; }
+  .seg.small { min-height: 26px; padding: 0 10px; font-size: 12px; }
+  button.seg { font-family: inherit; cursor: pointer; }
+  button.seg:hover { border-color: var(--th-primary); }
+  .seg.on { background: var(--th-ink); border-color: var(--th-ink); color: var(--th-base); }
+  a.seg.on:hover { color: var(--th-base); }
+
+  .btn-danger { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border: 0; border-radius: var(--r-pill); padding: 8px 18px; background: var(--th-danger); color: var(--th-base); font: 600 14px var(--font-sans); cursor: pointer; text-decoration: none; transition: .15s; }
+  .btn-danger:hover { filter: brightness(1.1); }
+  .btn-secondary:disabled { opacity: .5; cursor: not-allowed; }
+  .tab-count { margin-left: 6px; font-size: var(--fs-tiny); opacity: .75; font-variant-numeric: tabular-nums; }
+}

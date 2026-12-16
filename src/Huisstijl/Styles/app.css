@@ -1,0 +1,45 @@
+/* Huisstijl shows the shared styles with the accent of every site, so it imports them all. Its own classes are only
+   for showing: the box around an example, the colour swatches, the frame of a page design. */
+@import "tailwindcss";
+@import "../../Shared/Sites.Ui/Styles/index.css";
+@import "../../Dansen/DanceVisualiser.Viewer/Styles/accent.css";
+@import "../../Koken/Koken.Viewer/Styles/accent.css";
+@import "./accent-gitaar.css";
+@import "./accent-cv.css";
+@source "../**/*.razor";
+@source "../wwwroot/index.html";
+
+@layer components {
+  .site-pick { width: auto; min-height: 44px; border-radius: 999px; padding-inline: 16px 10px; font-size: 14px; background: var(--th-surface); }
+
+  /* An example: what it looks like, then its code */
+  .demo { display: grid; gap: 10px; scroll-margin-top: 96px; }
+  .demo h2 { font-size: var(--fs-h3); }
+  .demo > p { color: var(--th-ink-muted); max-width: 64ch; }
+  .demo-box { border: 1px solid var(--th-edge); border-radius: var(--r-l) var(--r-l) 0 0; padding: 24px; display: grid; gap: 16px; background: var(--th-base); overflow: clip; contain: layout; }
+  .demo-box.bare { padding: 0; }
+  .demo-box + .fold { margin-top: -10px; border-radius: 0 0 var(--r-l) var(--r-l); border-top: 0; }
+  .code { margin: 0; max-height: 460px; overflow: auto; border-radius: var(--r-m); background: var(--th-raised); padding: 14px 16px; font-size: 13px; line-height: 1.55; tab-size: 4; }
+  .code code { background: none; padding: 0; font-size: inherit; }
+  .elements { display: grid; gap: var(--sp-6); }
+
+  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  .swatch { display: grid; gap: 2px; font-size: 13px; }
+  .swatch i { height: 64px; border-radius: var(--r-m); border: 1px solid var(--th-edge); margin-bottom: 4px; }
+  .size-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; padding-block: 10px; border-top: 1px solid var(--th-edge); }
+  .size-row code { flex: none; width: 92px; background: none; padding: 0; }
+  .space-row { display: flex; align-items: center; gap: 16px; font-size: 14px; }
+  .space-row i { height: 16px; background: var(--th-primary); border-radius: 3px; }
+  .corner { display: grid; place-items: center; width: 130px; height: 84px; border: 1px solid var(--th-edge); background: var(--th-surface); font-size: 13px; }
+  .width-bar { border: 1px solid color-mix(in srgb, var(--th-primary) 40%, transparent); background: var(--th-soft); color: var(--th-soft-ink); padding: 12px; font-size: 14px; font-weight: 600; text-align: center; }
+
+  /* A page design in a frame, at the width of a real screen */
+  .screen-frame { border: 1px solid var(--th-edge); border-radius: var(--r-l); background: var(--th-raised); overflow: hidden; }
+  .screen-frame iframe { display: block; margin-inline: auto; border: 0; background: var(--th-base); transform-origin: 0 0; }
+  .screen-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 20px; }
+  .wire { width: 100%; height: 100%; padding: 16px; }
+  .wire .a { fill: var(--th-primary); }
+  .wire .b { fill: color-mix(in srgb, var(--th-ink) 26%, transparent); }
+  .wire .c { fill: color-mix(in srgb, var(--th-primary) 26%, var(--th-surface)); }
+  .wire .d { fill: var(--th-surface); stroke: var(--th-edge); }
+}

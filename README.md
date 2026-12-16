@@ -41,7 +41,8 @@ Mijn cv met handige tools voor ontwikkelaars, voor jipwijnia.nl zelf, staat in [
 |---|---|
 | `src/Dansen/DanceVisualiser.Choreography` | Het model, de YAML-lezer en -schrijver, de controle van pasjes en de engine die tellen omzet in bewegingen. Draait in de browser en op de server. |
 | `src/Dansen/DanceVisualiser.Viewer` | De Blazor WebAssembly-app. `wwwroot/js/stage.js` tekent en speelt af; Tailwind CSS v4. |
-| `src/Shared/` | Wat elke site nodig heeft en niet van Dansen is: aanmelden, beveiligingsheaders, foto's en de dagelijkse databasekopie. |
+| `src/Shared/` | Wat elke site nodig heeft en niet van Dansen is: aanmelden, beveiligingsheaders, foto's, de dagelijkse databasekopie, en de huisstijl (`Sites.Ui`). |
+| `src/Huisstijl` | Laat de huisstijl zien: alle elementen en schermontwerpen, in de kleur van elke site. Alleen lokaal: `dotnet watch --project src/Huisstijl`. |
 | `src/Dansen/DanceVisualiser.Server` | ASP.NET Core: serveert de app, `/api/catalog` (de pasjes), de API's voor lessen, dagboek, profiel en foto's, en het inloggen. |
 | `tests/…` | MSTest: de engine en elk pasje, en de server van begin tot eind. |
 

@@ -1,0 +1,14 @@
+<div>
+    <label class="check"><input type="checkbox" checked /> Laat de tijden zien</label>
+    <label class="check"><input type="checkbox" /> Reken om naar kopjes</label>
+</div>
+<fieldset>
+    <legend>Volgorde</legend>
+    <label class="check"><input type="radio" name="volgorde" checked /> Nieuwste eerst</label>
+    <label class="check"><input type="radio" name="volgorde" /> Op naam</label>
+</fieldset>
+<Field Label="@($"Pittigheid: {heat} van 5")"><input type="range" min="0" max="5" @bind="heat" @bind:event="oninput" /></Field>
+
+@code {
+    private int heat = 2;
+}

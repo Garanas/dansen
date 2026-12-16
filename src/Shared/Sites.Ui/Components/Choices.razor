@@ -1,0 +1,20 @@
+@typeparam TValue
+
+@* Pills to filter with: any number may be on, none means everything. *@
+<div class="choices" role="group" aria-label="@Label">
+    @foreach (Choice<TValue> option in Options)
+    {
+        bool on = Values.Contains(option.Value);
+        <button type="button" class="@(on ? "on" : "")" aria-pressed="@(on ? "true" : "false")" @onclick="() => ToggleAsync(option.Value)">@option.Text</button>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter, EditorRequired] public IReadOnlyList<Choice<TValue>> Options { get; set; } = [];
+    [Parameter] public IReadOnlyList<TValue> Values { get; set; } = [];
+    [Parameter] public EventCallback<IReadOnlyList<TValue>> ValuesChanged { get; set; }
+
+    private Task ToggleAsync(TValue value) =>
+        ValuesChanged.InvokeAsync(Values.Contains(value) ? Values.Where(v => !EqualityComparer<TValue>.Default.Equals(v, value)).ToList() : [.. Values, value]);
+}

@@ -1,0 +1,17 @@
+@typeparam TValue
+
+@* Two to four choices of which exactly one holds, such as a view. More, or longer words: a select. *@
+<div class="segmented" role="group" aria-label="@Label">
+    @foreach (Choice<TValue> option in Options)
+    {
+        bool on = EqualityComparer<TValue>.Default.Equals(option.Value, Value);
+        <button type="button" class="@(on ? "on" : "")" aria-pressed="@(on ? "true" : "false")" @onclick="() => ValueChanged.InvokeAsync(option.Value)">@option.Text</button>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter, EditorRequired] public IReadOnlyList<Choice<TValue>> Options { get; set; } = [];
+    [Parameter] public TValue? Value { get; set; }
+    [Parameter] public EventCallback<TValue> ValueChanged { get; set; }
+}

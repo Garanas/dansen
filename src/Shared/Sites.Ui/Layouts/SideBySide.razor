@@ -1,0 +1,14 @@
+@* Two things that belong together, usually a picture and text. They stack where the room they get is too narrow, the
+   first on top; Flip puts the first at the right on a wide screen, to alternate down a page. *@
+<div class="side-by-side @(Flip ? "flip" : "") @(Top ? "top" : "") @(Ratio switch { Split.FirstWide => "first-wide", Split.SecondWide => "second-wide", _ => "" })">
+    <div class="side-by-side-in"><div>@First</div><div>@Second</div></div>
+</div>
+
+@code {
+    [Parameter] public Split Ratio { get; set; }
+    [Parameter] public bool Flip { get; set; }
+    /// <summary>Both start at the top, for text beside text; otherwise they are centred on each other.</summary>
+    [Parameter] public bool Top { get; set; }
+    [Parameter, EditorRequired] public RenderFragment? First { get; set; }
+    [Parameter, EditorRequired] public RenderFragment? Second { get; set; }
+}

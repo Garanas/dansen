@@ -1,0 +1,19 @@
+@* A part of a page with its own heading, and perhaps a link to all of it at the right. *@
+<section class="page-section at-@Size.ToString().ToLowerInvariant()" aria-label="@Title">
+    <div class="row between">
+        <h2 class="section-title">@Title</h2>
+        @if (Href is not null)
+        {
+            <a class="go" href="@Href">@Go</a>
+        }
+    </div>
+    @ChildContent
+</section>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public Breadth Size { get; set; } = Breadth.Wide;
+    [Parameter] public string? Href { get; set; }
+    [Parameter] public string Go { get; set; } = "Alles bekijken";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

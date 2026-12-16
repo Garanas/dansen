@@ -1,0 +1,32 @@
+@inject NavigationManager Nav
+
+@* A friendly dead end, for a page that does not exist, a load that failed or no connection: the site's own
+   drawing, what happened, and a way on. *@
+<section class="problem-body" role="@(Kind == ProblemKind.NotFound ? null : "alert")">
+    @Art
+    <h1>@Title</h1>
+    <p class="lead">@ChildContent</p>
+    <div class="problem-actions">
+        @if (Kind != ProblemKind.NotFound)
+        {
+            <button type="button" class="btn-primary" @onclick="() => Nav.Refresh(forceReload: true)">Opnieuw proberen</button>
+        }
+        @if (Actions is not null)
+        {
+            @Actions
+        }
+        else
+        {
+            <a class="btn-secondary" href="">Naar de voorpagina</a>
+        }
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public ProblemKind Kind { get; set; } = ProblemKind.NotFound;
+    [Parameter] public RenderFragment? Art { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    /// <summary>Where to go instead; the home page when left out.</summary>
+    [Parameter] public RenderFragment? Actions { get; set; }
+}

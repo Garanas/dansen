@@ -1,0 +1,23 @@
+@* A label, the control, and below it a hint or what is wrong with it. *@
+<label class="field @(Error is null ? "" : "wrong") @Class">
+    <span>@Label@(Optional ? " (mag leeg)" : "")</span>
+    @ChildContent
+    @if (Error is not null)
+    {
+        <small class="error" role="alert">@Error</small>
+    }
+    else if (Hint is not null)
+    {
+        <small class="faint">@Hint</small>
+    }
+</label>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public string? Hint { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public bool Optional { get; set; }
+    /// <summary>"wide" in a form-grid takes the whole row.</summary>
+    [Parameter] public string Class { get; set; } = "";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

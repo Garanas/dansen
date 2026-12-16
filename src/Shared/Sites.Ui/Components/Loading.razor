@@ -1,0 +1,47 @@
+@inject IJSRuntime JS
+
+@* Shown while a page loads its data, or when it could not: without a connection that is what it says, otherwise
+   the page's own sentence ("Het recept kon niet geladen worden.") and a hint why. It fades in after a moment, so a
+   quick load shows nothing at all. *@
+@if (Error is null)
+{
+    <section class="loading" role="status">
+        @if (Art is null)
+        {
+            <span class="loading-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        }
+        else
+        {
+            @Art
+        }
+        <p>Laden…</p>
+    </section>
+}
+else if (offline)
+{
+    <Problem Kind="ProblemKind.Offline" Title="Geen verbinding">
+        Je lijkt offline te zijn. Zodra je weer verbinding hebt, kun je het opnieuw proberen.
+    </Problem>
+}
+else
+{
+    <Problem Kind="ProblemKind.Failed" Title="Er ging iets mis">
+        @Error Misschien wordt de site net bijgewerkt; probeer het over een minuutje nog eens.
+    </Problem>
+}
+
+@code {
+    [Parameter] public string? Error { get; set; }
+    /// <summary>The site's own animation; three dots when left out.</summary>
+    [Parameter] public RenderFragment? Art { get; set; }
+
+    private bool offline;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Error is not null)
+        {
+            offline = !await JS.InvokeAsync<bool>("sitesUi.online");
+        }
+    }
+}

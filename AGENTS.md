@@ -13,7 +13,8 @@ follow). Each site has its own folders, `src/<Site>/` and `tests/<Site>/`, its o
 (built from the repository root) and its own image; `tools/`, the package versions and the solution are
 shared, and so is the server code in `src/Shared/` (below). Koken, the recipes site being built, has its own guide:
 [`src/Koken/AGENTS.md`](src/Koken/AGENTS.md). So has the cv on jipwijnia.nl itself, with its tools:
-[`src/Cv/AGENTS.md`](src/Cv/AGENTS.md). The rest is about Dansen.
+[`src/Cv/AGENTS.md`](src/Cv/AGENTS.md), and so does Huisstijl, the local app that shows the house style:
+[`src/Huisstijl/AGENTS.md`](src/Huisstijl/AGENTS.md). The rest is about Dansen.
 
 ## Shared by every site
 
@@ -21,6 +22,7 @@ shared, and so is the server code in `src/Shared/` (below). Koken, the recipes s
 |---|---|
 | `src/Shared/Sites.Api` | What every site's app and server say to each other: the sign-in, photo and refusal DTOs, and their routes (`SharedRoutes`, passed on by the site's own `ApiRoutes`), and `PlainText.Fold` to compare text without accents. Trimmable, no packages. |
 | `src/Shared/Sites.Server` | `AddSite` and `UseSite` (`SiteSetup.cs`): the data folder, the administrator's sign-in with its rate limit, security headers, static files. Also the photos (`PhotoStore`, `PhotoEndpoints`), the daily database copy (`DatabaseBackup`), `Problems.Refuse`, `Slug`, and the pages for search engines and link previews (`PageHead`, `SitePages`: the head in index.html, robots.txt, the sitemap). |
+| `src/Shared/Sites.Ui` | The house style: colours, type and spacing as `--th-*`, `--fs-*`, `--sp-*` and `--r-*` (`Styles/`), fonts, the elements (`Components/`) and page designs (`Layouts/`). See them all in Huisstijl; what was decided is in [`docs/Huisstijl/plan.md`](docs/Huisstijl/plan.md). |
 
 - Nothing in `src/Shared/` names a site. What differs is in the site's `Site` record (Dansen:
   `DansenSite.cs`): its name, its development password and the hosts its CSP allows.
@@ -28,6 +30,13 @@ shared, and so is the server code in `src/Shared/` (below). Koken, the recipes s
   site that is live: the administrator is signed out and older copies are no longer cleaned up.
 - Every site's Dockerfile copies `src/Shared/`, its project files before the restore as well.
 - A change here reaches a site only when that site is released.
+- **Before making a component or a page, look in Huisstijl.** What a second site could use goes into `Sites.Ui`.
+- A site imports `Sites.Ui/Styles/index.css` in its own `Styles/app.css`, sets `data-site` in its index.html and
+  chooses five accent colours in `Styles/accent.css`, nothing else. An error is `--th-danger`, never the accent.
+- A change to `Sites.Ui/Styles` changes the generated `app.css` of every site that uses it: build the solution and
+  commit them all.
+- Class names must not be Tailwind utilities (`table`, `container`, `filter`, `grid`), which would style them too.
+- Worktrees go in `.wt/` (gitignored); copy `tools/tailwindcss.exe` there, or `app.css` is not rebuilt.
 
 ## Layout
 
@@ -171,7 +180,8 @@ generated file is committed (CI and Docker have no Tailwind CLI): after changing
 - **Styling: variant A ("Licht en rustig").** Warm neutrals, one red accent, leader blue
   (`--viz-1`), follower pink (`--viz-5`), Bricolage Grotesque for headings and counts, Inter for text,
   rounded cards, pill navigation, light/dark/auto toggle and no other theme choice. Use the `--th-*`
-  tokens from `Styles/app.css`; `stage.js` reads the same variables. Friendly, not nerdy: no
+  tokens from `Sites.Ui/Styles/tokens.css` (the red is in `Styles/accent.css`, the rest of `Styles/app.css` is only
+  Dansen's); `stage.js` reads the same variables. Friendly, not nerdy: no
   "visualiser" in visible text.
 - **Service worker** (`wwwroot/service-worker.js`): network only, so every visit gets the newest
   deploy; files without a hash in their name are revalidated, no offline cache and no manifest (the

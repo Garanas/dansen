@@ -1,0 +1,35 @@
+<WorkPage Title="Tomatensoep" Lead="Met geroosterde paprika." AsideLabel="Ingrediënten" AsideFirst="true">
+    <Crumbs><Breadcrumbs Items="@([new("Recepten", "voorbeeld/overzicht"), new("Tomatensoep")])" /></Crumbs>
+    <Meta><span><Icon Name="tijd" /> 45 minuten</span><span><Icon Name="persoon" /> @people personen</span></Meta>
+    <Actions><ShareButton Title="Tomatensoep" /></Actions>
+    <ChildContent>
+        <Photo Src="img/kom.svg" Alt="Een kom tomatensoep" Ratio="16 / 9" />
+        <h2 class="section-title">Zo maak je het</h2>
+        <ol class="how-to">
+            <li><b>Rooster de paprika</b><p class="muted">Op 220 graden, tot de schil zwart ziet. Laat afkoelen onder een schaal en trek de schil eraf.</p></li>
+            <li><b>Fruit de ui en knoflook</b><p class="muted">Op laag vuur in de olie, tot de ui glazig is.</p></li>
+            <li><b>Voeg tomaat en bouillon toe</b><p class="muted">Breng aan de kook en laat een kwartier zachtjes pruttelen.</p></li>
+            <li><b>Pureer en proef</b><p class="muted">Pas nu zout en peper erbij.</p></li>
+        </ol>
+    </ChildContent>
+    <Aside>
+        <section class="card">
+            <h2>Ingrediënten</h2>
+            <Segmented Label="Aantal personen" Options="Sizes" @bind-Value="people" />
+            <div>
+                @foreach ((double amount, string unit, string name) in Ingredients)
+                {
+                    <label class="check"><input type="checkbox" /> <span><b>@((amount * people / 4).ToString("0.#").Replace('.', ','))@unit</b> @name</span></label>
+                }
+            </div>
+            <button type="button" class="btn-primary">Zet op de lijst</button>
+        </section>
+    </Aside>
+</WorkPage>
+
+@code {
+    private static readonly Choice<int>[] Sizes = [new(2, "2"), new(4, "4"), new(6, "6")];
+    private static readonly (double, string, string)[] Ingredients = [(1, " kg", "tomaten"), (2, "", "rode paprika's"), (2, "", "uien"), (2, " tenen", "knoflook"), (750, " ml", "bouillon"), (2, " el", "olijfolie")];
+
+    private int people = 4;
+}

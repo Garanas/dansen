@@ -1,0 +1,13 @@
+/* The house style of every site: import this after "tailwindcss" in the site's Styles/app.css, then the site's
+   own accent.css and its own classes (a later rule of the same weight wins). docs/Huisstijl/plan.md says what is
+   fixed and what a site may choose. */
+@import "./tokens.css";
+@import "./base.css";
+@import "./frame.css";
+@import "./text.css";
+@import "./actions.css";
+@import "./forms.css";
+@import "./content.css";
+@import "./messages.css";
+@import "./layouts.css";
+@source "../**/*.razor";

@@ -1,0 +1,29 @@
+@inherits LayoutComponentBase
+@inject SiteChoice Site
+@implements IDisposable
+
+<a class="skip" href="#main">Naar de inhoud</a>
+<SiteHeader Name="Huisstijl">
+    <Mark><svg class="logo-mark" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2.5" /><rect x="13" y="3" width="8" height="8" rx="4" /><rect x="3" y="13" width="8" height="8" rx="4" /><rect x="13" y="13" width="8" height="8" rx="2.5" /></svg></Mark>
+    <ChildContent>
+        <NavLink class="nav-link" href="stijl">Stijl</NavLink>
+        <NavLink class="nav-link" href="elementen">Elementen</NavLink>
+        <NavLink class="nav-link" href="schermen">Schermen</NavLink>
+        <NavLink class="nav-link" href="sites">Sites</NavLink>
+    </ChildContent>
+    <End>
+        <select class="input site-pick" aria-label="Toon in de kleuren van" value="@Site.Current.Id" @onchange="e => Site.SetAsync((string)e.Value!)">
+            @foreach (SiteInfo site in SiteInfo.All)
+            {
+                <option value="@site.Id">@site.Name</option>
+            }
+        </select>
+    </End>
+</SiteHeader>
+<main id="main" class="main">@Body</main>
+
+@code {
+    protected override void OnInitialized() => Site.Changed += StateHasChanged;
+
+    public void Dispose() => Site.Changed -= StateHasChanged;
+}

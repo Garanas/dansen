@@ -1,0 +1,18 @@
+@page "/sites"
+@inject SiteChoice Choice
+
+<PageTitle>Sites · Huisstijl</PageTitle>
+<OverviewPage Title="Sites" Lead="Dezelfde onderdelen, elk met een eigen accent. Meer dan vijf kleuren, een logo en wat eigen onderdelen kiest een site niet.">
+    <div class="entry-cards">
+        @foreach (SiteInfo site in SiteInfo.All)
+        {
+            <section class="card" data-site="@site.Id" aria-label="@site.Name">
+                <div class="row between"><span class="logo"><SiteMark Site="site" /><b>@site.Name</b></span><span class="badge">@site.State</span></div>
+                <p class="muted">@site.About</p>
+                <div class="row"><span class="btn-primary">Bewaar</span><span class="badge accent">@site.Accent</span><span class="link">Een link</span></div>
+                <dl class="pairs"><dt>Accent</dt><dd>@site.Accent</dd><dt>Eigen</dt><dd>@site.Extra</dd></dl>
+                <div><button type="button" class="btn-secondary small" @onclick="() => Choice.SetAsync(site.Id)">Toon alles in deze kleur</button></div>
+            </section>
+        }
+    </div>
+</OverviewPage>

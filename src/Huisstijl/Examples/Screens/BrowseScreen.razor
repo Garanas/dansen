@@ -1,0 +1,54 @@
+<BrowsePage Title="Akkoorden" Lead="Kies een akkoord om de greep te zien." ActiveFilters="kinds.Count + roots.Count" Details="chosen is null ? null : Chosen">
+    <Filters>
+        <SearchField Label="Zoek een akkoord" Placeholder="Am, G7…" @bind-Value="text" />
+        <div class="field"><span>Grondtoon</span><Choices Label="Grondtoon" Options="Roots" @bind-Values="roots" /></div>
+        <div class="field"><span>Soort</span><Choices Label="Soort" Options="Kinds" @bind-Values="kinds" /></div>
+    </Filters>
+    <ChildContent>
+        <p class="faint small">@Found.Count van @Chords.Length akkoorden</p>
+        @if (Found.Count == 0)
+        {
+            <EmptyState Title="Geen akkoord gevonden">Zet een filter uit, of zoek op een andere naam.</EmptyState>
+        }
+        else
+        {
+            <ul class="rows">
+                @foreach (Chord c in Found)
+                {
+                    <li @key="c">
+                        <span class="row-text"><b>@c.Name</b><span class="faint small">@c.Full</span></span>
+                        <code>@c.Grip</code>
+                        <button type="button" class="btn-secondary small" aria-label="@($"Bekijk {c.Name}")" aria-pressed="@(c == chosen ? "true" : "false")" @onclick="() => chosen = c">Bekijk</button>
+                    </li>
+                }
+            </ul>
+        }
+    </ChildContent>
+</BrowsePage>
+
+@code {
+    private sealed record Chord(string Name, string Full, string Root, string Kind, string Grip);
+
+    private static readonly Choice<string>[] Roots = [new("A", "A"), new("C", "C"), new("D", "D"), new("E", "E"), new("G", "G")];
+    private static readonly Choice<string>[] Kinds = [new("majeur", "Majeur"), new("mineur", "Mineur"), new("septiem", "Septiem")];
+    private static readonly Chord[] Chords =
+    [
+        new("Em", "E mineur", "E", "mineur", "022000"), new("Am", "A mineur", "A", "mineur", "x02210"), new("Dm", "D mineur", "D", "mineur", "xx0231"),
+        new("E", "E majeur", "E", "majeur", "022100"), new("A", "A majeur", "A", "majeur", "x02220"), new("D", "D majeur", "D", "majeur", "xx0232"),
+        new("G", "G majeur", "G", "majeur", "320003"), new("C", "C majeur", "C", "majeur", "x32010"),
+        new("G7", "G septiem", "G", "septiem", "320001"), new("E7", "E septiem", "E", "septiem", "020100"),
+    ];
+
+    private string text = "";
+    private IReadOnlyList<string> roots = [], kinds = [];
+    private Chord? chosen = Chords[0];
+
+    private List<Chord> Found => [.. Chords.Where(c => (roots.Count == 0 || roots.Contains(c.Root)) && (kinds.Count == 0 || kinds.Contains(c.Kind)) && (c.Name + " " + c.Full).Contains(text, StringComparison.OrdinalIgnoreCase))];
+
+    private RenderFragment Chosen =>
+        @<section class="card">
+            <div class="row between nowrap"><h2>@chosen!.Name</h2><button type="button" class="round small" aria-label="Sluiten" title="Sluiten" @onclick="() => chosen = null"><Icon Name="sluit" /></button></div>
+            <dl class="pairs"><dt>Naam</dt><dd>@chosen.Full</dd><dt>Greep</dt><dd><code>@chosen.Grip</code></dd></dl>
+            <p class="muted">Van de dikste naar de dunste snaar: het cijfer is de fret, een x sla je niet aan.</p>
+        </section>;
+}

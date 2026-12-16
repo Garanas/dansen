@@ -1,0 +1,14 @@
+@* Two things next to each other, a row per subject. On a narrow screen the subject gets a line of its own and the two
+   stay side by side below it, so they can still be compared. *@
+<div class="comparison" role="table" aria-label="@Label">
+    <div class="comparison-head" role="row"><span role="columnheader"><span class="sr-only">Onderwerp</span></span><div role="columnheader">@Left</div><div role="columnheader">@Right</div></div>
+    @ChildContent
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter, EditorRequired] public RenderFragment? Left { get; set; }
+    [Parameter, EditorRequired] public RenderFragment? Right { get; set; }
+    /// <summary>ComparisonRows.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}
