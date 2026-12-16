@@ -1,0 +1,91 @@
+# Dansen
+
+Mijn ervaringen met dansen. Ik leer salsa en bachata, en houd hier bij wat ik leer en meemaak: de
+lessen, de feesten, de workshops en de avonden oefenen thuis. Elk pasje staat erbij als
+bovenaanzicht van de dansvloer, tel voor tel, zodat ik (en wie meeleest) kan zien waar de voeten van
+de leider en de volger heen gaan. Draait op [dansen.jipwijnia.nl](https://dansen.jipwijnia.nl).
+
+Het is geen lesmethode voor iedereen, maar een persoonlijk dansdagboek met de pasjes als bewijs.
+
+## Wat er op de site staat
+
+| Pagina | Wat |
+|---|---|
+| `/` | De voorpagina: wie ik ben, een deur naar het dagboek en naar elke dansstijl, mijn laatste momenten en de tip die het langst bleef hangen. |
+| `/dagboek` | Alles op een tijdlijn: lessen, feesten, workshops en oefenen. Elk moment heeft een eigen pagina (`/dagboek/{slug}`) met het verhaal, een foto en de pasjes van die dag. |
+| `/stijlen`, `/salsa`, … | De dansstijlen, met per stijl alles bij elkaar: de pasjes (`/salsa/pasjes/{id}`) en de lessen (`/salsa/lessen/{id}`), met de tips van de docent. |
+| `/oefenen` | De vloer om pasjes af te spelen en mee te oefenen. |
+| `/tips` | Alle tips en uitspraken die ik onderweg kreeg. |
+| `/plekken` | De dansscholen, zalen en cafés waar ik dans, op een kaart, met per plek wat ik er meemaakte. |
+| `/muziek` | Nummers en playlists op YouTube, Spotify en Tidal om op te dansen, per dans en met mijn eigen labels. |
+| `/uitleg`, `/editor` | Zo lees je de voetjes, en zo zet ik een pasje in elkaar. |
+| `/beheer` | Waar ik het dagboek, de lessen, de tips, de plekken, de muziek en de kop van de voorpagina bijhoud (achter een wachtwoord). |
+
+## Waar de inhoud staat
+
+- **Pasjes, dansstijlen en combinaties** staan als YAML in [`content/`](content/README.md) en gaan via
+  source control. Nieuwe pasjes maak ik in de editor op de site, die het bestand schrijft.
+- **Het dagboek, de lessen, de tips, de plekken, de muziek en de kop van de voorpagina** staan in een SQLite-database op
+  de server, de **foto's** in de map `photos/` ernaast. Iedereen kan ze lezen; alleen de beheerder
+  past ze aan.
+- **De kaart** is [Leaflet](https://leafletjs.com) (in `wwwroot/lib/leaflet`, BSD-2) met tegels van
+  OpenStreetMap. Een adres zoeken bij een nieuwe plek gaat via Nominatim, vanuit de browser van de
+  beheerder.
+
+## Opbouw
+
+Dansen is een van de sites in deze repository; wat ze delen staat in de [README van de
+repository](../../README.md).
+
+| Project | Wat het doet |
+|---|---|
+| `src/Dansen/DanceVisualiser.Choreography` | Het model, de YAML-lezer en -schrijver, de controle van pasjes en de engine die tellen omzet in bewegingen. Draait in de browser en op de server. |
+| `src/Dansen/DanceVisualiser.Viewer` | De Blazor WebAssembly-app. `wwwroot/js/stage.js` tekent en speelt af; Tailwind CSS v4. |
+| `src/Dansen/DanceVisualiser.Server` | ASP.NET Core: serveert de app, `/api/catalog` (de pasjes) en de API's voor lessen, dagboek, profiel, plekken, muziek en tips. Inloggen, foto's en de databasekopie komen uit `src/Shared/`. |
+| `tests/Dansen/…` | MSTest: de engine en elk pasje, en de server van begin tot eind. |
+
+## Lokaal draaien
+
+Vanuit de root van de repository:
+
+```
+dotnet tool restore
+dotnet watch --project src/Dansen/DanceVisualiser.Server
+```
+
+In Development staan de database, de foto's en de sleutels in `src/Dansen/DanceVisualiser.Server/dev-data/`,
+komen er voorbeeldlessen, verzonnen dagboekmomenten en een verzonnen profiel bij (alleen in een lege
+tabel), en is het beheerderswachtwoord `oefenen-thuis`. Op productie begint alles leeg: daar vul ik
+de echte inhoud in op `/beheer`.
+
+De CSS en de tests werken zoals bij elke site: zie de [README van de repository](../../README.md#lokaal-draaien).
+Een databasemigratie maak je met:
+
+```
+dotnet ef migrations add <Naam> --project src/Dansen/DanceVisualiser.Server --output-dir Data/Migrations
+```
+
+## Beheerderswachtwoord
+
+De server bewaart alleen een hash, in de instelling `Admin:PasswordHash` (op de VPS de
+omgevingsvariabele `ADMIN__PASSWORDHASH`). Maak er een met:
+
+```
+dotnet run --project src/Dansen/DanceVisualiser.Server -- hash-password
+# of met de image:
+docker run --rm -it ghcr.io/garanas/dansen hash-password
+```
+
+Zonder hash kan niemand inloggen; de site werkt verder gewoon. Inloggen is beperkt tot tien
+pogingen per minuut per adres.
+
+## Uitrollen
+
+`git push origin main:deploy/production` test alles, bouwt de image `ghcr.io/garanas/dansen` en laat de
+VPS hem binnenhalen via de deploy-sleutel die alleen `dance-deploy` mag draaien. Het environment
+`production` hoort de secrets `DEPLOY_SSH_KEY`, `DEPLOY_HOST` en `DEPLOY_KNOWN_HOSTS` te hebben. De
+commit die live staat, staat in de footer.
+
+De database en de foto's staan op het volume `/data` in de container; een nieuwe image laat ze
+staan en voert bij het starten de migraties uit. Neem bij een back-up dus de hele map mee, niet
+alleen `dansen.db`.
