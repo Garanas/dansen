@@ -1,0 +1,57 @@
+/* What only the lorem ipsum tool needs, below site.css. */
+/* A small page to judge; without JavaScript both stand side by side. */
+.lorem-pages {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  gap: 14px;
+}
+.lorem-page {
+  position: relative;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  width: min(100%, 460px);
+  justify-self: center;
+  padding: 24px 28px;
+  border: 1px solid var(--th-edge);
+  border-radius: 4px;
+  background: var(--th-base);
+}
+.lorem-title {
+  font: 700 24px/1.2 var(--display);
+}
+.lorem-page b {
+  display: block;
+}
+/* The flaw to find. */
+.lorem-page p:nth-child(3) {
+  margin-left: 6px;
+}
+.caught .lorem-page::before {
+  content: "";
+  position: absolute;
+  inset: 12px auto 12px 20px;
+  border-left: 2px dashed var(--th-danger);
+}
+.caught .lorem-page p:nth-child(3) {
+  background: var(--part-4);
+  color: var(--part-4-ink);
+}
+
+/* Every word a bar, as long as the word. */
+.lorem-rhythm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px 6px;
+  max-height: 168px;
+  overflow: hidden;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--th-raised);
+}
+.lorem-rhythm i {
+  max-width: 100%;
+  height: 11px;
+  border-radius: 4px;
+  background: var(--train-blue-edge);
+}

@@ -1,0 +1,165 @@
+@using System.Numerics
+@using System.Security.Cryptography
+<StoryFrame Slug="hash" Title="Een vingerafdruk uit de blender" Chapters="Chapters"
+            Intro="Gooi een banaan, een appel en een handje bessen in de blender. Zelfde fruit, zelfde smoothie. Maar probeer uit dat glas nog maar eens een banaan te halen." />
+
+@code {
+    private const string FirstText = "De trein vertrekt om 10.15 uur";
+    private const string SecondText = "De trein vertrekt om 10.16 uur";
+
+    // Real commits, made with git commit-tree. The script calculates their numbers again when the message changes.
+    private const string CommitHash = "2c6b8ed4d3e45149470faa504ea830b57bf5c8c7";
+    private const string NextCommitHash = "64153e812ca083af4cdb18531268c89c557b7b89";
+    private const string NextCommit =
+        "tree c6e84f0cbdcd9b2729d624819c15900910486afe\nparent PARENT\nauthor Sam <sam@example.com> 1797415200 +0100\ncommitter Sam <sam@example.com> 1797415200 +0100\n\nGeen suiker\n";
+
+    private static readonly Part[] Commit =
+    [
+        new("tree", "Bestanden", "tree 82cc5ed87b0247fc8c62d4da4bbdb9ead69200c6", "De hash van alle bestanden en mappen samen. Verander ergens één komma, en hier staat iets anders.", "\n"),
+        new("parent", "Vorige", "parent e11ffa07bdf3d2a0bbbe03619d5cbc161c90eec9", "Het nummer van de commit ervoor. Zo hangt elke commit vast aan zijn hele geschiedenis.", "\n"),
+        new("author", "Schrijver", "author Sam <sam@example.com> 1797411600 +0100", "Wie het heeft geschreven en wanneer, als Unix-tijd met de tijdzone erachter. Hier was dat op 16 december 2026 om 10.00 uur.", "\n"),
+        new("committer", "Vastlegger", "committer Sam <sam@example.com> 1797411600 +0100", "Wie het heeft vastgelegd. Meestal dezelfde, maar niet als je een oude commit later opnieuw vastlegt, zoals bij een rebase.", "\n\n"),
+        new("message", "Bericht", "Koffie is zwart", "Ook het bericht gaat de blender in. Een tikfout verbeteren betekent dus een nieuw nummer."),
+    ];
+
+    private static readonly byte[] First = Sha256(FirstText);
+    private static readonly byte[] Second = Sha256(SecondText);
+    private static readonly int Flipped = First.Zip(Second, (a, b) => BitOperations.PopCount((uint)(a ^ b))).Sum();
+
+    private static byte[] Sha256(string text) => SHA256.HashData(global::System.Text.Encoding.UTF8.GetBytes(text));
+
+    private static string Hex(byte[] bytes) => Convert.ToHexStringLower(bytes);
+
+    private static bool IsFlipped(int bit) => ((First[bit / 8] ^ Second[bit / 8]) >> (7 - bit % 8) & 1) == 1;
+
+    private static RenderFragment Marked(string hash, string other) =>
+        @<text>@for (int i = 0; i < hash.Length; i++)
+        {if (hash[i] == other[i]) {<span>@hash[i]</span>} else {<mark>@hash[i]</mark>}}</text>;
+
+    private static readonly Chapter[] Chapters =
+    [
+        new("blender", "Alles erin, altijd één glas eruit", @<text>
+            <p>
+                Een <strong>hashfunctie</strong> is zo’n blender, maar dan voor gegevens. Je stopt er een letter in, een boek of een
+                film van twee uur. Er komt altijd een even vol glas uit: bij SHA-256 zijn dat 64 tekens.
+            </p>
+            <div class="card">
+                <div class="row" role="group" aria-label="Wat gaat erin?">
+                    <button class="btn compact" type="button" data-blend="letter" aria-pressed="true">Eén letter</button>
+                    <button class="btn compact" type="button" data-blend="sentence" aria-pressed="false">Een zin</button>
+                    <button class="btn compact" type="button" data-blend="story" aria-pressed="false">Dit hele verhaal</button>
+                    <button class="btn compact" type="button" data-blend="own" aria-pressed="false">Mijn tekst van hierboven</button>
+                </div>
+                <div class="blend" aria-live="polite">
+                    <div><h4>Erin</h4><p class="mono blend-in" id="blend-in">a</p><p class="small faint" id="blend-size">1 byte</p></div>
+                    <svg class="blender" viewBox="0 0 80 112" aria-hidden="true">
+                        <path d="M14 14h52l-7 56H21z" fill="var(--th-raised)" stroke="var(--rail)" stroke-width="3" stroke-linejoin="round" />
+                        <path d="M18 38q11-7 22 0t22 0l-4.2 30H22.2z" fill="var(--dansen)" opacity=".8" />
+                        <path d="M66 22q11 2 9 16t-13 14" fill="none" stroke="var(--rail)" stroke-width="4" stroke-linecap="round" />
+                        <path d="M30 63l20-7m-20 0l20 7" stroke="var(--rail)" stroke-width="3" stroke-linecap="round" />
+                        <rect x="11" y="6" width="58" height="9" rx="4" fill="var(--rail)" />
+                        <path d="M21 73h38l7 33H14z" fill="var(--rail)" />
+                        <circle cx="40" cy="90" r="7" fill="var(--yellow)" />
+                    </svg>
+                    <div><h4>Eruit</h4><p class="mono" id="blend-out">@Hex(Sha256("a"))</p><p class="small faint">32 bytes, 64 tekens</p></div>
+                </div>
+            </div>
+            <p>
+                Klik gerust twee keer op hetzelfde: het glas is steeds gelijk. Terug kan niet. In 64 tekens past geen film, dus er
+                is echt iets weggegooid. Daarom heet een hash ook wel een <strong>vingerafdruk</strong>: je herkent er iemand aan, maar
+                je kunt er geen mens van maken.
+            </p>
+        </text>),
+        new("een-letter", "Eén letter anders, alles anders", @<text>
+            <p>
+                Bij fruit proef je een bes meer of minder nauwelijks. Deze blender is veel kieskeuriger. Verander één teken en
+                vergelijk de twee glazen.
+            </p>
+            <div class="card">
+                <div class="fields">
+                    <label class="field"><span>De ene tekst</span><input class="input" id="first-text" value="@FirstText" autocomplete="off" /></label>
+                    <label class="field"><span>De andere tekst</span><input class="input" id="second-text" value="@SecondText" autocomplete="off" /></label>
+                </div>
+                <div><button class="btn primary" type="button" id="change-letter">Verander één teken</button></div>
+                <div class="hash-pair">
+                    <p class="marked" id="first-hash">@Marked(Hex(First), Hex(Second))</p>
+                    <p class="marked" id="second-hash">@Marked(Hex(Second), Hex(First))</p>
+                </div>
+                <div class="bits" id="bits" aria-hidden="true">@for (int bit = 0; bit < 256; bit++) {<i class="@(IsFlipped(bit) ? "flipped" : null)"></i>}</div>
+                <p id="flipped" aria-live="polite">@Flipped van de 256 bits zijn anders. Dat is @((Flipped / 2.56).ToString("0"))%.</p>
+                <p class="small faint">Elk blokje is één bit: gevuld is anders, leeg is gelijk. In de hash zijn de tekens die anders zijn onderstreept.</p>
+            </div>
+            <p>
+                Het is steeds <strong>ongeveer de helft</strong>. Dat is precies goed: alsof je voor elke bit een munt opgooit. Aan de
+                hash kun je dus niet zien of je er bijna was. Ontwikkelaars noemen dit het lawine-effect: één steentje,
+                en de hele berg komt mee.
+            </p>
+        </text>),
+        new("download", "Is mijn download heel aangekomen?", @<text>
+            <p>
+                Je haalt een bestand van vier gigabyte op. Onderweg kan er iets misgaan, en dat zie je er niet aan. Daarom zetten
+                makers vaak de hash erbij. Bereken hem zelf, en vergelijk: is het glas gelijk, dan was het fruit ook gelijk.
+            </p>
+            <p>
+                Dat kan met de tool hierboven: kies het bestand en plak de hash bij <strong>Vergelijk met</strong>. Je bestand blijft
+                gewoon op je computer. Liever in een terminal? Dan zo:
+            </p>
+            <div class="compare">
+                <div class="card"><h4>Windows, PowerShell</h4><code class="output">Get-FileHash bestand.iso</code></div>
+                <div class="card"><h4>Mac en Linux</h4><code class="output">shasum -a 256 bestand.iso</code></div>
+            </div>
+            <p>
+                Let op waar de hash staat. Wie een website kraakt en het bestand verwisselt, kan de hash ernaast ook verwisselen. Een
+                hash zegt dat twee dingen gelijk zijn, niet dat ze <strong>te vertrouwen</strong> zijn.
+            </p>
+            <p>
+                Komt er iets anders uit dan je verwacht? Kijk of er een Enter achteraan zit. De hash van <code>test</code> begint met
+                9f86d081, maar <code>echo test | sha256sum</code> geeft f2ca1bb6. Echo zet er stiekem een regeleinde bij. Menig
+                ontwikkelaar heeft daar een middag aan verloren.
+            </p>
+        </text>),
+        new("git", "Waarom je in git niet stiekem iets verandert", @<text>
+            <p>
+                Programmeurs bewaren hun werk in git. Elke bewaarde stap heet een commit, en het nummer ervan is een hash. Dit is wat
+                er de blender in gaat. <strong>Kies een onderdeel.</strong>
+            </p>
+            <Anatomy Label="Een commit in vijf onderdelen" Parts="Commit" />
+            <p>Zie je de tweede regel? Elke commit draagt het nummer van de vorige mee. Verander hieronder het bericht, en let op de commit erna.</p>
+            <div class="card" id="commits" data-next="@NextCommit">
+                <label class="field"><span>Bericht van deze commit</span><input class="input" id="commit-message" value="Koffie is zwart" autocomplete="off" /></label>
+                <div><h4>Deze commit</h4><p class="marked" id="this-commit" data-was="@CommitHash">@Marked(CommitHash, CommitHash)</p></div>
+                <div><h4>De commit erna</h4><p class="marked" id="next-commit" data-was="@NextCommitHash">@Marked(NextCommitHash, NextCommitHash)</p></div>
+                <p class="small muted" id="commit-text" aria-live="polite">Nog niets veranderd. Dit zijn de nummers die git zelf ook geeft.</p>
+            </div>
+            <p>
+                Aan de latere commit heb je niets gedaan, en toch krijgt hij een ander nummer. En die daarna ook, tot het eind. Stond
+                dat werk al op de server, dan moet je na zo’n rebase met <code>--force</code> pushen. Daarom kijken je collega’s dan zo.
+            </p>
+        </text>),
+        new("wachtwoorden", "Niet voor wachtwoorden", @<text>
+            <p>
+                Terugrekenen kan niet, <strong>uitproberen</strong> wel. Wie wil weten welk fruit erin zat, maakt gewoon smoothies tot er
+                een gelijk is. SHA-256 is gemaakt om snel te zijn: een zware videokaart maakt er ruim 20 miljard per seconde.
+                Een wachtwoord als welkom01 is dan <a href="/tools/wachtwoord#verkleed">meteen gevonden</a>.
+            </p>
+            <div class="compare">
+                <div class="card">
+                    <h4>Een trage blender</h4>
+                    <p>Voor wachtwoorden zijn er Argon2 en bcrypt. Die zijn met opzet langzaam. Bij bcrypt haalt dezelfde kaart nog geen 200.000 per seconde, en je kunt hem nog veel trager zetten.</p>
+                </div>
+                <div class="card">
+                    <h4>Een snufje zout</h4>
+                    <p>Bij elk wachtwoord gaat iets willekeurigs mee de blender in, een <em>salt</em>. Zo hebben twee mensen met hetzelfde wachtwoord toch een andere hash.</p>
+                </div>
+                <div class="card">
+                    <h4>SHA-1 is met pensioen</h4>
+                    <p>In 2017 maakten het CWI in Amsterdam en Google twee verschillende pdf’s met dezelfde SHA-1. Voor een handtekening is hij dus onbruikbaar.</p>
+                </div>
+            </div>
+            <p class="callout">
+                Neem SHA-256 om te controleren of iets gelijk is gebleven. Bewaar wachtwoorden met Argon2 of bcrypt, en laat dat over
+                aan de bibliotheek van je framework. Kom je SHA-1 tegen, gebruik hem dan alleen om een oude waarde na te rekenen.
+            </p>
+        </text>),
+    ];
+}

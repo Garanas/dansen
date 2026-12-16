@@ -1,0 +1,134 @@
+/* What only wachtwoord needs, below site.css. */
+.password-kinds {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 14px;
+}
+#password {
+  font-size: 18px;
+}
+
+/* The lock: a shackle, a body, and a wheel for every sign. */
+.lock {
+  padding-top: 34px;
+  background: radial-gradient(circle at 50% 100%, transparent 0 25px, var(--rail) 26px 34px, transparent 35px) 18px 0 / 76px 36px
+    no-repeat;
+}
+.lock-wheels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 4px;
+  width: fit-content;
+  min-width: 112px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--gold);
+}
+.wheel {
+  display: grid;
+  width: 30px;
+  overflow: hidden;
+  border-radius: 6px;
+  /* The same in light and dark, like the steel it is. */
+  background: linear-gradient(#262b31, #4a525c 30%, #59626d 50%, #4a525c 70%, #262b31);
+  color: #fff;
+  font: 600 18px/26px var(--mono);
+  text-align: center;
+}
+.wheel i {
+  height: 15px;
+  overflow: hidden;
+  font-size: 12px;
+  font-style: normal;
+  line-height: 15px;
+  opacity: 0.6;
+}
+.wheel b {
+  border-block: 1px solid rgb(255 255 255 / 0.35);
+}
+.lock-time {
+  font-size: clamp(26px, 5vw, 36px);
+}
+.password-time {
+  color: var(--th-ink);
+  font: 800 22px/1.2 var(--display);
+}
+/* Short enough to show large. The letters between the parts step back with them. */
+.anatomy .specimen {
+  font-size: 32px;
+}
+/* Dice and the words they point at. */
+.thrown {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.thrown li {
+  display: grid;
+  gap: 6px;
+  font-size: 18px;
+}
+.dice {
+  display: flex;
+  gap: 5px;
+}
+.die {
+  --pip: radial-gradient(circle, #2c333b 2.6px, transparent 3.2px);
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--quay);
+  border-radius: 7px;
+  background-color: #fffdf8;
+  background-repeat: no-repeat;
+  background-size: 8px 8px;
+}
+.die[data-pips="1"] {
+  background-image: var(--pip);
+  background-position: 50% 50%;
+}
+.die[data-pips="2"] {
+  background-image: var(--pip), var(--pip);
+  background-position:
+    15% 15%,
+    85% 85%;
+}
+.die[data-pips="3"] {
+  background-image: var(--pip), var(--pip), var(--pip);
+  background-position:
+    15% 15%,
+    50% 50%,
+    85% 85%;
+}
+.die[data-pips="4"] {
+  background-image: var(--pip), var(--pip), var(--pip), var(--pip);
+  background-position:
+    15% 15%,
+    85% 15%,
+    15% 85%,
+    85% 85%;
+}
+.die[data-pips="5"] {
+  background-image: var(--pip), var(--pip), var(--pip), var(--pip), var(--pip);
+  background-position:
+    15% 15%,
+    85% 15%,
+    50% 50%,
+    15% 85%,
+    85% 85%;
+}
+.die[data-pips="6"] {
+  background-image: var(--pip), var(--pip), var(--pip), var(--pip), var(--pip), var(--pip);
+  background-position:
+    15% 12%,
+    85% 12%,
+    15% 50%,
+    85% 50%,
+    15% 88%,
+    85% 88%;
+}
+.btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

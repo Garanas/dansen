@@ -1,0 +1,123 @@
+<StoryFrame Slug="tekst" Title="Schrijven zonder spatiebalk" Chapters="Chapters"
+            Intro="Een hashtag schrijf je aan elkaar, want na een spatie is hij afgelopen. Wie programmeert, zit de hele dag in hashtags. Daar is iets op bedacht, en het lijkt op een dierentuin." />
+
+@code {
+    private static readonly (string Name, string Answer)[] Wild =
+    [
+        ("background-color", "kebab-case, want dit is CSS"),
+        ("getElementById", "camelCase, want dit is JavaScript"),
+        ("created_at", "snake_case, zoals je vaak ziet in databases"),
+        ("StringBuilder", "PascalCase, want dit is een klasse in C# of Java"),
+        ("MAX_RETRIES", "CONSTANT_CASE, want deze waarde verandert nooit"),
+    ];
+
+    private static readonly Chapter[] Chapters =
+    [
+        new("spatie", "Een spatie is het einde van een woord", @<text>
+            <p>
+                Voor een computer is een spatie wat een punt is voor jou: klaar, nu komt er iets nieuws. Schrijf je in code
+                <code>mijn leeftijd</code>, dan ziet hij twee dingen en snapt hij er niets van. Een naam moet dus aan elkaar.
+            </p>
+            <p>
+                Maar waar begint dan het volgende woord? Nederlanders kennen dat probleem. <strong>Schuif de hoofdletter</strong> en kijk
+                wat er gebeurt.
+            </p>
+            <div class="card">
+                <div class="row" id="compounds" role="group" aria-label="Kies een woord">
+                    <button class="btn compact" type="button" data-compound="bommelding" aria-pressed="true">bommelding</button>
+                    <button class="btn compact" type="button" data-compound="massagebed" aria-pressed="false">massagebed</button>
+                    <button class="btn compact" type="button" data-compound="kwartslagen" aria-pressed="false">kwartslagen</button>
+                </div>
+                <p class="compound mono" id="compound">bom<b>M</b>elding</p>
+                <label class="field"><span>Plek van de hoofdletter</span><input type="range" id="cut" min="1" max="9" value="3" /></label>
+                <p id="compound-text" aria-live="polite">Iemand belt dat er een bom ligt. Zet je de hoofdletter drie plekken verder, dan is het een ding van heer Bommel.</p>
+            </div>
+            <p>Eén hoofdletter, en de lezer weet weer waar de woorden beginnen. Dat is alles wat die rare schrijfwijzen doen.</p>
+        </text>),
+        new("dierentuin", "Een kameel, een slang en een spies", @<text>
+            <p>
+                Er zijn drie manieren om woorden te plakken, en ze heten naar hoe ze eruitzien. Dit zijn ze, met de
+                eerste woorden van je eigen tekst uit de tool hierboven.
+            </p>
+            <div class="zoo">
+                <div class="card">
+                    <svg viewBox="0 0 150 60" aria-hidden="true"><path d="M22 42V56M34 42V56M82 42V56M94 42V56" /><path class="skin" d="M14 44C12 26 22 8 34 8S46 22 56 22 66 8 78 8 90 26 98 28C108 30 112 22 114 10H134V18H123C122 34 114 46 98 46H18Z" /></svg>
+                    <h4>camelCase</h4>
+                    <p class="mono" data-case="camel">cremeBruleeVoor</p>
+                    <p>De hoofdletters zijn de bulten. Je ziet hem bij variabelen in JavaScript, Java en C#.</p>
+                    <p class="mono" data-case="pascal">CremeBruleeVoor</p>
+                    <p>Begint hij met een bult, dan heet hij PascalCase. Zo heten klassen in bijna elke taal, en in C# ook de methodes.</p>
+                </div>
+                <div class="card">
+                    <svg viewBox="0 0 150 60" aria-hidden="true"><path d="M8 44C20 44 20 24 34 24S48 46 62 46 76 24 90 24 104 42 118 42 128 24 132 24M138 22l10-5M138 22l10 4" /><ellipse class="skin" cx="132" cy="22" rx="8" ry="6" /></svg>
+                    <h4>snake_case</h4>
+                    <p class="mono" data-case="snake">creme_brulee_voor</p>
+                    <p>Hij kruipt laag over de grond. Hij woont in Python, Ruby en Rust, en in veel databases.</p>
+                    <p class="mono" data-case="constant">CREME_BRULEE_VOOR</p>
+                    <p>Schreeuwt hij, dan is het een waarde die niet verandert, of een instelling van de server.</p>
+                </div>
+                <div class="card">
+                    <svg viewBox="0 0 150 60" aria-hidden="true"><path d="M6 32H144" /><rect class="skin" x="26" y="16" width="26" height="32" rx="8" /><rect class="skin" x="60" y="16" width="26" height="32" rx="8" /><rect class="skin" x="94" y="16" width="26" height="32" rx="8" /></svg>
+                    <h4>kebab-case</h4>
+                    <p class="mono" data-case="kebab">creme-brulee-voor</p>
+                    <p>Stukjes aan een spies. Je vindt hem in CSS en in adressen van webpagina’s, waar hij <strong>slug</strong> heet.</p>
+                    <p>In de meeste talen kan hij niet, want daar is een streepje een min: <code>prijs-korting</code> is een som.</p>
+                </div>
+            </div>
+            <p>De accenten gaan er in de tool uit. Veel talen staan ze wel toe, maar niet iedereen kan een û vinden op het toetsenbord.</p>
+        </text>),
+        new("spoorzoeken", "Welk dier liep hier?", @<text>
+            <p>Deze namen komen echt voor. Aan de vorm zie je vaak al uit welke hoek ze komen.</p>
+            <ul class="wild" id="wild">
+                @foreach ((string name, string answer) in Wild)
+                {
+                    <li><code>@name</code> is @answer.</li>
+                }
+            </ul>
+            <div class="card" id="quiz" hidden>
+                <p class="small faint" id="quiz-count"></p>
+                <p class="quiz-name mono" id="quiz-name"></p>
+                <div class="row" id="quiz-answers" role="group" aria-label="Kies de schrijfwijze">
+                    @foreach (string answer in new[] { "camelCase", "PascalCase", "snake_case", "CONSTANT_CASE", "kebab-case" })
+                    {
+                        <button class="btn compact" type="button" data-answer="@answer">@answer</button>
+                    }
+                </div>
+                <p id="quiz-text" aria-live="polite"></p>
+                <div><button class="btn primary" type="button" id="quiz-next" hidden>Volgende</button></div>
+            </div>
+        </text>),
+        new("hoe-lang", "Eén teken, acht tekens lang", @<text>
+            <p>
+                In een sms passen 160 tekens. Zet er één emoji in, en het zijn er nog maar 70. Hoe kan dat? Een computer telt iets
+                anders dan jij. Jij telt wat je <strong>ziet</strong>. Hij telt de <strong>stukjes</strong> waar het van gemaakt is.
+            </p>
+            <div class="card">
+                <div class="row" id="samples" role="group" aria-label="Kies een voorbeeld">
+                    <button class="btn compact" type="button" data-sample="&#x1F468;&#x200D;&#x1F469;&#x200D;&#x1F467;">Een gezin</button>
+                    <button class="btn compact" type="button" data-sample="&#x1F1F3;&#x1F1F1;">Een vlag</button>
+                    <button class="btn compact" type="button" data-sample="&#xE9;">Een é</button>
+                    <button class="btn compact" type="button" data-sample="e&#x301;">Een é in twee stukjes</button>
+                </div>
+                <label class="field"><span>Of typ zelf iets</span><input class="input" id="sample" value="&#x1F468;&#x200D;&#x1F469;&#x200D;&#x1F467;" autocomplete="off" spellcheck="false" /></label>
+                <ul class="pieces" id="pieces" aria-label="De stukjes">
+                    <li><b>&#x1F468;</b>U+1F468</li><li><b>lijm</b>U+200D</li><li><b>&#x1F469;</b>U+1F469</li><li><b>lijm</b>U+200D</li><li><b>&#x1F467;</b>U+1F467</li>
+                </ul>
+                <dl class="counts" aria-live="polite">
+                    <div><dt>Jij ziet</dt><dd id="seen">1</dd></div>
+                    <div><dt>JavaScript en C# tellen</dt><dd id="units">8</dd></div>
+                    <div><dt>Bytes in een bestand</dt><dd id="sample-bytes">18</dd></div>
+                </dl>
+            </div>
+            <p>
+                Het gezin bestaat uit drie poppetjes met onzichtbare lijm ertussen. Een vlag is gemaakt van twee letters: de N en de L. En een é kan
+                één stukje zijn, of een e met een los accent. Die twee zien er hetzelfde uit, maar voor een computer zijn het verschillende
+                woorden. Zo kan iemand met de naam André soms zijn eigen account niet vinden.
+            </p>
+            <div class="callout">
+                Volg bij namen de huisstijl van de taal waarin je werkt, ook als je een ander dier mooier vindt. Kies voor een adres op het web kleine letters
+                met streepjes. En stel je een maximum aantal tekens in, zoek dan eerst uit wat er geteld wordt.
+            </div>
+        </text>),
+    ];
+}

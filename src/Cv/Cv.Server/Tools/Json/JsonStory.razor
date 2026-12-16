@@ -1,0 +1,114 @@
+<StoryFrame Slug="json" Title="Verhuizen met etiketten" Chapters="Chapters"
+            Intro="Wie verhuist, schrijft op elke doos wat erin zit. Anders sta je straks in de badkamer met een broodrooster. Programma’s verhuizen de hele dag spullen naar elkaar, en ook zij plakken er etiketten op." />
+
+@code {
+    private static readonly Part[] Parts =
+    [
+        new("box", "Doos", "{", "Een accolade opent een doos waarin elk ding een naam heeft. Onderaan gaat hij met } weer dicht. Programmeurs noemen dit een object.", "\n  "),
+        new("name", "Naam", "\"kamer\"", "Het etiket. Het staat altijd tussen dubbele aanhalingstekens, met een dubbele punt erachter.", ": "),
+        new("text", "Tekst", "\"keuken\"", "Tekst krijgt ook aanhalingstekens. Zo weet de computer dat hij het niet moet uitrekenen, zelfs als er \"06\" staat.", ",\n  \"dozen\": "),
+        new("number", "Getal", "3", "Zonder aanhalingstekens, want hiermee mag je rekenen. Ook true (ja), false (nee) en null (niets) staan er zo kaal in.", ",\n  \"inhoud\": "),
+        new("list", "Lijst", "[\"borden\", \"pannen\"]", "Blokhaken maken een stapel zonder etiketten. Hier telt de volgorde: borden liggen vooraan.", "\n}"),
+    ];
+
+    private static readonly Chapter[] Chapters =
+    [
+        new("etiketten", "Een doos zonder etiket is een probleem", @<text>
+            <p>
+                Stel, een webwinkel stuurt je bestelling door naar het magazijn: <code>Jip, 3, Utrecht, ja</code>. Drie wat?
+                En ja waarop? De afzender weet het nog wel. De ontvanger staat met een dichte doos in zijn handen.
+            </p>
+            <p>
+                <strong>JSON</strong> is de afspraak om er altijd bij te zetten wat iets is. Het is gewone tekst, dus je kunt
+                het zelf lezen, en vrijwel elke programmeertaal kan ermee overweg. De naam staat voor JavaScript Object
+                Notation, want uit die taal komt de schrijfwijze. Je hebt er geen JavaScript voor nodig.
+            </p>
+        </text>),
+        new("uitpakken", "Pak er een uit", @<text>
+            <p>Dit is een verhuisdoos in JSON. <strong>Kies een onderdeel</strong> en zie wat het doet.</p>
+            <Anatomy Label="Een verhuisdoos in JSON" Parts="Parts" />
+            <p>
+                Meer soorten zijn er niet: een doos, een lijst, tekst, een getal, ja of nee, en niets. Een datum zit er
+                niet bij. Die stuur je als tekst, en je spreekt samen af hoe je hem schrijft.
+            </p>
+        </text>),
+        new("dozen-in-dozen", "Dozen in dozen", @<text>
+            <p>
+                In een doos mag een doos, en daarin weer een. Dat is het hele geheim: met zes soorten spullen en
+                genoeg dozen kun je bijna alles inpakken. Hieronder staat de JSON uit de tool, als dozen.
+                <strong>Kies een ding</strong> en zie langs welke weg een programma erbij komt.
+            </p>
+            <div class="card">
+                <div class="boxes" id="boxes" role="group" aria-label="Jouw JSON als dozen">
+                    <div class="json-box">
+                        <span class="thing">de hele doos</span>
+                        <div>
+                            <span class="thing"><b>van</b> "Utrecht"</span>
+                            <span class="thing"><b>naar</b> "Groningen"</span>
+                            <div class="json-box list">
+                                <span class="thing"><b>dozen</b> lijst van 2</span>
+                                <div>
+                                    <div class="json-box">
+                                        <span class="thing"><b>0</b> doos</span>
+                                        <div><span class="thing"><b>kamer</b> "keuken"</span><span class="thing"><b>breekbaar</b> true</span></div>
+                                    </div>
+                                    <div class="json-box">
+                                        <span class="thing"><b>1</b> doos</span>
+                                        <div><span class="thing"><b>kamer</b> "zolder"</span><span class="thing"><b>breekbaar</b> false</span></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <span class="thing"><b>prijs</b> 412.50</span>
+                        </div>
+                    </div>
+                </div>
+                <div aria-live="polite">
+                    <p><code id="path">data.dozen[0].kamer</code></p>
+                    <p class="muted" id="path-words">Open “dozen”, pak nummer 0 en kijk bij “kamer”. Daar ligt "keuken".</p>
+                </div>
+            </div>
+            <p>
+                Een lijst begint te tellen bij <strong>0</strong>. Het eerste ding is dus nummer 0, en nummer 1 is het
+                tweede. Daar gaat ook een ervaren programmeur weleens de mist in.
+            </p>
+        </text>),
+        new("zoek-de-fout", "De verhuizer die niets door de vingers ziet", @<text>
+            <p>
+                Een mens begrijpt een slordig etiket best. Een computer niet: één komma verkeerd en de hele vracht gaat
+                terug. Dit zijn de vijf bekendste fouten. <strong>Kies de regel die niet klopt.</strong>
+            </p>
+            <JsonMistakes />
+            <p>
+                Een foutmelding wijst naar de plek waar de computer vastliep, en de fout zit er vaak net voor. Klopt de
+                regel die hij noemt, kijk dan een regel hoger.
+            </p>
+        </text>),
+        new("vacuum", "Met lucht of vacuüm", @<text>
+            <p>
+                Kleren neem je netjes gevouwen mee, of vacuüm in een zak. Het blijven dezelfde kleren. Zo is het ook met de
+                spaties en regels in JSON: ze zijn er alleen voor jou. <strong>Schuif</strong> en zie wat ze kosten.
+            </p>
+            <div class="card">
+                <label class="field">
+                    <span>Dozen in de lijst: <b id="load-count">100</b></span>
+                    <input type="range" id="load" min="1" max="500" value="100" />
+                </label>
+                <dl class="weights">
+                    <dt>Leesbaar</dt><dd><i id="bar-pretty" style="width:100%"></i><span id="size-pretty">7.120 bytes</span></dd>
+                    <dt>Compact</dt><dd><i id="bar-compact" style="width:66%"></i><span id="size-compact">4.719 bytes</span></dd>
+                    <dt>Leesbaar, gezipt</dt><dd><i id="bar-pretty-zip" style="width:6%"></i><span id="size-pretty-zip">446 bytes</span></dd>
+                    <dt>Compact, gezipt</dt><dd><i id="bar-compact-zip" style="width:6%"></i><span id="size-compact-zip">403 bytes</span></dd>
+                </dl>
+            </div>
+            <p>
+                Compact scheelt ongeveer een derde. Maar zippen scheelt nog veel meer, want in zo’n lijst staan steeds dezelfde
+                etiketten. Veel websites zippen wat ze versturen, en je browser pakt het ongemerkt weer uit.
+            </p>
+            <p class="callout">
+                Kies leesbaar voor bestanden die mensen openen of in Git bewaren: dan zie je per regel wat er is
+                veranderd. Kies compact voor wat programma’s naar elkaar sturen, en zet op de server ook zippen aan.
+                Verstuur heel lange nummers als tekst, want JavaScript rondt boven 9.007.199.254.740.991 af.
+            </p>
+        </text>),
+    ];
+}

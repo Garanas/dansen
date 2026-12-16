@@ -1,0 +1,145 @@
+/* What only the QR tool needs, below site.css. */
+/* A code stays black on white in the dark too, or a camera won't read it. */
+.qr-paper {
+  width: min(100%, 320px);
+  height: auto;
+  margin-inline: auto;
+  border: 1px solid var(--th-edge);
+  border-radius: 14px;
+  background: #fff;
+  color: #000;
+  shape-rendering: crispEdges;
+}
+.qr-result {
+  justify-items: center;
+  text-align: center;
+}
+.qr-result .row {
+  justify-content: center;
+}
+
+#summary {
+  overflow-wrap: anywhere;
+}
+
+/* The drawing beside what there is to do with it. */
+.qr-split {
+  grid-template-columns: minmax(0, 290px) minmax(0, 1fr);
+  gap: 20px;
+}
+.qr-verdict {
+  grid-column: 1 / -1;
+  min-height: 4.7em;
+}
+@media (max-width: 700px) {
+  .qr-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* On that white paper the parts keep their light tints. */
+.qr-paper .dark {
+  fill: currentColor;
+}
+.qr-paper .area {
+  fill: var(--area);
+}
+.qr-paper .rest {
+  fill: #cfcac3;
+}
+.qr-paper [data-tint="1"] {
+  --area: #b9d2f5;
+  color: #1d4580;
+}
+.qr-paper [data-tint="2"] {
+  --area: #fbd29d;
+  color: #774206;
+}
+.qr-paper [data-tint="3"] {
+  --area: #b4dfbf;
+  color: #1c5a35;
+}
+.qr-paper [data-tint="4"] {
+  --area: #f5bcbc;
+  color: #8a2622;
+}
+.qr-paper [data-tint="5"] {
+  --area: #ddcdf5;
+  color: #57358c;
+}
+.anatomy.live .qr-paper [data-part] {
+  cursor: pointer;
+}
+.anatomy.live .qr-paper [data-part]:not(.picked) {
+  --area: #fff;
+  color: #cfcac3;
+}
+
+/* The squares of one character: the digit it stands for, the colour it has on paper. */
+.qr-bits {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 34px));
+  gap: 8px 4px;
+}
+.qr-bits i {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border: 1px solid #1e1b18;
+  background: #fff;
+  color: #1e1b18;
+  font: 600 14px var(--mono);
+}
+.qr-bits .dark {
+  border-color: var(--th-edge);
+  background: #1e1b18;
+  color: #fff;
+}
+.qr-bits .flipped {
+  box-shadow: 0 4px 0 var(--yellow);
+}
+
+#stained {
+  cursor: crosshair;
+}
+#stained circle {
+  fill: #7a4a21;
+  shape-rendering: geometricPrecision;
+}
+.qr-levels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.qr-levels button {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--th-edge);
+  border-radius: 12px;
+  background: var(--th-raised);
+  font-size: 14px;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+}
+.qr-levels button:hover {
+  border-color: var(--th-primary);
+}
+.qr-levels button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.qr-levels [aria-pressed="true"] {
+  border-color: var(--th-primary);
+  background: var(--th-soft);
+  box-shadow: inset 0 0 0 1px var(--th-primary);
+}
+.qr-levels small {
+  color: var(--th-ink-muted);
+  font-size: 13px;
+}
+.qr-levels .lost {
+  color: var(--th-danger);
+  font-weight: 600;
+}

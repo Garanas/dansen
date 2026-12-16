@@ -1,0 +1,100 @@
+using System.Net;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Cv.Server.Content;
+using Cv.Server.Tools;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Cv.Server.Tests;
+
+/// <summary>The pages as a search engine gets them: no script runs here.</summary>
+[TestClass]
+public sealed class ServerTests
+{
+    private static WebApplicationFactory<Program> factory = null!;
+    private static HttpClient client = null!;
+
+    [ClassInitialize]
+    public static void Start(TestContext _)
+    {
+        factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder => builder.UseEnvironment("Production"));
+        client = factory.CreateClient();
+    }
+
+    [ClassCleanup]
+    public static void Stop() => factory.Dispose();
+
+    [TestMethod]
+    public async Task The_cv_is_complete_without_scripts()
+    {
+        string html = WebUtility.HtmlDecode(await client.GetStringAsync("/"));
+        Resume resume = factory.Services.GetRequiredService<Resume>();
+        Assert.Contains(resume.Profile.Intro, html);
+        foreach (ResumeItem item in resume.Projects)
+        {
+            Assert.Contains(item.Title, html);
+        }
+
+        Assert.AreEqual(resume.Profile.Name, Data(html).GetProperty("name").GetString());
+    }
+
+    [TestMethod]
+    public async Task No_drafts_in_production()
+    {
+        Resume resume = factory.Services.GetRequiredService<Resume>();
+        Assert.IsFalse(resume.Work.Concat(resume.Projects).Concat(resume.Education).Concat(resume.Certificates).Any(item => item.Draft));
+        Assert.DoesNotContain("badge draft", await client.GetStringAsync("/"));
+    }
+
+    [TestMethod]
+    public async Task Every_tool_has_a_page_with_its_own_head_and_a_story()
+    {
+        foreach (Tool tool in ToolCatalog.All)
+        {
+            string html = WebUtility.HtmlDecode(await client.GetStringAsync($"/tools/{tool.Slug}"));
+            Assert.Contains($"<title>{tool.Name} · Jip Wijnia</title>", html);
+            Assert.Contains($"href=\"http://localhost/tools/{tool.Slug}\"", html);
+            Assert.Contains($"js/tools/{tool.Slug}.", html);
+            Assert.AreEqual("WebApplication", Data(html).GetProperty("@type").GetString());
+            Assert.IsTrue(Regex.Count(html, "<section class=\"chapter\"") >= 3, $"{tool.Slug} heeft te weinig hoofdstukken.");
+            Assert.AreEqual(1, Regex.Count(html, "<h1"));
+        }
+    }
+
+    [TestMethod]
+    [DataRow("/bestaat-niet")]
+    [DataRow("/tools/bestaat-niet")]
+    [DataRow("/niet-gevonden")]
+    public async Task What_does_not_exist_is_a_404_with_a_page(string path)
+    {
+        HttpResponseMessage response = await client.GetAsync(path);
+        Assert.AreEqual(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Contains("Eindpunt", await response.Content.ReadAsStringAsync());
+    }
+
+    [TestMethod]
+    public async Task Robots_and_the_sitemap_lead_to_every_page()
+    {
+        Assert.Contains("sitemap.xml", await client.GetStringAsync("/robots.txt"));
+        string sitemap = await client.GetStringAsync("/sitemap.xml");
+        Assert.AreEqual(ToolCatalog.All.Count + 2, Regex.Count(sitemap, "<loc>"));
+        foreach (Match match in Regex.Matches(sitemap, "<loc>(.*?)</loc>"))
+        {
+            Assert.AreEqual(HttpStatusCode.OK, (await client.GetAsync(match.Groups[1].Value)).StatusCode, match.Value);
+        }
+    }
+
+    [TestMethod]
+    public async Task Answers_HEAD_and_sends_the_security_headers()
+    {
+        HttpResponseMessage response = await client.SendAsync(new HttpRequestMessage(HttpMethod.Head, "/tools"));
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("default-src 'self'", response.Headers.GetValues("Content-Security-Policy").Single());
+        Assert.AreEqual("ok", await client.GetStringAsync("/healthz"));
+    }
+
+    private static JsonElement Data(string html) =>
+        JsonDocument.Parse(Regex.Match(html, "<script type=\"application/ld\\+json\">(.*?)</script>").Groups[1].Value).RootElement;
+}

@@ -1,0 +1,40 @@
+@using System.Text.Json
+@* The title of a page and what search engines and link previews read about it. What else belongs in the head goes inside this
+   component: a page has one HeadContent, and a second one would replace it. *@
+<PageTitle>@Title</PageTitle>
+<HeadContent>
+    <meta name="description" content="@Description" />
+    <link rel="canonical" href="@Url" />
+    <meta property="og:site_name" content="Jip Wijnia" />
+    <meta property="og:locale" content="nl_NL" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="@Title" />
+    <meta property="og:description" content="@Description" />
+    <meta property="og:url" content="@Url" />
+    <meta property="og:image" content="@(Site)images/preview.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    @if (Data is not null)
+    {
+        @* The serializer escapes < > and &, so no text can close the element. *@
+        @((MarkupString)$"<script type=\"application/ld+json\">{JsonSerializer.Serialize(Data(Site))}</script>")
+    }
+    @ChildContent
+</HeadContent>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public string Description { get; set; } = "";
+
+    /// <summary>The address of the page without the slash at the start.</summary>
+    [Parameter] public string Path { get; set; } = "";
+
+    /// <summary>The page in schema.org terms, given the address of the site.</summary>
+    [Parameter] public Func<string, Dictionary<string, object?>>? Data { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    [CascadingParameter] private HttpContext Context { get; set; } = null!;
+
+    private string Site => SitePages.Address(Context);
+    private string Url => Site + Path;
+}

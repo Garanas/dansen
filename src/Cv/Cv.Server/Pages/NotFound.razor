@@ -1,0 +1,25 @@
+@page "/niet-gevonden"
+@layout MainLayout
+
+<PageTitle>Eindpunt · Jip Wijnia</PageTitle>
+<HeadContent><meta name="robots" content="noindex" /></HeadContent>
+
+<div class="container">
+    <h1>Eindpunt</h1>
+    <p class="lead">Deze pagina bestaat niet. Misschien is het adres verkeerd getypt.</p>
+    @Drawing.Of("end-of-line")
+    <div class="row"><a class="btn primary" href="/">Naar het cv</a><a class="btn" href="/tools">Naar de tools</a></div>
+</div>
+
+@code {
+    [CascadingParameter] private HttpContext? Context { get; set; }
+
+    protected override void OnInitialized()
+    {
+        // Also when somebody opens this address itself.
+        if (Context is { Response.HasStarted: false })
+        {
+            Context.Response.StatusCode = StatusCodes.Status404NotFound;
+        }
+    }
+}

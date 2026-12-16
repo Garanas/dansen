@@ -1,0 +1,50 @@
+<div class="stack">
+    @foreach ((string id, string label, string colour) in Fields)
+    {
+        <fieldset>
+            <legend>@label</legend>
+            <div class="pick-colour">
+                <input class="input" type="color" id="@($"{id}-picker")" value="@colour" aria-label="@label kiezen" />
+                <input class="input mono" id="@id" value="@colour" aria-label="@label als code" autocomplete="off" spellcheck="false" />
+            </div>
+        </fieldset>
+    }
+    <p class="small faint">Schrijf een kleur als <code>#2b5fae</code>, <code>#25a</code>, <code>rgb(43 95 174)</code> of <code>hsl(216 60% 43%)</code>.</p>
+    <div><button class="btn" type="button" id="swap">Wissel om</button></div>
+    <p class="error" id="problem" role="alert"></p>
+</div>
+<div class="stack" id="outcome">
+    <div class="preview" id="preview"><b>Zo leest het</b>Gewone tekst op deze achtergrond.</div>
+    <div>
+        <p class="row"><b class="big" id="ratio"></b><span id="verdict"></span></p>
+        <ul class="norms small" id="norms">
+            <li data-needs="4.5">AA, gewone tekst: 4,5</li>
+            <li data-needs="3">AA, grote tekst en knoppen: 3</li>
+            <li data-needs="7">AAA, gewone tekst: 7</li>
+            <li data-needs="4.5">AAA, grote tekst: 4,5</li>
+        </ul>
+    </div>
+    <div class="fields">
+        @foreach ((string id, string label, _) in Fields)
+        {
+            <div>
+                <p class="label">@label</p>
+                @foreach (string notation in Notations)
+                {
+                    string target = $"{id}-{notation}";
+                    <div class="notation">
+                        <span class="mono" id="@target"></span>
+                        <button class="btn compact" type="button" data-copy="@target" aria-label="Kopieer: @label als @notation">Kopieer</button>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private static readonly (string Id, string Label, string Colour)[] Fields =
+        [("text", "Tekst", "#ffffff"), ("background", "Achtergrond", "#2b5fae")];
+
+    private static readonly string[] Notations = ["hex", "rgb", "hsl"];
+}

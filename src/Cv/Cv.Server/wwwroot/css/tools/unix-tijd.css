@@ -1,0 +1,98 @@
+/* What only the Unix time tool needs, below site.css. */
+.time-rows {
+  display: grid;
+  font-size: 14px;
+}
+.time-rows > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 12px;
+  align-items: center;
+  padding-block: 8px;
+  border-top: 1px solid var(--th-edge);
+}
+.time-rows > div:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.time-rows dt {
+  color: var(--th-ink-faint);
+  font-size: 13px;
+  font-weight: 600;
+}
+.time-rows dd {
+  grid-row: 2;
+  overflow-wrap: anywhere;
+}
+.time-rows .btn {
+  grid-area: 1 / 2 / span 2;
+}
+
+.world-clocks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.world-clock {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  text-align: center;
+}
+.world-clock svg {
+  width: min(100%, 120px);
+}
+.world-clock p {
+  display: grid;
+  line-height: 1.4;
+}
+.world-clock [data-clock-time] {
+  font: 700 20px/1.3 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+.world-clock .face {
+  fill: var(--th-base);
+  stroke: var(--train-blue-edge);
+  stroke-width: 5;
+}
+.world-clock .mark {
+  stroke: var(--th-ink-faint);
+  stroke-width: 2;
+}
+.world-clock .hand {
+  stroke: var(--th-ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.world-clock .hour {
+  stroke-width: 5;
+}
+.one-number {
+  display: grid;
+  justify-items: center;
+  padding-top: 12px;
+  border-top: 1px solid var(--th-edge);
+}
+
+.bits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: 420px;
+}
+.bits i {
+  flex: none;
+  width: calc((100% - 60px) / 16);
+  padding-block: 4px;
+  border-radius: 5px;
+  background: var(--th-raised);
+  font: 600 13px/1.3 var(--mono);
+  text-align: center;
+}
+.bits .sign {
+  outline: 2px solid var(--th-ink);
+}
+.bits .sign.on {
+  background: var(--yellow);
+  color: #1e1b18;
+}
