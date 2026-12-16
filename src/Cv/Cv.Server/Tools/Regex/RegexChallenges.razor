@@ -1,0 +1,41 @@
+@* Small assignments. js/tools/regex.js shows one at a time, checks while you type, and hides the solution. What should
+   be found is what the solution finds. *@
+<div class="card" id="challenges">
+    <div class="row" role="group" aria-label="Kies een opdracht" id="challenge-picks" hidden></div>
+    @for (int i = 0; i < Challenges.Length; i++)
+    {
+        Challenge challenge = Challenges[i];
+        <article class="stack challenge" data-name="@challenge.Name">
+            <h4>@challenge.Task</h4>
+            <p class="output challenge-text">@challenge.Text</p>
+            <label class="field challenge-try" hidden>
+                <span>Jouw expressie</span>
+                <input class="input mono" id="try-@(i + 1)" spellcheck="false" autocomplete="off" autocapitalize="off" />
+            </label>
+            <p class="challenge-verdict" aria-live="polite" hidden></p>
+            <p class="muted">Tip: @challenge.Hint</p>
+            <div class="challenge-show" hidden><button class="btn compact" type="button">Laat een oplossing zien</button></div>
+            <p class="challenge-solution">Dit kan bijvoorbeeld met <code>@challenge.Solution</code></p>
+        </article>
+    }
+</div>
+
+@code {
+    private sealed record Challenge(string Name, string Task, string Text, string Hint, string Solution);
+
+    private static readonly Challenge[] Challenges =
+    [
+        new("Jaartallen", "Vind alle jaartallen",
+            "De eerste trein reed in 1839. In 1998 kwam spoor 3 erbij, en in 2016 een lift voor 12 mensen.",
+            "\\d is een cijfer, en met {3} zeg je: precies drie keer.", "\\d{4}"),
+        new("Tijden", "Vind alle tijden",
+            "De trein van 9:05 is weg. De volgende gaat om 14:35 van spoor 8, en die van 16:05 van spoor 12.",
+            "{2,5} betekent: twee tot en met vijf keer. Een dubbele punt is gewoon een dubbele punt.", "\\d{1,2}:\\d{2}"),
+        new("Jassen", "Vind jas en jassen, maar niet jasmijn",
+            "Wie mist er een jas? Er hangen twee jassen bij de plant met jasmijn, en nog een jas op de gang.",
+            "\\b is de rand van een woord. Haakjes maken een groepje, en een ? erachter maakt dat groepje niet verplicht.", "\\bjas(sen)?\\b"),
+        new("Foto’s", "Vind alle foto’s: de bestanden op .jpg of .png",
+            "strand.jpg, plattegrond.png, notitie.txt, mijnpng, kat.jpg",
+            "\\w is een letter, cijfer of laag streepje, en + betekent een of meer. \\. is een echte punt. Kiezen doe je zo: (appel|peer).", "\\w+\\.(jpg|png)"),
+    ];
+}

@@ -1,0 +1,75 @@
+<div class="stack">
+    <label class="field">
+        <span>Waarvan maak je het?</span>
+        <select class="input" id="kind">
+            <option value="picture">Een plaatje</option>
+            <option value="letters">Letters of een emoji</option>
+        </select>
+    </label>
+    <div class="stack" id="for-picture">
+        <label class="field">
+            <span>Je plaatje, het liefst een SVG of minstens 512 pixels</span>
+            <input class="input" type="file" id="file" accept="image/*,.svg,.heic,.avif" aria-describedby="file-help" />
+        </label>
+        <p class="small faint" id="file-help">Je kunt het ook hierheen slepen, of plakken met Ctrl+V. Het blijft in je browser.</p>
+        <div class="fields">
+            <label class="field">
+                <span>Als het niet vierkant is</span>
+                <select class="input" id="fit">
+                    <option value="fit">Alles laten zien</option>
+                    <option value="crop">Vierkant bijsnijden</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Achtergrond op een iPhone</span>
+                <input class="input" type="color" id="apple-background" value="#ffffff" />
+            </label>
+        </div>
+    </div>
+    <div class="fields" id="for-letters" hidden>
+        <label class="field"><span>Een of twee letters, of een emoji</span><input class="input" id="letters" value="J" autocomplete="off" spellcheck="false" /></label>
+        <label class="field">
+            <span>Vorm</span>
+            <select class="input" id="shape">
+                <option value="rounded">Afgerond</option>
+                <option value="round">Rond</option>
+                <option value="square">Vierkant</option>
+                <option value="none">Geen achtergrond</option>
+            </select>
+        </label>
+        <label class="field"><span>Achtergrond</span><input class="input" type="color" id="background" value="#2b5fae" /></label>
+        <label class="field"><span>Kleur van de letters</span><input class="input" type="color" id="colour" value="#ffffff" /></label>
+    </div>
+    <fieldset>
+        <legend>Formaten in het bestand, in pixels</legend>
+        <div class="size-boxes">
+            @foreach (int size in new[] { 16, 24, 32, 48, 64, 128, 256 })
+            {
+                <label class="check"><input type="checkbox" name="size" value="@size" checked="@(size is 16 or 32 or 48)" />@size</label>
+            }
+        </div>
+        <div class="row">
+            <button class="btn compact" type="button" data-preset="site">Voor een site</button>
+            <button class="btn compact" type="button" data-preset="windows">Voor een Windows-programma</button>
+        </div>
+    </fieldset>
+    <label class="field"><span>Naam van je site</span><input class="input" id="site-name" value="Mijn site" autocomplete="off" /></label>
+    <p class="error" id="problem" role="alert"></p>
+</div>
+<div>
+    <div class="stack" id="made" hidden>
+        <span class="label">Op ware grootte</span>
+        <div class="icon-sizes" id="sizes"></div>
+        <div class="tabs" aria-hidden="true">
+            <div class="tab-bar"><span class="tab"><i class="tab-icon"></i><span class="tab-name">Mijn site</span><span>×</span></span><span>+</span></div>
+            <div class="tab-bar dark"><span class="tab"><i class="tab-icon"></i><span class="tab-name">Mijn site</span><span>×</span></span><span>+</span></div>
+        </div>
+        <p class="small muted" id="ico-size" role="status"></p>
+        <p class="small" id="note"></p>
+        <div class="row">
+            <button class="btn primary" type="button" id="save-ico">Bewaar favicon.ico</button>
+            <button class="btn" type="button" id="save-zip">Alles voor je site, als zip</button>
+        </div>
+        <Output Id="html-lines" Label="Voor in de <head> van je site" />
+    </div>
+</div>

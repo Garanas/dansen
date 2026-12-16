@@ -8,11 +8,12 @@ feet go. Blazor WebAssembly, hosted by an ASP.NET Core server, in one Docker ima
 Repository: github.com/Garanas/jipwijnia-websites. The server it runs on is configured in
 github.com/Garanas/jipwijnia-vps (Traefik, compose, the deploy key).
 
-This repository is becoming the home of all the personal sites of jipwijnia.nl (cooking, guitar and a
-CV are to follow). Each site has its own folders, `src/<Site>/` and `tests/<Site>/`, its own Dockerfile
+This repository is becoming the home of all the personal sites of jipwijnia.nl (guitar is to
+follow). Each site has its own folders, `src/<Site>/` and `tests/<Site>/`, its own Dockerfile
 (built from the repository root) and its own image; `tools/`, the package versions and the solution are
 shared, and so is the server code in `src/Shared/` (below). Koken, the recipes site being built, has its own guide:
-[`src/Koken/AGENTS.md`](src/Koken/AGENTS.md). The rest is about Dansen.
+[`src/Koken/AGENTS.md`](src/Koken/AGENTS.md). So has the cv on jipwijnia.nl itself, with its tools:
+[`src/Cv/AGENTS.md`](src/Cv/AGENTS.md). The rest is about Dansen.
 
 ## Shared by every site
 

@@ -1,0 +1,51 @@
+<div class="stack">
+    <label class="field">
+        <span>Soort</span>
+        <select class="input" id="kind">
+            <option value="text">Link of tekst</option>
+            <option value="wifi">Wifi-netwerk</option>
+            <option value="csv">Veel tegelijk, uit een CSV</option>
+        </select>
+    </label>
+    <label class="field" id="for-text">
+        <span>Link of tekst</span>
+        <textarea class="input" id="content" rows="4" spellcheck="false">https://jipwijnia.nl</textarea>
+    </label>
+    <div class="fields" id="for-wifi" hidden>
+        <label class="field"><span>Naam van het netwerk</span><input class="input" id="network" value="Gastnetwerk" autocomplete="off" spellcheck="false" /></label>
+        <label class="field"><span>Wachtwoord, leeg als er geen is</span><input class="input" id="password" value="welkom-thuis" autocomplete="off" spellcheck="false" /></label>
+    </div>
+    <div class="stack" id="for-csv" hidden>
+        <label class="field">
+            <span>CSV-bestand</span>
+            <input class="input" type="file" id="csv" accept=".csv,.tsv,.txt,text/csv" aria-describedby="csv-help" />
+        </label>
+        <p class="small faint" id="csv-help">Elke rij wordt een eigen QR-code, hoogstens 1.000. Heb je een Excel-bestand, kies daar dan ‘Opslaan als’ en CSV. Het bestand blijft in je browser.</p>
+        <div class="stack" id="csv-columns" hidden>
+            <label class="check"><input type="checkbox" id="csv-header" />De eerste rij bevat kolomnamen</label>
+            <div class="fields">
+                <label class="field"><span>In de QR-code</span><select class="input" id="csv-content"></select></label>
+                <label class="field"><span>Als bestandsnaam</span><select class="input" id="csv-name"></select></label>
+            </div>
+        </div>
+    </div>
+    <label class="field">
+        <span>Foutcorrectie</span>
+        <select class="input" id="level">
+            <option value="L">Laag (7%)</option>
+            <option value="M" selected>Normaal (15%)</option>
+            <option value="Q">Hoog (25%)</option>
+            <option value="H">Hoogst (30%)</option>
+        </select>
+    </label>
+    <p class="error" id="problem" role="alert"></p>
+</div>
+<div class="stack qr-result" id="made">
+    <label class="field" id="for-row" hidden><span id="row-label">Voorbeeld</span><input class="input" type="number" id="row" min="1" value="1" /></label>
+    <svg class="qr-paper" id="code" viewBox="-4 -4 33 33" role="img" aria-label="Je QR-code"><path id="code-dark" d="@QrCodeExample.Dark" /></svg>
+    <p class="small muted" id="summary">25 bij 25 vakjes, 20 bytes tekst</p>
+    <div class="row">
+        <button class="btn primary" type="button" id="save-svg">Bewaar als SVG</button>
+        <button class="btn" type="button" id="save-png">Bewaar als PNG</button>
+    </div>
+</div>

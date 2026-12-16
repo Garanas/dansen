@@ -1,0 +1,103 @@
+/* What only the encoding tool needs, below site.css. */
+.slot {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+}
+.slot span {
+  color: var(--th-ink-faint);
+  font-size: 13px;
+}
+
+/* 24 columns, one for each bit: a byte takes eight, a letter of Base64 six. */
+.repack {
+  display: grid;
+  grid-template-columns: repeat(24, minmax(0, 1fr));
+  gap: 6px 0;
+  font-family: var(--mono);
+  text-align: center;
+}
+.repack + .repack {
+  padding-top: 14px;
+  border-top: 1px dashed var(--th-edge);
+}
+.repack > i {
+  padding: 4px 0;
+  font-size: clamp(11px, 2.6vw, 15px);
+  font-style: normal;
+}
+/* A gap after every six shows the new cut. */
+.repack > i:nth-of-type(6n + 1) {
+  margin-left: 3px;
+  border-radius: 6px 0 0 6px;
+}
+.repack > i:nth-of-type(6n) {
+  margin-right: 3px;
+  border-radius: 0 6px 6px 0;
+}
+.repack > i.empty {
+  background: var(--th-raised);
+  color: var(--th-ink-faint);
+}
+.repack-byte,
+.repack-six {
+  display: grid;
+  align-content: center;
+  margin-inline: 3px;
+  padding: 6px 2px;
+  border-radius: 8px;
+  line-height: 1.3;
+}
+.repack-byte {
+  grid-column: span 8;
+}
+.repack-six {
+  grid-column: span 6;
+  border: 1px solid var(--th-edge);
+}
+.repack :is(.repack-byte, .repack-six) b {
+  font-size: 20px;
+}
+.repack :is(.repack-byte, .repack-six) span {
+  font-size: 12px;
+}
+.repack-six span {
+  color: var(--th-ink-faint);
+}
+.repack-byte.empty {
+  border: 1px dashed var(--th-edge);
+  color: var(--th-ink-faint);
+  font-size: 12px;
+}
+
+/* Letters in boxes: three go in, four come out. */
+.tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 4px;
+  margin-top: 8px;
+  font: 600 15px/1 var(--mono);
+}
+.tiles i {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 34px;
+  border-radius: 6px;
+  background: var(--part-1);
+  color: var(--part-1-ink);
+  font-style: normal;
+}
+#tiles-in i:nth-child(3n):not(:last-child),
+#tiles-out i:nth-child(4n):not(:last-child) {
+  margin-right: 12px;
+}
+#tiles-out i {
+  background: var(--part-3);
+  color: var(--part-3-ink);
+}
+#tiles-out i.filler {
+  border: 1px dashed var(--th-ink-faint);
+  background: transparent;
+  color: var(--th-ink-faint);
+}

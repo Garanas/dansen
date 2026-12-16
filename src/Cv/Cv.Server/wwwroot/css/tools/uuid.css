@@ -1,0 +1,37 @@
+/* What only the UUID tool needs, below site.css. */
+.chance {
+  height: 12px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--th-raised);
+}
+.chance i {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--th-primary);
+  transition: width 0.2s;
+}
+.shelf {
+  display: flex;
+  align-items: end;
+  gap: 3px;
+  height: 84px;
+  margin-block: 8px;
+  border-bottom: 5px solid var(--sleeper);
+}
+.shelf i {
+  flex: 0 1 18px;
+  border-radius: 3px 3px 0 0;
+  background: var(--train-blue-edge);
+}
+.shelf i:nth-child(3n) {
+  background: var(--koken);
+}
+.shelf i:nth-child(5n) {
+  background: var(--stone-dark);
+}
+.shelf i.new {
+  background: var(--yellow);
+  box-shadow: 0 0 0 2px var(--th-ink);
+}

@@ -1,7 +1,7 @@
-# Once a week, builds and deploys what is on deploy/production again. The code does not change, but
+# Once a week, builds and deploys what is on each site's deploy branch again. The code does not change, but
 # the .NET base images (mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled) get security fixes under
-# the same tag, and those only reach the site with a new image. Runs the Container image workflow
-# (docker.yml) on deploy/production, tests and health check included.
+# the same tag, and those only reach the sites with a new image. Runs each site's image workflow
+# (docker.yml for Dansen, cv.yml for jipwijnia.nl) on its branch, tests and health check included.
 
 name: Weekly rebuild
 
@@ -17,8 +17,15 @@ permissions:
 jobs:
   rebuild:
     runs-on: ubuntu-latest
+    strategy:
+      # One site that fails does not keep the fixes from the other.
+      fail-fast: false
+      matrix:
+        include:
+          - { workflow: docker.yml, branch: deploy/production }
+          - { workflow: cv.yml, branch: deploy/cv }
     steps:
-      - name: Run the container image workflow on deploy/production
+      - name: Run ${{ matrix.workflow }} on ${{ matrix.branch }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run docker.yml --repo "$GITHUB_REPOSITORY" --ref deploy/production
+        run: gh workflow run ${{ matrix.workflow }} --repo "$GITHUB_REPOSITORY" --ref ${{ matrix.branch }}

@@ -1,0 +1,168 @@
+<StoryFrame Slug="cron" Title="De klerk die elke minuut opkijkt" Chapters="Chapters"
+            Intro="Op een klein station zit een klerk met een dienstregeling. Hij plant niets en onthoudt niets. Eén keer per minuut kijkt hij naar de klok, en dan stelt hij vijf vragen." />
+
+@code {
+    private static readonly Part[] Parts =
+    [
+        new("minute", "Minuut", "0", "Van 0 tot en met 59. Laat je hier een sterretje staan, dan gaat de taak elke minuut af zolang de rest klopt.", " "),
+        new("hour", "Uur", "3", "Van 0 tot en met 23. Er is geen 24: middernacht is uur 0.", " "),
+        new("day", "Dag", "*", "De dag van de maand, van 1 tot en met 31. Een sterretje betekent: elke waarde is goed.", " "),
+        new("month", "Maand", "*", "Van 1 tot en met 12, of een Engelse afkorting zoals JAN.", " "),
+        new("weekday", "Weekdag", "1", "Van 0 tot en met 6, en zondag is 0. Omdat niet iedereen het daarmee eens was, mag zondag ook 7 zijn."),
+    ];
+
+    private sealed record TicketWindow(string Name, string Sign, string Asks, bool Yes);
+
+    private static readonly TicketWindow[] Windows =
+    [
+        new("Minuut", "58", "0", false),
+        new("Uur", "02", "3", false),
+        new("Dag", "4", "*", true),
+        new("Maand", "jan", "*", true),
+        new("Weekdag", "ma", "1", true),
+    ];
+
+    private static readonly Chapter[] Chapters =
+    [
+        new("dienstregeling", "Een dienstregeling zonder geheugen", @<text>
+            <p>
+                Een wekker weet wanneer hij moet afgaan en telt daarnaartoe. <strong>Cron</strong> doet het anders. Het is
+                een programma uit de jaren zeventig, genoemd naar het Griekse woord voor tijd, en het werkt als onze
+                klerk: elke minuut opkijken, het lijstje langs, en alles starten wat nu aan de beurt is.
+            </p>
+            <p>
+                Dat is dom en daarom zo betrouwbaar. Maar was het loket om drie uur ’s nachts dicht, omdat de computer
+                uit stond, dan is die trein weg. Een gewone cron haalt niets in. Hij weet niet eens dat hij iets heeft gemist.
+            </p>
+        </text>),
+        new("vijf-vragen", "Vijf velden, vijf vragen", @<text>
+            <p>Elke regel van het lijstje begint met vijf velden. Dit is de regel die hierboven staat. <strong>Kies een veld.</strong></p>
+            <Anatomy Label="Een cronregel in vijf velden" Parts="Parts" />
+            <p>
+                Je leest hem dus van klein naar groot. In elk veld mag ook een rijtje
+                (<code>1,15</code>), een bereik (<code>9-17</code>) of een stap (<code>*/5</code>).
+            </p>
+        </text>),
+        new("loketten", "Vijf keer ja, en dan pas vertrekken", @<text>
+            <p>
+                Bij elk veld hoort een loket. De klerk loopt ze alle vijf langs met de tijd van dit moment. Zegt er één nee,
+                dan gaat hij weer zitten. <strong>Zet de klok vooruit</strong> en kijk wanneer de taak vertrekt.
+            </p>
+            <div class="card">
+                <div class="station-clock">
+                    <span id="station-date">maandag 4 januari 2027</span>
+                    <b class="big" id="station-time">02:58</b>
+                    <code id="clerk-line">0 3 * * 1</code>
+                </div>
+                <ol class="ticket-windows" id="windows">
+                    @foreach (TicketWindow w in Windows)
+                    {
+                        <li data-answer="@(w.Yes ? "ja" : "nee")">
+                            <b>@w.Name</b>
+                            <span class="sign">@w.Sign</span>
+                            <span class="small">mag: <code class="asks">@w.Asks</code></span>
+                            <span class="answer">@(w.Yes ? "ja" : "nee")</span>
+                        </li>
+                    }
+                </ol>
+                <p id="clerk-says" aria-live="polite">2 loketten zeggen nee. De klerk gaat weer zitten.</p>
+                <div class="row">
+                    <button class="btn primary" type="button" data-forward="1">1 minuut verder</button>
+                    <button class="btn" type="button" data-forward="60">1 uur</button>
+                    <button class="btn" type="button" data-forward="1440">1 dag</button>
+                    <button class="btn" type="button" id="to-next">Naar het volgende vertrek</button>
+                </div>
+            </div>
+            <p>
+                Nu snap je ook waarom <code>* 3 * * *</code> niet ‘om drie uur’ betekent. Het minutenloket zegt altijd ja, dus
+                de taak vertrekt zestig keer: elke minuut van 03:00 tot en met 03:59.
+            </p>
+        </text>),
+        new("vrijdag-de-dertiende", "Vrijdag de dertiende, of toch niet", @<text>
+            <p>
+                Eén afspraak is vreemd. Vul je de dag van de maand in <em>en</em> de dag van de week, dan hoeven die twee
+                het niet eens te zijn. <strong>Eén ja is genoeg.</strong> Wie <code>0 0 13 * 5</code> schrijft voor vrijdag de
+                dertiende, krijgt elke dertiende én elke vrijdag.
+            </p>
+            <div class="card">
+                <div class="fields">
+                    <label class="field">
+                        <span>Dag van de maand</span>
+                        <select class="input" id="trap-day">
+                            <option value="13" selected>13, de dertiende</option>
+                            <option value="1-7">1-7, de eerste week</option>
+                            <option value="*/2">*/2, om de dag</option>
+                            <option value="*">*, elke dag</option>
+                        </select>
+                    </label>
+                    <label class="field">
+                        <span>Dag van de week</span>
+                        <select class="input" id="trap-weekday">
+                            <option value="5" selected>5, vrijdag</option>
+                            <option value="*">*, elke dag</option>
+                        </select>
+                    </label>
+                </div>
+                <p><code id="trap-line">0 0 13 * 5</code></p>
+                <table class="trap-month" id="trap-month">
+                    <caption>November 2026</caption>
+                    <thead><tr>@foreach (string day in new[] { "ma", "di", "wo", "do", "vr", "za", "zo" }) {<th scope="col">@day</th>}</tr></thead>
+                    <tbody>
+                        @* The first of November 2026 is a Sunday. *@
+                        @for (int week = 0; week < 6; week++)
+                        {
+                            <tr>
+                                @for (int column = 1; column <= 7; column++)
+                                {
+                                    int day = week * 7 + column - 6;
+                                    if (day is < 1 or > 30)
+                                    {
+                                        <td></td>
+                                    }
+                                    else
+                                    {
+                                        bool goes = day == 13 || column == 5;
+                                        <td data-day="@day" class="@(goes ? "goes" : null)">@day<span class="goes-text">@(goes ? " gaat af" : "")</span></td>
+                                    }
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                <p id="trap-count" aria-live="polite">4 keer in november 2026. Eén van de twee is genoeg.</p>
+            </div>
+            <p>
+                Begint een van de twee velden met een sterretje, dan moeten ze wél allebei ja zeggen. Dat is logisch bij een
+                kale <code>*</code>, want die zegt altijd ja. Maar de meest gebruikte cron kijkt alleen naar het eerste
+                teken, dus ook <code>*/2</code> telt als sterretje. Kies het hierboven maar eens.
+            </p>
+            <p>
+                Wil je echt alleen vrijdag de dertiende? Laat cron elke dertiende starten, en laat je script zelf kijken
+                of het vrijdag is.
+            </p>
+        </text>),
+        new("half-drie", "De nacht waarin half drie niet bestaat", @<text>
+            <p>De klerk kijkt naar de klok aan de muur. En twee keer per jaar zit iemand aan die klok.</p>
+            <div class="compare">
+                <div class="card">
+                    <h4>Laatste zondag van maart</h4>
+                    <p>01:59 wordt 03:00. Een taak van half drie krijgt nooit vijf keer ja: 02:30 is er niet geweest.</p>
+                </div>
+                <div class="card">
+                    <h4>Laatste zondag van oktober</h4>
+                    <p>02:59 wordt weer 02:00. Het is die nacht twee keer half drie, en dus ook twee keer vijf keer ja.</p>
+                </div>
+            </div>
+            <p>
+                Sommige cronprogramma’s letten daarop. Ze halen de gemiste taak meteen in en doen de dubbele maar één
+                keer. Andere doen precies wat de klok zegt. Reken dus niet op het een of het ander.
+            </p>
+            <p class="callout">
+                Vraag eerst in welke tijdzone de klok hangt: een server staat vaak op UTC, en GitHub Actions ook zolang je
+                daar geen <code>timezone</code> bij zet. Zet nachtwerk liever niet tussen 02:00 en 03:00. En kies een
+                rare tijd, zoals 04:17. Om middernacht en op het hele uur wil iedereen tegelijk vertrekken, en bij GitHub
+                kan je taak dan later komen of zelfs uitvallen.
+            </p>
+        </text>),
+    ];
+}

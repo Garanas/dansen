@@ -1,0 +1,23 @@
+@* The document around every page. Script files only: the Content-Security-Policy runs no inline script. *@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <base href="/" />
+    @* First, and not deferred: it picks light or dark before anything is drawn. *@
+    <script src="@Assets["js/theme.js"]"></script>
+    <link rel="icon" type="image/svg+xml" href="@Assets["favicon.svg"]" />
+    <link rel="preload" as="font" type="font/woff2" href="fonts/bricolage-grotesque-latin.woff2" crossorigin />
+    <link rel="stylesheet" href="@Assets["css/site.css"]" />
+    <script src="@Assets["js/site.js"]" defer></script>
+    <HeadOutlet />
+</head>
+<body>
+    <Router AppAssembly="typeof(App).Assembly" NotFoundPage="typeof(Pages.NotFound)">
+        <Found Context="route">
+            <RouteView RouteData="route" DefaultLayout="typeof(MainLayout)" />
+        </Found>
+    </Router>
+</body>
+</html>

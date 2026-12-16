@@ -1,0 +1,41 @@
+<div class="stack">
+    <div>
+        <span class="label">Nu, in seconden</span>
+        <div class="row between">
+            <span class="big" id="now">&nbsp;</span>
+            <button class="btn compact" type="button" id="take-now">Neem nu</button>
+        </div>
+    </div>
+    <label class="field"><span>Tijdstempel</span><input class="input mono" id="stamp" inputmode="text" autocomplete="off" spellcheck="false" /></label>
+    <label class="field">
+        <span>Dat getal is in</span>
+        <select class="input" id="unit">
+            <option value="auto">herken het zelf</option>
+            <option value="seconds">seconden</option>
+            <option value="milliseconds">milliseconden</option>
+        </select>
+    </label>
+    <label class="field"><span>Of kies een datum, in jouw tijd</span><input class="input" id="moment" type="datetime-local" step="1" max="9999-12-31T23:59:59" /></label>
+</div>
+<div class="stack">
+    <p class="small muted" id="read-as"></p>
+    <dl class="time-rows">
+        @foreach ((string id, string label) in Rows)
+        {
+            <div>
+                <dt>@label</dt>
+                <dd id="@id"></dd>
+                <button class="btn compact" type="button" data-copy="@id" aria-label="Kopieer: @label">Kopieer</button>
+            </div>
+        }
+    </dl>
+    <p class="error" id="problem" role="alert"></p>
+</div>
+
+@code {
+    private static readonly (string Id, string Label)[] Rows =
+    [
+        ("local", "Jouw tijd"), ("utc", "UTC"), ("iso", "ISO 8601"), ("relative", "Verschil met nu"),
+        ("seconds", "Seconden"), ("milliseconds", "Milliseconden"),
+    ];
+}

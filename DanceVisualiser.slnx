@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/src/Cv/">
+    <Project Path="src/Cv/Cv.Server/Cv.Server.csproj" />
+  </Folder>
   <Folder Name="/src/Dansen/">
     <Project Path="src/Dansen/DanceVisualiser.Choreography/DanceVisualiser.Choreography.csproj" />
     <Project Path="src/Dansen/DanceVisualiser.Server/DanceVisualiser.Server.csproj" />
@@ -12,6 +15,10 @@
   <Folder Name="/src/Shared/">
     <Project Path="src/Shared/Sites.Api/Sites.Api.csproj" />
     <Project Path="src/Shared/Sites.Server/Sites.Server.csproj" />
+  </Folder>
+  <Folder Name="/tests/Cv/">
+    <Project Path="tests/Cv/Cv.E2E.Tests/Cv.E2E.Tests.csproj" />
+    <Project Path="tests/Cv/Cv.Server.Tests/Cv.Server.Tests.csproj" />
   </Folder>
   <Folder Name="/tests/Dansen/">
     <Project Path="tests/Dansen/DanceVisualiser.Choreography.Tests/DanceVisualiser.Choreography.Tests.csproj" />

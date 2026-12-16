@@ -1,0 +1,46 @@
+<div class="stack" data-side="before">
+    <div class="row between">
+        <label class="label" for="before">Eerste tekst, de oude</label>
+        <span class="compare-file"><input type="file" id="before-file" aria-label="Open een bestand als eerste tekst" /><label class="btn compact" for="before-file" aria-hidden="true">Open een bestand</label></span>
+    </div>
+    <textarea class="input mono" id="before" rows="9" spellcheck="false" autocapitalize="off" aria-describedby="before-about">@Before</textarea>
+    <p class="small faint" id="before-about"></p>
+</div>
+<div class="stack" data-side="after">
+    <div class="row between">
+        <label class="label" for="after">Tweede tekst, de nieuwe</label>
+        <span class="compare-file"><input type="file" id="after-file" aria-label="Open een bestand als tweede tekst" /><label class="btn compact" for="after-file" aria-hidden="true">Open een bestand</label></span>
+    </div>
+    <textarea class="input mono" id="after" rows="9" spellcheck="false" autocapitalize="off" aria-describedby="after-about">@After</textarea>
+    <p class="small faint" id="after-about"></p>
+</div>
+<div class="compare-options">
+    <label class="check"><input type="checkbox" id="ignore-space" />Witruimte negeren</label>
+    <label class="check"><input type="checkbox" id="ignore-case" />Hoofdletters negeren</label>
+    <label class="check"><input type="checkbox" id="only-changes" checked />Alleen wijzigingen tonen</label>
+    <button class="btn compact" type="button" id="swap">Wissel om</button>
+</div>
+<div class="stack compare-result">
+    <p class="error" id="compare-error" role="alert" hidden></p>
+    <p class="compare-summary" id="summary" role="status"></p>
+    <p class="callout small" id="unseen" hidden></p>
+    <table class="diff" id="diff" aria-label="De verschillen per regel" hidden>
+        <thead><tr><th scope="col">Eerste tekst</th><th scope="col">Tweede tekst</th></tr></thead>
+        <tbody id="diff-rows"></tbody>
+    </table>
+    <p class="small faint" id="diff-more" hidden></p>
+    <details id="as-patch" hidden>
+        <summary>Als patch</summary>
+        <div class="stack">
+            <p class="small muted">Een patch maakt van de eerste tekst de tweede, met <code>git apply</code> of <code>patch -p1</code>. <span id="patch-note"></span></p>
+            <Output Id="patch" Label="Patch" />
+            <div><button class="btn" type="button" id="save-patch">Bewaar als .patch</button></div>
+        </div>
+    </details>
+</div>
+
+@code {
+    // The story takes the patch of this example apart.
+    private const string Before = "Dagje naar het strand\nTrein om 09:12 van spoor 4\nOverstappen in Leiden\nHanddoek mee\n";
+    private const string After = "Dagje naar het strand\nTrein om 09:42 van spoor 4\nOverstappen in Leiden\nHanddoek mee\nZonnebrand mee\n";
+}

@@ -1,0 +1,52 @@
+<div class="stack">
+    <label class="field">
+        <span>Een of meer afbeeldingen</span>
+        <input class="input" type="file" id="files" accept="image/*,.heic,.heif,.avif,.svg" multiple aria-describedby="files-help" />
+    </label>
+    <p class="small faint" id="files-help">Je kunt ze ook hierheen slepen, of plakken met Ctrl+V. Ze blijven in je browser.</p>
+    <div class="fields">
+        <label class="field">
+            <span>Omzetten naar</span>
+            <select class="input" id="type">
+                <option value="image/webp">WebP</option>
+                <option value="image/jpeg">JPG</option>
+                <option value="image/png">PNG</option>
+            </select>
+        </label>
+        <label class="field" id="for-background" hidden>
+            <span>Kleur achter doorzichtige delen</span>
+            <input class="input" type="color" id="background" value="#ffffff" />
+        </label>
+    </div>
+    <label class="field" id="for-quality">
+        <span>Kwaliteit: <b id="quality-name">80</b></span>
+        <input type="range" id="quality" min="1" max="100" value="80" />
+    </label>
+    <div class="fields">
+        <label class="field"><span>Grootste breedte in pixels</span><input class="input" type="number" id="max-width" min="1" step="1" inputmode="numeric" placeholder="geen grens" /></label>
+        <label class="field"><span>Grootste hoogte in pixels</span><input class="input" type="number" id="max-height" min="1" step="1" inputmode="numeric" placeholder="geen grens" /></label>
+    </div>
+    <p class="small faint">De verhouding blijft gelijk, en groter dan het origineel wordt een plaatje nooit.</p>
+    <p class="error" id="problem" role="alert"></p>
+</div>
+<div class="stack">
+    <div class="stack" id="made" hidden>
+        <div class="before-after" id="preview">
+            <img id="before" alt="Het origineel" />
+            <img id="after" alt="Het resultaat" />
+        </div>
+        <label class="field">
+            <span class="row between"><span>Origineel</span><span>Resultaat</span></span>
+            <input type="range" id="split" min="0" max="100" value="50" aria-label="Schuif tussen origineel en resultaat" />
+        </label>
+        <div class="old-new">
+            <p><span class="label">Was</span><b id="old-bytes"></b><span class="small muted" id="old-pixels"></span></p>
+            <p><span class="label">Wordt</span><b id="new-bytes"></b><span class="small muted" id="new-pixels"></span></p>
+        </div>
+        <p id="saving" role="status"></p>
+        <ul class="notes small muted" id="notes"></ul>
+    </div>
+    <ul class="file-list" id="file-list" aria-label="Je afbeeldingen" hidden></ul>
+    <p class="small" id="total" role="status" hidden></p>
+    <div><button class="btn primary" type="button" id="save" disabled>Bewaar</button></div>
+</div>

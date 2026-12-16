@@ -1,0 +1,23 @@
+@* An example taken apart. js/tool.js shows one part at a time; without it every part is coloured and explained.
+   At most five parts, one for each tint in site.css. *@
+<div class="card anatomy" data-anatomy>
+    <p class="specimen" aria-label="@Label">@for (int i = 0; i < Parts.Count; i++)
+        {<span data-part="@Parts[i].Key" data-tint="@(i + 1)">@Parts[i].Text</span>@Parts[i].Glue}</p>
+    <div class="picks" role="group" aria-label="Kies een onderdeel">
+        @for (int i = 0; i < Parts.Count; i++)
+        {
+            <button class="btn compact" type="button" data-pick="@Parts[i].Key" aria-pressed="false"><i data-tint="@(i + 1)"></i>@Parts[i].Name</button>
+        }
+    </div>
+    <div class="explained" aria-live="polite">
+        @foreach (Part part in Parts)
+        {
+            <p data-explains="@part.Key"><b>@part.Name.</b> @part.Explanation</p>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter, EditorRequired] public IReadOnlyList<Part> Parts { get; set; } = [];
+}

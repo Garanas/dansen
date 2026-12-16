@@ -1,0 +1,27 @@
+@page "/tools"
+
+<PageMeta Title="Handige tools voor ontwikkelaars · Jip Wijnia" Path="tools"
+          Description="QR-codes, UUID's, JSON, Base64, hashes en meer. Gratis, zonder account, en wat je intikt blijft in je browser. Met bij elke tool een speelse uitleg." />
+
+<div class="container">
+    <h1>Handige tools</h1>
+    <p class="lead">Kleine hulpjes die ik zelf vaak nodig heb. Zonder account en zonder reclame, en wat je intikt blijft in je browser. Onder elke tool lees je hoe het werkt.</p>
+    <label class="field find" data-tool-search hidden><span>Zoek een tool</span><input class="input" type="search" placeholder="Bijvoorbeeld base64" /></label>
+    <p class="muted" data-no-tools hidden>Geen tool gevonden. Probeer een ander woord.</p>
+    @foreach (IGrouping<string, Tool> group in ToolCatalog.Groups)
+    {
+        <section class="tool-group">
+            <h2>@group.Key</h2>
+            <div>
+                @foreach (Tool tool in group)
+                {
+                    <a class="card" href="/tools/@tool.Slug" data-tool="@tool.Slug @tool.Keywords">
+                        <div class="sample" aria-hidden="true">@tool.Sample</div>
+                        <h3>@tool.Name</h3>
+                        <p class="muted small">@tool.Description</p>
+                    </a>
+                }
+            </div>
+        </section>
+    }
+</div>
