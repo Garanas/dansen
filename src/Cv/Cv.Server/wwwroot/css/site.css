@@ -747,7 +747,7 @@ input[type="color"] {
   }
 }
 
-/* The train and the clouds; nothing else on the site moves by itself. */
+/* The train, the clouds and the birds; nothing else on the site moves by itself. */
 @keyframes ride {
   from {
     transform: translateX(-620px);
@@ -765,8 +765,64 @@ input[type="color"] {
     transform: translateX(60px);
   }
 }
+/* Through the town at the height of the houses: in front of them, behind the tower (town.svg draws the tower last). */
+@keyframes fly {
+  from {
+    transform: translate(420px, -20px);
+  }
+  14% {
+    transform: translate(160px, 140px);
+  }
+  30% {
+    transform: translate(-140px, 110px);
+  }
+  44% {
+    transform: translate(-340px, 90px);
+  }
+  58% {
+    transform: translate(-580px, 110px);
+  }
+  72% {
+    transform: translate(-900px, 140px);
+  }
+  86%,
+  to {
+    transform: translate(-1320px, 30px);
+  }
+}
+@keyframes bob {
+  from {
+    transform: translateY(-5px);
+  }
+  to {
+    transform: translateY(5px);
+  }
+}
+@keyframes flap {
+  to {
+    transform: scaleY(-0.45);
+  }
+}
 .train {
   animation: ride 24s linear infinite;
+}
+.flock {
+  animation: fly 40s linear infinite;
+  filter: drop-shadow(0 0 1.5px var(--cloud));
+}
+.bob {
+  animation: bob 2.3s ease-in-out infinite alternate;
+}
+.bird {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: flap 0.45s ease-in-out infinite alternate;
+}
+.bird:nth-child(2) {
+  animation-delay: -0.2s;
+}
+.bird:nth-child(3) {
+  animation-delay: -0.32s;
 }
 .drift {
   animation: drift 40s ease-in-out infinite alternate;
@@ -779,7 +835,10 @@ input[type="color"] {
     transition: none !important;
   }
   .train,
-  .drift {
+  .drift,
+  .flock,
+  .bob,
+  .bird {
     animation: none;
   }
   .train {
@@ -800,35 +859,103 @@ input[type="color"] {
   align-items: start;
   padding-top: 56px;
 }
+/* The main line comes out of the haze at the top: the career goes on. Jobs that ran at the same time get a lane of
+   their own (Content/Sidings.cs): it comes from the top too while the job runs, or starts at a buffer stop, and
+   joins the main line below the last job it ran beside. */
 .line {
+  --gap: 42px;
+  --join: 64px;
+  --pad: calc(64px + (var(--lanes, 1) - 1) * var(--gap));
   position: relative;
-  padding-left: 64px;
+  padding-left: var(--pad);
 }
-.track {
-  position: absolute;
-  left: 4px;
-  top: 6px;
-  bottom: 0;
+.track,
+.siding,
+.siding[data-join]::after {
   width: 32px;
-  border-radius: 3px;
   background:
     linear-gradient(90deg, transparent 6px, var(--rail) 6px 9px, transparent 9px 23px, var(--rail) 23px 26px, transparent 26px),
     repeating-linear-gradient(var(--sleeper) 0 6px, transparent 6px 17px);
 }
-.track svg {
+.track {
+  position: absolute;
+  left: 4px;
+  top: 0;
+  bottom: 0;
+  border-radius: 3px;
+}
+.track,
+.siding.head {
+  mask-image: linear-gradient(transparent, #000 90px);
+}
+.track svg,
+.siding svg {
   position: absolute;
   left: -8px;
-  top: -8px;
   width: 48px;
   height: 40px;
 }
-.track svg + svg {
-  top: auto;
+.track svg {
   bottom: -8px;
   transform: scaleY(-1);
 }
+.siding {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(4px - var(--pad) + var(--lane) * var(--gap));
+}
+.siding[data-stop] {
+  top: 2px;
+}
+.siding svg {
+  top: -8px;
+}
+.siding[data-join] {
+  bottom: var(--join);
+}
+/* The switch: a piece of the same track, slanted back to the main line. */
+.siding[data-join]::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 0;
+  height: var(--join);
+  transform-origin: top left;
+  transform: skewX(calc(-1 * atan2(var(--lane) * var(--gap), var(--join))));
+}
+.section-head {
+  position: relative;
+}
+.line .section-head {
+  padding-bottom: 20px;
+}
 .career h2 {
   margin-bottom: 20px;
+}
+.line .section-head h2 {
+  margin: 0;
+}
+.availability {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin-bottom: 22px;
+  padding: 10px 14px;
+  border: 2px solid var(--train-blue);
+  border-radius: 10px;
+  background: var(--th-surface);
+  font-weight: 500;
+}
+.availability b {
+  padding: 1px 9px;
+  border-radius: 5px;
+  background: var(--yellow);
+  color: #23282e;
+  font: 700 13px var(--display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 .line section + section {
   margin-top: 20px;
@@ -866,9 +993,9 @@ input[type="color"] {
 .line .item::before {
   content: "";
   position: absolute;
-  left: -28px;
+  left: calc(30px - var(--pad) + var(--lane, 0) * var(--gap));
   top: 14px;
-  width: 28px;
+  width: calc(var(--pad) - 30px - var(--lane, 0) * var(--gap));
   height: 3px;
   background: var(--rail);
 }
@@ -915,6 +1042,7 @@ input[type="color"] {
     gap: 44px;
   }
 }
+/* On a phone the cards need the room: only the main line. */
 @media (max-width: 600px) {
   .line {
     padding-left: 50px;
@@ -922,13 +1050,16 @@ input[type="color"] {
   .track {
     left: -4px;
   }
+  .siding {
+    display: none;
+  }
   .line .item::before {
     left: -22px;
     width: 22px;
   }
 }
 
-/* ---------- The cv: other sites and the tools as a train ---------- */
+/* ---------- The cv: other sites and the tools ---------- */
 .band {
   margin-top: 64px;
   padding-block: 48px;
@@ -972,84 +1103,33 @@ input[type="color"] {
   margin-top: auto;
   padding-top: 10px;
 }
-.tool-train {
-  position: relative;
+.toolbox {
   display: grid;
-  grid-template-columns: 148px repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  align-items: end;
-  margin-top: 22px;
-  padding-bottom: 30px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+  margin-top: 18px;
 }
-.tool-train::after {
-  content: "";
-  position: absolute;
-  inset: auto -100vw 0;
-  height: 14px;
-  background:
-    linear-gradient(var(--rail) 0 4px, transparent 4px),
-    repeating-linear-gradient(90deg, var(--sleeper) 0 12px, transparent 12px 30px);
+.toolbox h3 {
+  margin-bottom: 8px;
+  font-size: 17px;
 }
-.tool-train > * {
-  position: relative;
-  z-index: 1;
-}
-.locomotive {
-  width: 100%;
-  height: auto;
-  margin-bottom: -16px;
-}
-.wagon {
-  padding: 14px 20px 18px;
-  border-top: 8px solid var(--yellow);
-  border-radius: 14px 14px 6px 6px;
-  background: var(--train-blue);
-  color: #fff;
-}
-.wagon::before,
-.wagon::after {
-  content: "";
-  position: absolute;
-  bottom: -16px;
-  width: 56px;
-  height: 20px;
-  background:
-    radial-gradient(circle at 12px 10px, #8b95a1 0 3px, #23282e 3.5px 9.5px, transparent 10px),
-    radial-gradient(circle at 44px 10px, #8b95a1 0 3px, #23282e 3.5px 9.5px, transparent 10px);
-}
-.wagon::before {
-  left: 18px;
-}
-.wagon::after {
-  right: 18px;
-}
-.wagon h3 {
-  margin-bottom: 6px;
-}
-.wagon a {
+.toolbox a {
   display: block;
-  padding: 9px 0;
-  border-top: 1px solid var(--train-blue-edge);
+  padding: 7px 0;
+  border-top: 1px solid var(--th-edge);
   font-weight: 500;
   text-decoration: none;
 }
-.wagon a:hover {
-  color: var(--yellow);
-}
-.wagon :focus-visible {
-  outline-color: #fff;
+.toolbox a:hover {
+  color: var(--th-primary);
 }
 @media (max-width: 1080px) {
-  .tool-train {
+  .toolbox {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 26px 12px;
-  }
-  .tool-train .locomotive {
-    display: none;
   }
 }
 @media (max-width: 760px) {
-  .tool-train {
+  .toolbox {
     grid-template-columns: minmax(0, 1fr);
   }
   .sites {
@@ -1322,6 +1402,7 @@ noscript .callout {
   .skyline,
   .band,
   .track,
+  .siding,
   .no-print,
   .skip,
   .town > svg,
@@ -1394,6 +1475,18 @@ noscript .callout {
     margin-bottom: 2mm;
   }
   .line {
+    padding: 0;
+  }
+  .availability {
+    display: block;
+    margin-bottom: 3mm;
+    padding: 0;
+    border: 0;
+  }
+  .availability b {
+    display: none;
+  }
+  .line .section-head {
     padding: 0;
   }
   .line section + section {

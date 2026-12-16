@@ -28,7 +28,7 @@
             <p>Dit is hoe je een Nederlandse postcode beschrijft. <strong>Kies een onderdeel</strong> en zie wat het doet.</p>
             <Anatomy Label="Een patroon voor een postcode in vijf onderdelen" Parts="Parts" />
             <p>
-                In de tool hierboven staan er nog haakjes omheen. Die maken er groepen van, zodat je de cijfers en de letters
+                In het gereedschap hierboven staan er nog haakjes omheen. Die maken er groepen van, zodat je de cijfers en de letters
                 los terugkrijgt. Je kunt een groep ook een naam geven: <code>(?&lt;cijfers&gt;\d{4})</code>.
             </p>
             <p>
@@ -84,12 +84,12 @@
                     {<span>@foreach (string group in groups.Split(' '))
                         {<i>@group</i>}</span>}</p>
                 <p id="queue-time" aria-live="polite">Bij honderd miljoen per seconde merk je daar niets van.</p>
-                <div id="queue-try" hidden><button class="btn" type="button">Laat de tool dit proberen</button></div>
+                <div id="queue-try" hidden><button class="btn" type="button">Laat het gereedschap dit proberen</button></div>
             </div>
             <p>
                 Elke extra persoon <strong>verdubbelt</strong> het werk. In regex heet dit signalement <code>(a+)+b</code>.
                 Het overkomt de besten: op 2 juli 2019 gaven websites achter Cloudflare 27 minuten lang een foutmelding, door
-                één regex die zo bleef teruggaan. Deze tool stopt daarom na een seconde. De oplossing is hier simpel: <code>a+b</code> vindt hetzelfde, zonder groepjes in groepjes.
+                één regex die zo bleef teruggaan. Dit gereedschap stopt daarom na een seconde. De oplossing is hier simpel: <code>a+b</code> vindt hetzelfde, zonder groepjes in groepjes.
             </p>
         </text>),
         new("zelf-zoeken", "Nu ben jij de speurder", @<text>
@@ -97,7 +97,7 @@
             <RegexChallenges />
             <p class="callout">
                 Gebruik een regex voor tekst met een vaste, platte vorm: een postcode, een datum, een regel uit een log. Niet
-                voor HTML of <a href="/tools/json">JSON</a>, want dozen in dozen kan een gewone regex niet volgen. En keur er geen
+                voor HTML of <a href="/gereedschap/json">JSON</a>, want dozen in dozen kan een gewone regex niet volgen. En keur er geen
                 e-mailadressen mee af: kijk of er een @@ in staat en stuur een mailtje. Laat je in .NET iemand anders een patroon
                 invullen, geef dan altijd een tijdslimiet mee.
             </p>

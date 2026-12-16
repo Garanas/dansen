@@ -50,10 +50,10 @@ public sealed class RegexTests
     public async Task A_pattern_that_never_finishes_is_stopped_and_the_page_keeps_working()
     {
         List<string> problems = [];
-        IPage page = await Site.OpenAsync("tools/regex", problems);
+        IPage page = await Site.OpenAsync("gereedschap/regex", problems);
         await page.Locator("#queue").FillAsync("40");
         await Expect(page.Locator("#queue-ways")).ToHaveTextAsync("549.755.813.888");
-        await page.GetByRole(AriaRole.Button, new() { Name = "Laat de tool dit proberen" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Laat het gereedschap dit proberen" }).ClickAsync();
         await Expect(page.Locator("#error")).ToContainTextAsync("Na een seconde zoeken gestopt.");
 
         await page.GetByLabel("Expressie", new() { Exact = true }).FillAsync("a+");
@@ -68,7 +68,7 @@ public sealed class RegexTests
     [DataRow("Zuinig", "Alles past. Gevonden: \"ja\"")]
     public async Task The_walk_ends_at_the_match(string example, string end)
     {
-        IPage page = await Site.OpenAsync("tools/regex");
+        IPage page = await Site.OpenAsync("gereedschap/regex");
         await page.GetByRole(AriaRole.Button, new() { Name = example, Exact = true }).ClickAsync();
         ILocator next = page.GetByRole(AriaRole.Button, new() { Name = "Volgende stap" });
         while (await next.IsEnabledAsync())
@@ -84,7 +84,7 @@ public sealed class RegexTests
     [TestMethod]
     public async Task A_challenge_says_what_is_missing_and_when_it_is_right()
     {
-        IPage page = await Site.OpenAsync("tools/regex");
+        IPage page = await Site.OpenAsync("gereedschap/regex");
         await page.GetByRole(AriaRole.Button, new() { Name = "Tijden" }).ClickAsync();
         ILocator challenge = page.Locator(".challenge:visible");
         ILocator verdict = challenge.Locator(".challenge-verdict");
@@ -100,7 +100,7 @@ public sealed class RegexTests
 
     private static async Task<IPage> OpenAsync(string pattern, string flags, string text)
     {
-        IPage page = await Site.OpenAsync("tools/regex");
+        IPage page = await Site.OpenAsync("gereedschap/regex");
         await page.Locator("#pattern").FillAsync(pattern);
         await page.Locator("#flags").FillAsync(flags);
         await page.Locator("#text").FillAsync(text);

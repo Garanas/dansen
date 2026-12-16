@@ -189,7 +189,7 @@ function whatTheToolSays(lines) {
     return "";
   } catch (mistake) {
     const { line, column } = place(source, mistake.at);
-    return `De tool hierboven zou zeggen: regel ${line}, teken ${column}.`;
+    return `Het gereedschap hierboven zou zeggen: regel ${line}, teken ${column}.`;
   }
 }
 

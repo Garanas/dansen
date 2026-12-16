@@ -9,7 +9,7 @@ public sealed class UnixTimeTests
     [TestMethod]
     public async Task Starts_with_now()
     {
-        IPage page = await Site.OpenAsync("tools/unix-tijd");
+        IPage page = await Site.OpenAsync("gereedschap/unix-tijd");
         long stamp = long.Parse(await page.Locator("#stamp").InputValueAsync());
         Assert.IsTrue(Math.Abs(DateTimeOffset.UtcNow.ToUnixTimeSeconds() - stamp) < 60, $"{stamp}");
     }
@@ -22,7 +22,7 @@ public sealed class UnixTimeTests
     [DataRow("-14182940", "Gelezen als seconden.", "1969-07-20T20:17:40.000Z")]
     public async Task Recognises_seconds_and_milliseconds(string stamp, string readAs, string iso)
     {
-        IPage page = await Site.OpenAsync("tools/unix-tijd");
+        IPage page = await Site.OpenAsync("gereedschap/unix-tijd");
         await page.Locator("#stamp").FillAsync(stamp);
         await Expect(page.Locator("#read-as")).ToHaveTextAsync(readAs);
         await Expect(page.Locator("#iso")).ToHaveTextAsync(iso);
@@ -31,7 +31,7 @@ public sealed class UnixTimeTests
     [TestMethod]
     public async Task Goes_from_a_local_date_to_a_timestamp_and_says_how_long_ago()
     {
-        IPage page = await Site.OpenAsync("tools/unix-tijd");
+        IPage page = await Site.OpenAsync("gereedschap/unix-tijd");
         await page.GetByLabel("Of kies een datum").FillAsync("2026-07-01T12:00:00");
         await Expect(page.Locator("#stamp")).ToHaveValueAsync("1782900000");
         await Expect(page.Locator("#local")).ToContainTextAsync("1 juli 2026 om 12:00:00");
@@ -54,7 +54,7 @@ public sealed class UnixTimeTests
     public async Task Says_what_is_wrong(string stamp, string problem)
     {
         List<string> problems = [];
-        IPage page = await Site.OpenAsync("tools/unix-tijd", problems);
+        IPage page = await Site.OpenAsync("gereedschap/unix-tijd", problems);
         await page.Locator("#stamp").FillAsync(stamp);
         await Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync(problem);
         await Expect(page.Locator("#iso")).ToBeHiddenAsync();
@@ -64,7 +64,7 @@ public sealed class UnixTimeTests
     [TestMethod]
     public async Task The_clocks_and_the_sum_follow_the_moment()
     {
-        IPage page = await Site.OpenAsync("tools/unix-tijd");
+        IPage page = await Site.OpenAsync("gereedschap/unix-tijd");
         await page.Locator("#stamp").FillAsync("1797411600");
         await Expect(page.Locator("[data-clock-time]")).ToHaveTextAsync(["10:00", "04:00", "18:00"]);
         await page.Locator("#shift").FillAsync("6");
@@ -80,7 +80,7 @@ public sealed class UnixTimeTests
     [TestMethod]
     public async Task The_counter_overflows_and_the_stopwatch_waits_for_a_click()
     {
-        IPage page = await Site.OpenAsync("tools/unix-tijd");
+        IPage page = await Site.OpenAsync("gereedschap/unix-tijd");
         ILocator next = page.GetByRole(AriaRole.Button, new() { Name = "Eén seconde verder" });
         await next.ClickAsync();
         await next.ClickAsync();

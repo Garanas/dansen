@@ -160,7 +160,7 @@ public sealed class FaviconTests
     /// <summary>The page, once its own example is drawn.</summary>
     private static async Task<IPage> OpenAsync()
     {
-        IPage page = await Site.OpenAsync("tools/ico");
+        IPage page = await Site.OpenAsync("gereedschap/ico");
         await ReadyAsync(page);
         return page;
     }

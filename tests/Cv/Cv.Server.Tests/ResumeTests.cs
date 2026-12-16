@@ -22,6 +22,30 @@ public sealed class ResumeTests
     }
 
     [TestMethod]
+    public void Jobs_at_the_same_time_get_a_side_track_that_joins_where_they_began()
+    {
+        Resume resume = Load("""
+            work:
+              - { title: Baan, from: 2025-06, earlier: [{ from: 2022-12, to: 2024-12 }] }
+              - { title: Eigen zaak, from: 2021-05 }
+              - { title: Vrijwilliger, from: 2021-02, to: 2024-10 }
+              - { title: Kort, from: 2022-05, to: 2022-12 }
+              - { title: Studie, from: 2018-09, to: 2022-02 }
+              - { title: Bijbaan, from: 2016-02, to: 2020-10 }
+            """);
+        Sidings sidings = Sidings.Of(resume.Work);
+
+        CollectionAssert.AreEqual(new[] { 0, 1, 2, 0, 0, 1 }, Enumerable.Range(0, 6).Select(sidings.LaneOf).ToArray());
+        Assert.AreEqual(3, sidings.Lanes);
+        // Still running: from the top of the line down to the last job that ended after it began.
+        Assert.AreEqual(new Siding(1, 1, 0, 4, true), sidings.All[0]);
+        // Ended: from its own row, at a buffer stop.
+        Assert.AreEqual(new Siding(2, 2, 2, 4, false), sidings.All[1]);
+        Assert.AreEqual(new Siding(1, 5, 5, 5, false), sidings.All[2]);
+        Assert.AreEqual(1, Sidings.Of(Load("work: [{ title: Een, from: 2020-01, to: 2021-01 }, { title: Twee, from: 2018-01, to: 2019-12 }]").Work).Lanes);
+    }
+
+    [TestMethod]
     public void An_earlier_period_in_the_same_job_shows_behind_the_current_one()
     {
         Resume resume = Load("work: [{ title: Terug, from: 2025-06, earlier: [{ from: 2022-12, to: 2024-12 }] }]");

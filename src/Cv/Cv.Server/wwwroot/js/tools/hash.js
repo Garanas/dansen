@@ -65,7 +65,7 @@ function hint(expected) {
   if (expected.length === current.length) return "De lengte klopt, dus de inhoud is anders.";
   const other = Object.keys(digits).find((method) => digits[method] === expected.length);
   if (other) return `Dit zijn ${expected.length} tekens, dat past bij ${other}. Kies die methode.`;
-  if (expected.length === 32) return "Dit zijn 32 tekens, dat past bij MD5. Die kan deze tool niet berekenen.";
+  if (expected.length === 32) return "Dit zijn 32 tekens, dat past bij MD5. Die kan dit gereedschap niet berekenen.";
   return `Dit zijn ${expected.length} tekens, en ${value("method")} heeft er ${current.length}. Is hij helemaal gekopieerd?`;
 }
 

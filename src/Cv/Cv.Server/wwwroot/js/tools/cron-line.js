@@ -45,7 +45,7 @@ export function readCron(text) {
   }
   if ((words.length === 6 || words.length === 7) && words.every(looksLikeField)) {
     throw new CronError(
-      `Dit zijn ${words.length === 6 ? "zes" : "zeven"} velden. Zo schrijft bijvoorbeeld Quartz het, met de seconden vooraan. Deze tool leest de gewone vorm met vijf velden, en gokt liever niet wat de rest betekent.`,
+      `Dit zijn ${words.length === 6 ? "zes" : "zeven"} velden. Zo schrijft bijvoorbeeld Quartz het, met de seconden vooraan. Dit gereedschap leest de gewone vorm met vijf velden, en gokt liever niet wat de rest betekent.`,
     );
   }
   return {

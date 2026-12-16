@@ -7,7 +7,7 @@ namespace Cv.E2E.Tests;
 [TestClass]
 public sealed class PageTests
 {
-    public static IEnumerable<object[]> Pages => ToolCatalog.All.Select(tool => new object[] { $"tools/{tool.Slug}" }).Prepend(["tools"]).Prepend([""]);
+    public static IEnumerable<object[]> Pages => ToolCatalog.All.Select(tool => new object[] { $"gereedschap/{tool.Slug}" }).Prepend(["gereedschap"]).Prepend([""]);
 
     [TestMethod]
     [DynamicData(nameof(Pages))]
@@ -41,19 +41,19 @@ public sealed class PageTests
         IPage page = await Site.OpenAsync();
         await Expect(page.Locator("html")).ToHaveAttributeAsync("data-mode", "light");
         await page.GetByRole(AriaRole.Button, new() { Name = "Wissel licht en donker" }).ClickAsync();
-        await page.GotoAsync(Site.BaseUrl + "/tools");
+        await page.GotoAsync(Site.BaseUrl + "/gereedschap");
         await Expect(page.Locator("html")).ToHaveAttributeAsync("data-mode", "dark");
     }
 
     [TestMethod]
     public async Task Finds_a_tool_by_another_word()
     {
-        IPage page = await Site.OpenAsync("tools");
-        await page.GetByLabel("Zoek een tool").FillAsync("guid");
+        IPage page = await Site.OpenAsync("gereedschap");
+        await page.GetByLabel("Zoek gereedschap").FillAsync("guid");
         await Expect(page.Locator("[data-tool]:visible")).ToHaveCountAsync(1);
         await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "UUID maken" })).ToBeVisibleAsync();
-        await page.GetByLabel("Zoek een tool").FillAsync("fiets");
-        await Expect(page.GetByText("Geen tool gevonden.")).ToBeVisibleAsync();
+        await page.GetByLabel("Zoek gereedschap").FillAsync("fiets");
+        await Expect(page.GetByText("Geen gereedschap gevonden.")).ToBeVisibleAsync();
     }
 
     [TestMethod]

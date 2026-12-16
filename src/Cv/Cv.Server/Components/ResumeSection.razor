@@ -1,11 +1,34 @@
-@* One block of the cv; nothing at all when there are no items. *@
+@* One block of the cv; nothing at all when there are no items. With Sidings, jobs that ran at the same time get a
+   track of their own beside the main line (Content/Sidings.cs); each row draws the pieces that pass it. *@
 @if (Items.Count > 0)
 {
     <section>
-        <h2>@Title</h2>
-        @foreach (ResumeItem item in Items)
+        <header class="section-head">
+            @if (Sidings is not null)
+            {
+                @foreach (Siding siding in Sidings.Running)
+                {
+                    <span class="siding head" style="--lane: @siding.Lane"></span>
+                }
+            }
+            @if (Note is not null)
+            {
+                <p class="availability"><b>Nu</b> @Note</p>
+            }
+            <h2>@Title</h2>
+        </header>
+        @for (int row = 0; row < Items.Count; row++)
         {
-            <article class="item">
+            ResumeItem item = Items[row];
+            <article class="item" style="@(Sidings is null ? null : $"--lane: {Sidings.LaneOf(row)}")">
+                @if (Sidings is not null)
+                {
+                    @foreach (Siding siding in Sidings.At(row))
+                    {
+                        bool stop = siding.Row == row && !siding.Running;
+                        <span class="siding" style="--lane: @siding.Lane" data-stop="@stop" data-join="@(siding.Bottom == row)">@if (stop) { @Drawing.Of("buffer-stop") }</span>
+                    }
+                }
                 @if (item.When.Length > 0)
                 {
                     <p class="when">@item.When</p>
@@ -38,4 +61,10 @@
 @code {
     [Parameter, EditorRequired] public string Title { get; set; } = "";
     [Parameter, EditorRequired] public IReadOnlyList<ResumeItem> Items { get; set; } = [];
+
+    /// <summary>The side tracks of these items, for the line of jobs.</summary>
+    [Parameter] public Sidings? Sidings { get; set; }
+
+    /// <summary>A sign above the title.</summary>
+    [Parameter] public string? Note { get; set; }
 }

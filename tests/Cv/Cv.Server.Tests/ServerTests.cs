@@ -53,9 +53,9 @@ public sealed class ServerTests
     {
         foreach (Tool tool in ToolCatalog.All)
         {
-            string html = WebUtility.HtmlDecode(await client.GetStringAsync($"/tools/{tool.Slug}"));
+            string html = WebUtility.HtmlDecode(await client.GetStringAsync($"/gereedschap/{tool.Slug}"));
             Assert.Contains($"<title>{tool.Name} · Jip Wijnia</title>", html);
-            Assert.Contains($"href=\"http://localhost/tools/{tool.Slug}\"", html);
+            Assert.Contains($"href=\"http://localhost/gereedschap/{tool.Slug}\"", html);
             Assert.Contains($"js/tools/{tool.Slug}.", html);
             Assert.AreEqual("WebApplication", Data(html).GetProperty("@type").GetString());
             Assert.IsTrue(Regex.Count(html, "<section class=\"chapter\"") >= 3, $"{tool.Slug} heeft te weinig hoofdstukken.");
@@ -65,7 +65,7 @@ public sealed class ServerTests
 
     [TestMethod]
     [DataRow("/bestaat-niet")]
-    [DataRow("/tools/bestaat-niet")]
+    [DataRow("/gereedschap/bestaat-niet")]
     [DataRow("/niet-gevonden")]
     public async Task What_does_not_exist_is_a_404_with_a_page(string path)
     {
@@ -89,7 +89,7 @@ public sealed class ServerTests
     [TestMethod]
     public async Task Answers_HEAD_and_sends_the_security_headers()
     {
-        HttpResponseMessage response = await client.SendAsync(new HttpRequestMessage(HttpMethod.Head, "/tools"));
+        HttpResponseMessage response = await client.SendAsync(new HttpRequestMessage(HttpMethod.Head, "/gereedschap"));
         Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
         Assert.Contains("default-src 'self'", response.Headers.GetValues("Content-Security-Policy").Single());
         Assert.AreEqual("ok", await client.GetStringAsync("/healthz"));

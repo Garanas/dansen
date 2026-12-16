@@ -33,7 +33,7 @@ const wellFormed = [
   [/invalid Char value|invalid xmlChar/, () => "Hier staat een onzichtbaar stuurteken dat niet in XML mag, ook niet als nummer."],
   [/Malformed declaration expecting version/, () => "De eerste regel moet met de versie beginnen: <?xml version=\"1.0\"?>."],
   [/amplification/, () => "Deze XML verwijst zo vaak naar zichzelf dat hij uitgeschreven enorm wordt. Zo werkt ook een bekende aanval, dus hier stop ik."],
-  [/Excessive depth/, () => "Dit zit meer dan 256 lagen diep. Zo ver kijkt deze tool niet."],
+  [/Excessive depth/, () => "Dit zit meer dan 256 lagen diep. Zo ver kijkt dit gereedschap niet."],
   [/Failed to parse QName|Empty XML namespace/, () => "Er klopt iets niet aan een naam met een dubbele punt."],
 ];
 
@@ -102,7 +102,7 @@ const valid = [
 
 const schema = [
   [/is not a schema document/, () => "Dit is geen XSD. Een XSD begint met <xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">."],
-  [/Failed to load the document '(.*)' for (?:inclusion|redefinition)/, ([, file]) => `Dit schema heeft een tweede bestand nodig: ${file}. Deze tool kan het niet ophalen. Plak de inhoud ervan in dit schema, in plaats van deze regel.`],
+  [/Failed to load the document '(.*)' for (?:inclusion|redefinition)/, ([, file]) => `Dit schema heeft een tweede bestand nodig: ${file}. Dit gereedschap kan het niet ophalen. Plak de inhoud ervan in dit schema, in plaats van deze regel.`],
   [/The QName value '(.*)' does not resolve to a\(n\) (.*)\./, ([, name]) => `${q(short(name))} wordt gebruikt, maar staat nergens beschreven. Een tikfout, of staat het in een ander bestand?`],
   [/The content is not valid\. Expected is/, (_, { at }) => `Dit onderdeel${at ? ` (${at})` : ""} hoort hier niet, of staat op de verkeerde plek. Let ook op de volgorde.`],
   [/The attribute '(.+)' is required but missing/, ([, name], { own }) => `Bij ${own} ontbreekt ${q(name)}.`],

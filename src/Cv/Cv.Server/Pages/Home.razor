@@ -29,9 +29,9 @@
 </div>
 
 <div class="container career">
-    <div class="line">
-        <div class="track">@Drawing.Of("buffer-stop")@Drawing.Of("buffer-stop")</div>
-        <ResumeSection Title="Werkervaring" Items="Resume.Work" />
+    <div class="line" style="--lanes: @sidings.Lanes">
+        <div class="track">@Drawing.Of("buffer-stop")</div>
+        <ResumeSection Title="Werkervaring" Items="Resume.Work" Sidings="sidings" Note="@Profile.Availability" />
         <ResumeSection Title="Projecten" Items="Resume.Projects" />
         <ResumeSection Title="Opleiding" Items="Resume.Education" />
     </div>
@@ -69,20 +69,21 @@
             }
         </div>
         <div class="row between">
-            <h2>Handige tools</h2>
-            <a class="go" href="/tools">Alle tools</a>
+            <h2>Gereedschap</h2>
+            <a class="go" href="/gereedschap">Al het gereedschap</a>
         </div>
-        <div class="tool-train">
-            @Drawing.Of("locomotive")
+        <div class="toolbox">
             @foreach (IGrouping<string, Tool> group in ToolCatalog.Groups)
             {
-                <div class="wagon">
+                <section>
                     <h3>@group.Key</h3>
-                    @foreach (Tool tool in group)
-                    {
-                        <a href="/tools/@tool.Slug">@tool.Name</a>
-                    }
-                </div>
+                    <ul>
+                        @foreach (Tool tool in group)
+                        {
+                            <li><a href="/gereedschap/@tool.Slug">@tool.Name</a></li>
+                        }
+                    </ul>
+                </section>
             }
         </div>
     </div>
@@ -90,6 +91,10 @@
 
 @code {
     private Profile Profile => Resume.Profile;
+
+    private Sidings sidings = null!;
+
+    protected override void OnInitialized() => sidings = Sidings.Of(Resume.Work);
 
     private static RenderFragment Card(OwnSite site) =>@<text>
         <div class="picture">@Drawing.Of($"house-{site.Id}")</div>

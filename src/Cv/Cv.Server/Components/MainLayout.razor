@@ -9,7 +9,7 @@
         <a class="logo" href="/" aria-label="@Resume.Profile.Name, naar het cv"><svg aria-hidden="true"><use href="#twr" /></svg><span>@Resume.Profile.Name</span></a>
         <nav class="main-nav" aria-label="Hoofdmenu">
             <a href="/" aria-current="@(Path == "" ? "page" : null)">Cv</a>
-            <a href="/tools" aria-current="@(Path == "tools" ? "page" : Path.StartsWith("tools/", StringComparison.Ordinal) ? "true" : null)">Tools</a>
+            <a href="/gereedschap" aria-current="@(Path == "gereedschap" ? "page" : Path.StartsWith("gereedschap/", StringComparison.Ordinal) ? "true" : null)">Gereedschap</a>
             <a href="/#sites">Mijn sites</a>
         </nav>
         <button class="round" type="button" data-theme-toggle aria-label="Wissel licht en donker" title="Wissel licht en donker">
@@ -23,7 +23,7 @@
     <div class="container footer-columns">
         <div>
             <a class="logo" href="/"><svg aria-hidden="true"><use href="#twr" /></svg><span>@Resume.Profile.Name</span></a>
-            <p class="muted">Mijn cv, mijn andere sites en een paar handige tools.</p>
+            <p class="muted">Mijn cv, mijn andere sites en handig gereedschap.</p>
         </div>
         <div>
             <h2>Mijn sites</h2>
@@ -39,9 +39,9 @@
             <ul>
                 @foreach (Tool tool in ToolCatalog.Popular)
                 {
-                    <li><a href="/tools/@tool.Slug">@tool.Name</a></li>
+                    <li><a href="/gereedschap/@tool.Slug">@tool.Name</a></li>
                 }
-                <li><a href="/tools">Alle tools</a></li>
+                <li><a href="/gereedschap">Al het gereedschap</a></li>
             </ul>
         </div>
         <div>

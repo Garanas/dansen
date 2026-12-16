@@ -78,6 +78,9 @@ public sealed class Profile
     public string Email { get; set; } = "";
     public string? Github { get; set; }
 
+    /// <summary>What work is welcome now, at the head of the line of jobs; null for nothing.</summary>
+    public string? Availability { get; set; }
+
     /// <summary>A file in wwwroot/images; null for a cv without a photo.</summary>
     public string? Photo { get; set; }
 

@@ -45,7 +45,7 @@ app.MapRazorComponents<App>();
 app.MapGet("/healthz", () => Results.Text("ok"));
 app.MapGet("/robots.txt", (HttpContext context) => SitePages.Robots(context, "sitemap.xml"));
 app.MapGet("/sitemap.xml", (HttpContext context) => SitePages.Sitemap(context,
-    ToolCatalog.All.Select(tool => ($"tools/{tool.Slug}", (DateOnly?)null)).Prepend(("tools", null)).Prepend(("", null))));
+    ToolCatalog.All.Select(tool => ($"gereedschap/{tool.Slug}", (DateOnly?)null)).Prepend(("gereedschap", null)).Prepend(("", null))));
 
 app.Run();
 

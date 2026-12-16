@@ -11,7 +11,7 @@ public sealed class DataTests
     [TestMethod]
     public async Task Csv_becomes_json_and_keeps_the_zeros()
     {
-        IPage page = await Site.OpenAsync("tools/gegevens");
+        IPage page = await Site.OpenAsync("gereedschap/gegevens");
         await page.GetByLabel("Je gegevens").FillAsync("naam;telefoon;bedrag;bio;nummer\nNoor;0612345678;86,50;true;12345678901234567890\nSam;007;4;false;1");
 
         await Expect(page.Locator("#detected")).ToHaveTextAsync("Herken het zelf (CSV)");
@@ -28,7 +28,7 @@ public sealed class DataTests
     [TestMethod]
     public async Task Json_becomes_a_csv_for_dutch_excel()
     {
-        IPage page = await Site.OpenAsync("tools/gegevens");
+        IPage page = await Site.OpenAsync("gereedschap/gegevens");
         await page.GetByLabel("Je gegevens").FillAsync("""[{"naam":"Café","adres":{"stad":"Ede"},"prijs":2.5},{"naam":"=1+1","lijst":[1,2]}]""");
         await page.Locator("#to").SelectOptionAsync("csv");
         await Expect(page.Locator("#result")).ToHaveTextAsync("naam;adres.stad;prijs;lijst\nCafé;Ede;2,5;\n=1+1;;;[1,2]");
@@ -51,7 +51,7 @@ public sealed class DataTests
     [DataRow("<a/>", "regel 1", "XML of HTML")]
     public async Task Says_in_dutch_what_is_wrong_and_where(string source, string line, string message)
     {
-        IPage page = await Site.OpenAsync("tools/gegevens");
+        IPage page = await Site.OpenAsync("gereedschap/gegevens");
         await page.GetByLabel("Je gegevens").FillAsync(source);
         await Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync(line);
         await Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync(message);
@@ -65,7 +65,7 @@ public sealed class DataTests
     [TestMethod]
     public async Task Yaml_keeps_no_and_stops_a_bomb()
     {
-        IPage page = await Site.OpenAsync("tools/gegevens");
+        IPage page = await Site.OpenAsync("gereedschap/gegevens");
         await page.GetByLabel("Je gegevens").FillAsync("land: NO\n__proto__: 1\nbasis: &b {x: 1}\nkopie: {<<: *b, y: 2}\nlang: 12345678901234567890");
         await Expect(page.Locator("#whole-result")).ToHaveTextAsync(new Regex("\"land\": \"NO\",\\s+\"__proto__\": 1.*\"kopie\": \\{\\s+\"x\": 1,\\s+\"y\": 2\\s+\\},\\s+\"lang\": 12345678901234567890", RegexOptions.Singleline), new() { UseInnerText = false });
 
@@ -82,7 +82,7 @@ public sealed class DataTests
     [TestMethod]
     public async Task Reads_an_old_excel_file_and_saves_under_its_name()
     {
-        IPage page = await Site.OpenAsync("tools/gegevens");
+        IPage page = await Site.OpenAsync("gereedschap/gegevens");
         await page.Locator("#file").SetInputFilesAsync(new FilePayload { Name = "klanten.csv", MimeType = "text/csv", Buffer = Encoding.Latin1.GetBytes("naam;stad\r\nZoë;Ede\r\n") });
         await Expect(page.Locator("#result")).ToContainTextAsync("\"naam\": \"Zoë\"");
         IDownload file = await page.RunAndWaitForDownloadAsync(() => page.GetByRole(AriaRole.Button, new() { Name = "Bewaar als bestand" }).ClickAsync());
@@ -92,7 +92,7 @@ public sealed class DataTests
     [TestMethod]
     public async Task The_story_writes_three_ways_and_finds_norway()
     {
-        IPage page = await Site.OpenAsync("tools/gegevens");
+        IPage page = await Site.OpenAsync("gereedschap/gegevens");
         await page.GetByLabel("Product").FillAsync("melk, vol");
         await Expect(page.Locator("#paper-csv mark")).ToHaveTextAsync("\"melk, vol\",2");
         await Expect(page.Locator("#paper-json mark")).ToContainTextAsync("\"product\": \"melk, vol\"");

@@ -151,7 +151,7 @@ public sealed class PictureTests
     /// <summary>The page, once its own example is converted.</summary>
     private static async Task<IPage> OpenAsync()
     {
-        IPage page = await Site.OpenAsync("tools/afbeelding");
+        IPage page = await Site.OpenAsync("gereedschap/afbeelding");
         await Expect(page.Locator("#save")).ToBeEnabledAsync();
         return page;
     }

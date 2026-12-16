@@ -7,7 +7,7 @@
     <nav class="chapter-list" aria-label="Hoofdstukken">
         @for (int i = 0; i < Chapters.Count; i++)
         {
-            <a href="/tools/@Slug#@Chapters[i].Id"><b>@(i + 1)</b><span>@Chapters[i].Title</span></a>
+            <a href="/gereedschap/@Slug#@Chapters[i].Id"><b>@(i + 1)</b><span>@Chapters[i].Title</span></a>
         }
     </nav>
     <div class="chapters">

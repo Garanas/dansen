@@ -6,7 +6,7 @@ import { Desk } from "./xml-desk.js";
 const mostBytes = 5_000_000;
 const mostShown = 60_000; // characters; the rest is only copied and saved
 const indents = { 2: "  ", 4: "    ", tab: "\t", compact: "" };
-const tooLarge = `Dit is te groot. Deze tool kan tot ${dutch(mostBytes / 1e6)} MB aan.`;
+const tooLarge = `Dit is te groot. Dit gereedschap kan tot ${dutch(mostBytes / 1e6)} MB aan.`;
 const desk = new Desk();
 let current = "";
 let fileName = "document";
