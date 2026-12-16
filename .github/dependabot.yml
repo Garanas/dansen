@@ -15,7 +15,7 @@ updates:
         update-types: ["version-update:semver-major"]
 
   - package-ecosystem: docker
-    directory: /src/Dansen
+    directories: [ /src/Dansen, /src/Cv ]
     schedule:
       interval: weekly
     ignore:

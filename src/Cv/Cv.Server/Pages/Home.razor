@@ -1,0 +1,123 @@
+@page "/"
+@inject Resume Resume
+
+<PageMeta Title="@($"{Profile.Name} · {Profile.Headline}")" Description="@Profile.Description" Data="Person" />
+
+<div class="town">
+    <div class="container town-text">
+        <div class="identity">
+            @if (Profile.Photo is { } photo)
+            {
+                <img class="portrait" src="@Assets[$"images/{photo}"]" width="480" height="560" alt="Foto van @Profile.Name" />
+            }
+            <p class="eyebrow">@Profile.Name</p>
+        </div>
+        <h1>@Profile.Headline</h1>
+        <p class="lead">@Profile.Intro</p>
+        <ul class="facts">@foreach (string fact in Profile.Facts) { <li>@fact</li> }</ul>
+        <p class="print-only">@string.Join(" · ", new[] { Profile.Email, "jipwijnia.nl", Profile.Github?["https://".Length..] }.OfType<string>())</p>
+        <div class="row no-print">
+            <a class="btn primary" href="mailto:@Profile.Email">Stuur een mail</a>
+            <button class="btn" type="button" data-print>Bewaar als pdf</button>
+            @if (Profile.Github is { } github)
+            {
+                <a class="btn" href="@github">GitHub</a>
+            }
+        </div>
+    </div>
+    @Drawing.Of("town")
+</div>
+
+<div class="container career">
+    <div class="line">
+        <div class="track">@Drawing.Of("buffer-stop")@Drawing.Of("buffer-stop")</div>
+        <ResumeSection Title="Werkervaring" Items="Resume.Work" />
+        <ResumeSection Title="Projecten" Items="Resume.Projects" />
+        <ResumeSection Title="Opleiding" Items="Resume.Education" />
+    </div>
+    <aside class="side">
+        @if (Resume.Skills.Count > 0)
+        {
+            <section>
+                <h2>Vaardigheden</h2>
+                <div class="skills">
+                    @foreach (ResumeItem group in Resume.Skills)
+                    {
+                        <div><h3>@group.Title</h3><Tags Items="group.Tags" /></div>
+                    }
+                </div>
+            </section>
+        }
+        <ResumeSection Title="Certificaten" Items="Resume.Certificates" />
+    </aside>
+</div>
+
+<div class="band" id="sites">
+    <div class="container">
+        <h2>Mijn andere sites</h2>
+        <div class="sites">
+            @foreach (OwnSite site in OwnSites.All)
+            {
+                @if (site.Live)
+                {
+                    <a class="card site-card" href="@site.Address">@Card(site)</a>
+                }
+                else
+                {
+                    <div class="card site-card">@Card(site)</div>
+                }
+            }
+        </div>
+        <div class="row between">
+            <h2>Handige tools</h2>
+            <a class="go" href="/tools">Alle tools</a>
+        </div>
+        <div class="tool-train">
+            @Drawing.Of("locomotive")
+            @foreach (IGrouping<string, Tool> group in ToolCatalog.Groups)
+            {
+                <div class="wagon">
+                    <h3>@group.Key</h3>
+                    @foreach (Tool tool in group)
+                    {
+                        <a href="/tools/@tool.Slug">@tool.Name</a>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private Profile Profile => Resume.Profile;
+
+    private static RenderFragment Card(OwnSite site) =>@<text>
+        <div class="picture">@Drawing.Of($"house-{site.Id}")</div>
+        <div class="body">
+            <h3>@site.Name</h3>
+            <p class="muted">@site.Text</p>
+            @if (site.Live)
+            {
+                <span class="go">@site.Host</span>
+            }
+            else
+            {
+                <span class="faint small">Komt binnenkort</span>
+            }
+        </div>
+    </text>;
+
+    private Dictionary<string, object?> Person(string address) => new()
+    {
+        ["@context"] = "https://schema.org",
+        ["@type"] = "Person",
+        ["name"] = Profile.Name,
+        ["jobTitle"] = Profile.Headline,
+        ["description"] = Profile.Description,
+        ["url"] = address,
+        ["email"] = Profile.Email,
+        ["image"] = Profile.Photo is { } photo ? $"{address}images/{photo}" : null,
+        ["sameAs"] = OwnSites.All.Where(site => site.Live).Select(site => site.Address).Prepend(Profile.Github).OfType<string>().ToArray(),
+        ["knowsAbout"] = Resume.Skills.SelectMany(group => group.Tags).ToArray(),
+    };
+}

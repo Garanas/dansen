@@ -1,38 +1,30 @@
-using System.Net;
-using System.Text;
 using System.Text.Json;
 using DanceVisualiser.Choreography.Model;
 using DanceVisualiser.Server.Data;
 using Microsoft.EntityFrameworkCore;
+using Sites.Server;
 
 namespace DanceVisualiser.Server.Pages;
 
-/// <summary>What a page is about, for the head of index.html: its title (as the page's own PageTitle sets it
-/// once the app runs), a description, the picture to share it with, and whether search engines may list it.
-/// A crawler or a chat app that previews a link reads this without running the app.</summary>
-/// <param name="Found">False for a figure, lesson, moment or page that does not exist: served as a 404.</param>
-/// <param name="Data">What the page is in schema.org terms (JSON-LD): the site, a diary post, a figure's steps.</param>
-internal sealed record PageHead(string Title, string Description, string? Image = null, bool Article = false, bool Index = true, bool Found = true,
-    Action<Utf8JsonWriter, string>? Data = null)
+/// <summary>What every page of Dansen is about, for search engines and link previews.</summary>
+internal static class DansenPages
 {
     public const string SiteName = "Dansen";
 
     public const string DefaultDescription =
         "Mijn ervaringen met dansen: een dagboek van lessen, feesten en workshops, en de pasjes van salsa en bachata tel voor tel.";
 
-    private const int DescriptionLength = 200;
-
     /// <summary>The head of the page at <paramref name="path"/> (no leading slash, no query).</summary>
     /// <param name="drafts">Whether the visitor is the administrator: a concept is then shown (not listed), else not found.</param>
     public static async Task<PageHead> ForAsync(string path, DanceDb db, Catalog catalog, bool drafts, CancellationToken ct)
     {
-        string[] parts = path.Trim('/').Split('/', StringSplitOptions.RemoveEmptyEntries).Select(Uri.UnescapeDataString).ToArray();
+        string[] parts = SitePages.Parts(path);
         Profile? profile = await db.Profiles.AsNoTracking().OrderBy(p => p.Id).FirstOrDefaultAsync(ct);
         string? author = profile is { Name.Length: > 0 } ? profile.Name : null;
         switch (parts)
         {
             case []:
-                string about = Short(profile is { Intro.Length: > 0 } ? profile.Intro : DefaultDescription);
+                string about = PageHead.Short(profile is { Intro.Length: > 0 } ? profile.Intro : DefaultDescription);
                 return new PageHead(author is null ? SiteName : $"{author} · {SiteName}", about, profile?.Photo,
                     Data: (json, site) =>
                     {
@@ -57,7 +49,7 @@ internal sealed record PageHead(string Title, string Description, string? Image 
                     return new PageHead($"{moment.Title} · {SiteName}", DefaultDescription, Index: false);
                 }
 
-                string story = Short(moment.Text.Length > 0 ? moment.Text : moment.Title);
+                string story = PageHead.Short(moment.Text.Length > 0 ? moment.Text : moment.Title);
                 return new PageHead($"{moment.Title} · {SiteName}", story, moment.Photo, Article: true,
                     Data: (json, site) => Post(json, site, moment.Title, story, moment.Date, moment.Photo, author));
             case ["stijlen"]:
@@ -90,11 +82,11 @@ internal sealed record PageHead(string Title, string Description, string? Image 
         switch (parts)
         {
             case [_]:
-                return new PageHead($"{dance.Name} · {SiteName}", Short(dance.Description.Length > 0 ? dance.Description : $"De pasjes van {dance.Name}, tel voor tel."));
+                return new PageHead($"{dance.Name} · {SiteName}", PageHead.Short(dance.Description.Length > 0 ? dance.Description : $"De pasjes van {dance.Name}, tel voor tel."));
             case [_, "pasjes", string id]:
                 Figure? figure = catalog.FindFigure(dance.Id, id);
                 return figure is null ? Missing("Niet gevonden")
-                    : new PageHead($"{figure.Name} · {dance.Name} · {SiteName}", Short(figure.Summary), Article: true,
+                    : new PageHead($"{figure.Name} · {dance.Name} · {SiteName}", PageHead.Short(figure.Summary), Article: true,
                         Data: (json, _) =>
                         {
                             // A figure is a how-to: its explanation's paragraphs are the steps.
@@ -126,69 +118,13 @@ internal sealed record PageHead(string Title, string Description, string? Image 
                     return new PageHead($"Les {lesson.Number}: {lesson.Title} · {dance.Name} · {SiteName}", DefaultDescription, Index: false);
                 }
 
-                string notes = Short(lesson.Notes.Length > 0 ? lesson.Notes : $"Les {lesson.Number} van {lesson.Course.Name}: wat ik leerde, tel voor tel.");
+                string notes = PageHead.Short(lesson.Notes.Length > 0 ? lesson.Notes : $"Les {lesson.Number} van {lesson.Course.Name}: wat ik leerde, tel voor tel.");
                 string headline = $"Les {lesson.Number}: {lesson.Title}";
                 return new PageHead($"{headline} · {dance.Name} · {SiteName}", notes, Article: true,
                     Data: (json, site) => Post(json, site, headline, notes, lesson.Date, null, author));
             default:
                 return Missing("Niet gevonden");
         }
-    }
-
-    /// <summary>index.html with this head: the title and description replaced, the rest added before &lt;/head&gt;.</summary>
-    public string Apply(string html, string site, string path)
-    {
-        string title = WebUtility.HtmlEncode(Title);
-        string description = WebUtility.HtmlEncode(Description);
-        html = html.Replace("<title>Dansen</title>", $"<title>{title}</title>");
-        html = html.Replace($"<meta name=\"description\" content=\"{WebUtility.HtmlEncode(DefaultDescription)}\" />",
-            $"<meta name=\"description\" content=\"{description}\" />");
-
-        string url = site + path.TrimStart('/');
-        StringBuilder head = new();
-        if (!Index || !Found)
-        {
-            head.Append("    <meta name=\"robots\" content=\"noindex\" />\n");
-        }
-        else
-        {
-            head.Append($"    <link rel=\"canonical\" href=\"{WebUtility.HtmlEncode(url)}\" />\n");
-        }
-
-        head.Append($"    <meta property=\"og:site_name\" content=\"{SiteName}\" />\n");
-        head.Append("    <meta property=\"og:locale\" content=\"nl_NL\" />\n");
-        head.Append($"    <meta property=\"og:type\" content=\"{(Article ? "article" : "website")}\" />\n");
-        head.Append($"    <meta property=\"og:title\" content=\"{title}\" />\n");
-        head.Append($"    <meta property=\"og:description\" content=\"{description}\" />\n");
-        head.Append($"    <meta property=\"og:url\" content=\"{WebUtility.HtmlEncode(url)}\" />\n");
-        if (Image is not null)
-        {
-            head.Append($"    <meta property=\"og:image\" content=\"{WebUtility.HtmlEncode($"{site}api/photos/{Uri.EscapeDataString(Image)}")}\" />\n");
-        }
-
-        head.Append($"    <meta name=\"twitter:card\" content=\"{(Image is null ? "summary" : "summary_large_image")}\" />\n");
-        if (Data is not null && Found)
-        {
-            // A data block, not a script: the Content-Security-Policy does not run it, search engines read it.
-            // The writer escapes < > & as \u003C and so on, so no text can close the element.
-            using MemoryStream buffer = new();
-            using (Utf8JsonWriter json = new(buffer))
-            {
-                json.WriteStartObject();
-                json.WriteString("@context", "https://schema.org");
-                Data(json, site);
-                if (Article)
-                {
-                    json.WriteString("url", url);
-                }
-
-                json.WriteEndObject();
-            }
-
-            head.Append($"    <script type=\"application/ld+json\">{Encoding.UTF8.GetString(buffer.ToArray())}</script>\n");
-        }
-
-        return html.Replace("</head>", head + "</head>");
     }
 
     /// <summary>A diary post: a moment or a lesson.</summary>
@@ -205,7 +141,7 @@ internal sealed record PageHead(string Title, string Description, string? Image 
 
         if (photo is not null)
         {
-            json.WriteString("image", $"{site}api/photos/{Uri.EscapeDataString(photo)}");
+            json.WriteString("image", PageHead.PhotoAddress(site, photo));
         }
 
         Author(json, author);
@@ -227,18 +163,4 @@ internal sealed record PageHead(string Title, string Description, string? Image 
     private static PageHead Page(string name, string description) => new($"{name} · {SiteName}", description);
 
     private static PageHead Missing(string name) => new($"{name} · {SiteName}", DefaultDescription, Index: false, Found: false);
-
-    /// <summary>The first paragraph, cut at a word near <see cref="DescriptionLength"/> characters.</summary>
-    private static string Short(string text)
-    {
-        string first = text.Split(["\r\n\r\n", "\n\n"], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault() ?? "";
-        first = string.Join(' ', first.Split((char[])['\r', '\n', ' ', '\t'], StringSplitOptions.RemoveEmptyEntries));
-        if (first.Length <= DescriptionLength)
-        {
-            return first;
-        }
-
-        int cut = first.LastIndexOf(' ', DescriptionLength);
-        return first[..(cut > 80 ? cut : DescriptionLength)].TrimEnd(',', ';', ':', '.') + "…";
-    }
 }

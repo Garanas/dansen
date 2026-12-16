@@ -1,0 +1,334 @@
+@page "/beheer/recepten/nieuw"
+@page "/beheer/recepten/{Id:int}"
+@inject RecipeService Recipes
+@inject SessionService Sessions
+@inject NavigationManager Nav
+@inject Browser Browser
+
+@* Writing a recipe. The form only appears once everything it needs is loaded, and nothing loads it again after
+   that: what is typed stays until it is saved or left on purpose. The server gets the recipe as a whole. *@
+<NavigationLock ConfirmExternalNavigation="@Dirty" OnBeforeInternalNavigation="ConfirmLeaveAsync" />
+<AdminFrame Title="@(Id is null ? "Nieuw recept" : "Recept wijzigen")" Message="@problem">
+    @if (missing)
+    {
+        <Problem Title="Dit recept is er niet">Misschien is het verwijderd.</Problem>
+    }
+    else if (draft is null)
+    {
+        <Loading Failed="@failed" />
+    }
+    else
+    {
+        <form class="page" inert="@saving" @onsubmit="SaveAsync">
+            <h1>@(draft.Id is null ? "Nieuw recept" : "Recept wijzigen")</h1>
+            <section class="card">
+                <div class="fields">
+                    <label class="field half"><span>Naam</span><input class="input" maxlength="@Limits.Title" @bind="draft.Title" @bind:event="oninput" /></label>
+                    <label class="field half">
+                        <span>Categorie</span>
+                        <select class="input" @bind="draft.Category">
+                            @foreach (string category in Categories.All)
+                            {
+                                <option value="@category">@Dutch.Capital(category)</option>
+                            }
+                        </select>
+                    </label>
+                    <label class="field half"><span>In één zin</span><input class="input" maxlength="@Limits.Intro" @bind="draft.Intro" @bind:event="oninput" /></label>
+                    <label class="field"><span>Personen</span><input class="input" inputmode="numeric" maxlength="2" @bind="draft.Servings" @bind:event="oninput" /></label>
+                    <label class="field"><span>Minuten</span><input class="input" inputmode="numeric" maxlength="4" @bind="draft.Minutes" @bind:event="oninput" /></label>
+                </div>
+                <div class="field" role="group" aria-labelledby="labels-title">
+                    <span id="labels-title">Labels</span>
+                    <div class="row wrap tight">
+                        @foreach (string label in labels)
+                        {
+                            <button type="button" class="label" aria-pressed="@(draft.Labels.Contains(label) ? "true" : "false")" @onclick="() => ToggleLabel(label)">@label</button>
+                        }
+                        <input class="input short" maxlength="@Limits.Label" aria-label="Nieuw label" placeholder="Nieuw label" @bind="newLabel" @bind:event="oninput"
+                               @onkeydown="LabelKey" @onkeydown:preventDefault="@labelEnter" />
+                        <button type="button" class="btn small" @onclick="AddLabel">Label toevoegen</button>
+                    </div>
+                </div>
+                <PhotoField Choose="Hoofdfoto kiezen" @bind-Value="draft.Photo" Busy="Uploading" />
+            </section>
+
+            <section class="card">
+                <h2>Ingrediënten</h2>
+                <p class="muted small">Voor het aantal personen hierboven. Geen hoeveelheid betekent naar smaak.</p>
+                <datalist id="ingredients">
+                    @foreach (IngredientDto ingredient in ingredients)
+                    {
+                        <option value="@ingredient.Plural"></option>
+                    }
+                </datalist>
+                <ol class="lines">
+                    @foreach ((int index, DraftLine line) in draft.Lines.Index())
+                    {
+                        string nth = $"ingrediënt {index + 1}";
+                        <li @key="line">
+                            <input class="input amount" inputmode="decimal" placeholder="Aantal" maxlength="12" aria-label="@($"Hoeveelheid van {nth}")" @bind="line.Amount" @bind:event="oninput" />
+                            <select class="input unit" aria-label="@($"Eenheid van {nth}")" @bind="line.UnitId">
+                                <option value="">stuks</option>
+                                @foreach (UnitDto unit in units)
+                                {
+                                    <option value="@unit.Id">@unit.Name</option>
+                                }
+                            </select>
+                            <input class="input name" id="@($"line-{index}")" list="ingredients" autocomplete="off" placeholder="Ingrediënt" maxlength="@Limits.Name" aria-label="@($"Naam van {nth}")" @bind="line.Name" @bind:event="oninput" />
+                            <input class="input note" placeholder="Toelichting, zoals fijngesneden" maxlength="@Limits.Note" aria-label="@($"Toelichting bij {nth}")" @bind="line.Note" @bind:event="oninput" />
+                            <span class="tools">
+                                <button type="button" class="x" aria-label="@($"{Dutch.Capital(nth)} omhoog")" disabled="@(index == 0)" @onclick="() => Move(draft.Lines, index, -1)">↑</button>
+                                <button type="button" class="x" aria-label="@($"{Dutch.Capital(nth)} omlaag")" disabled="@(index == draft.Lines.Count - 1)" @onclick="() => Move(draft.Lines, index, 1)">↓</button>
+                                <button type="button" class="x" aria-label="@($"{Dutch.Capital(nth)} verwijderen")" @onclick="() => draft.Lines.Remove(line)">×</button>
+                            </span>
+                            @if (line.IsNew(ingredients))
+                            {
+                                <label class="new-ingredient">
+                                    <span>Nieuw ingrediënt. Waar ligt het in de winkel?</span>
+                                    <select class="input" @bind="line.Aisle">
+                                        @foreach (string aisle in Aisles.All)
+                                        {
+                                            <option>@aisle</option>
+                                        }
+                                    </select>
+                                </label>
+                            }
+                        </li>
+                    }
+                </ol>
+                <button type="button" class="btn start" disabled="@(draft.Lines.Count >= Limits.Lines)" @onclick="AddLine">Ingrediënt toevoegen</button>
+            </section>
+
+            <section class="card">
+                <h2>Stappen</h2>
+                <ol class="draft-steps">
+                    @foreach ((int index, DraftStep step) in draft.Steps.Index())
+                    {
+                        <li @key="step">
+                            <span class="number" aria-hidden="true">@(index + 1)</span>
+                            <div class="stack">
+                                <textarea class="input" rows="3" maxlength="@Limits.StepText" aria-label="@($"Stap {index + 1}")" @bind="step.Text" @bind:event="oninput"></textarea>
+                                <div class="row wrap">
+                                    <PhotoField Choose="@($"Foto bij stap {index + 1}")" @bind-Value="step.Photo" Busy="Uploading" />
+                                    <span class="tools">
+                                        <button type="button" class="x" aria-label="@($"Stap {index + 1} omhoog")" disabled="@(index == 0)" @onclick="() => Move(draft.Steps, index, -1)">↑</button>
+                                        <button type="button" class="x" aria-label="@($"Stap {index + 1} omlaag")" disabled="@(index == draft.Steps.Count - 1)" @onclick="() => Move(draft.Steps, index, 1)">↓</button>
+                                        <button type="button" class="x" aria-label="@($"Stap {index + 1} verwijderen")" @onclick="() => draft.Steps.Remove(step)">×</button>
+                                    </span>
+                                </div>
+                            </div>
+                        </li>
+                    }
+                </ol>
+                <button type="button" class="btn start" disabled="@(draft.Steps.Count >= Limits.Steps)" @onclick="() => draft.Steps.Add(new DraftStep())">Stap toevoegen</button>
+            </section>
+
+            @if (problem is not null)
+            {
+                <p class="error" role="alert">@problem</p>
+            }
+            @if (draft.Id is not null)
+            {
+                <button type="button" class="btn danger start" disabled="@saving" @onclick="DeleteAsync">Verwijderen</button>
+            }
+            <div class="row wrap save-bar">
+                <button type="submit" class="btn primary" disabled="@(saving || uploads > 0)">@(saving ? "Opslaan…" : uploads > 0 ? "Foto uploaden…" : "Opslaan")</button>
+                @if (slug is not null)
+                {
+                    <a class="btn" href="@Links.Recipe(slug)">Bekijken</a>
+                }
+                <span class="muted small" role="status">@(saved && !Dirty ? "Opgeslagen" : "")</span>
+            </div>
+        </form>
+    }
+</AdminFrame>
+
+@code {
+    [Parameter] public int? Id { get; set; }
+
+    private RecipeDraft? draft;
+    private IReadOnlyList<IngredientDto> ingredients = [];
+    private IReadOnlyList<UnitDto> units = [];
+    private List<string> labels = [];
+    private string newLabel = "";
+    private string? slug, problem;
+    private bool missing, failed, saving, saved, labelEnter;
+    private int uploads;
+
+    /// <summary>The recipe as it is on the server, to tell whether anything was changed.</summary>
+    private string original = "";
+
+    private bool Dirty => draft is not null && State(draft) != original;
+
+    private static string State(RecipeDraft draft) => System.Text.Json.JsonSerializer.Serialize(draft, DraftJson.Default.RecipeDraft);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        // Also called when anything around the page renders again: only another recipe loads the form anew.
+        if (draft is not null && draft.Id == Id)
+        {
+            return;
+        }
+
+        (draft, slug, problem, missing, failed, saved) = (null, null, null, false, false, false);
+        int? wanted = Id;
+        try
+        {
+            IReadOnlyList<RecipeSummaryDto> all = await Recipes.RecipesAsync(fresh: true);
+            ingredients = await Recipes.IngredientsAsync(fresh: true);
+            units = await Recipes.UnitsAsync(fresh: true);
+            RecipeDto? recipe = null;
+            if (wanted is int id)
+            {
+                recipe = all.FirstOrDefault(r => r.Id == id) is { } summary ? await Recipes.RecipeAsync(summary.Slug, fresh: true) : null;
+                missing = recipe is null;
+            }
+
+            if (wanted != Id || missing)
+            {
+                return;
+            }
+
+            labels = [.. StartLabels.All, .. all.SelectMany(r => r.Labels).Distinct().Except(StartLabels.All).Order(StringComparer.Ordinal)];
+            Show(recipe);
+        }
+        catch (HttpRequestException)
+        {
+            failed = true;
+        }
+    }
+
+    private void Show(RecipeDto? recipe)
+    {
+        draft = recipe is null ? RecipeDraft.New() : RecipeDraft.From(recipe);
+        slug = recipe?.Slug;
+        original = State(draft);
+    }
+
+    private async Task SaveAsync()
+    {
+        if (draft is null || saving || uploads > 0)
+        {
+            return;
+        }
+
+        saving = true;
+        problem = null;
+        saved = false;
+        try
+        {
+            // First what was typed, then the ingredients that do not exist yet, then the recipe that names them.
+            problem = draft.Read(null).Problem;
+            foreach (IngredientInput input in problem is null ? draft.NewIngredients(ingredients) : [])
+            {
+                Result<IngredientDto> made = await Sessions.SaveIngredientAsync(null, input);
+                if (made.Value is null)
+                {
+                    problem = made.Error;
+                    return;
+                }
+
+                ingredients = [.. ingredients, made.Value];
+            }
+
+            if (problem is not null)
+            {
+                return;
+            }
+
+            Result<RecipeDto> result = await Sessions.SaveRecipeAsync(draft.Id, draft.Read(ingredients).Input!);
+            if (result.Value is not RecipeDto recipe)
+            {
+                problem = result.Error;
+                return;
+            }
+
+            Show(recipe);
+            saved = true;
+            if (Id != recipe.Id)
+            {
+                Nav.NavigateTo(Links.EditRecipe(recipe.Id), replace: true);
+            }
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (draft?.Id is not int id || !await Browser.ConfirmAsync($"'{draft.Title}' verwijderen, met alle stappen en foto's? Dit kan niet ongedaan worden gemaakt."))
+        {
+            return;
+        }
+
+        saving = true;
+        problem = await Sessions.DeleteAsync(ApiRoutes.Recipes.For(id));
+        saving = false;
+        if (problem is null)
+        {
+            draft = null;
+            Nav.NavigateTo(Links.Admin);
+        }
+    }
+
+    private async Task ConfirmLeaveAsync(LocationChangingContext context)
+    {
+        if (Dirty && !await Browser.ConfirmAsync("Je hebt dit recept nog niet opgeslagen. Toch weggaan?"))
+        {
+            context.PreventNavigation();
+        }
+    }
+
+    private void Uploading(bool busy) => uploads += busy ? 1 : -1;
+
+    private async Task AddLine()
+    {
+        draft!.Lines.Add(new DraftLine());
+        StateHasChanged();
+        await Task.Yield();
+        await Browser.FocusAsync($"line-{draft.Lines.Count - 1}");
+    }
+
+    private static void Move<T>(List<T> list, int index, int by) =>
+        (list[index], list[index + by]) = (list[index + by], list[index]);
+
+    private void ToggleLabel(string label)
+    {
+        if (!draft!.Labels.Remove(label))
+        {
+            draft.Labels.Add(label);
+        }
+    }
+
+    /// <summary>Enter in the label field adds the label instead of saving the recipe.</summary>
+    private void LabelKey(KeyboardEventArgs e)
+    {
+        labelEnter = e.Key == "Enter";
+        if (labelEnter)
+        {
+            AddLabel();
+        }
+    }
+
+    private void AddLabel()
+    {
+        string label = newLabel.Trim().ToLowerInvariant();
+        newLabel = "";
+        if (label.Length == 0)
+        {
+            return;
+        }
+
+        if (!labels.Contains(label))
+        {
+            labels.Add(label);
+        }
+
+        if (!draft!.Labels.Contains(label))
+        {
+            draft.Labels.Add(label);
+        }
+    }
+}

@@ -1,0 +1,72 @@
+@inherits LayoutComponentBase
+@inject NavigationManager Navigation
+@inject Resume Resume
+
+@Drawing.Of("icons")
+<a class="skip" href="@(Path)#inhoud">Naar de inhoud</a>
+<header class="site-header">
+    <div class="container">
+        <a class="logo" href="/" aria-label="@Resume.Profile.Name, naar het cv"><svg aria-hidden="true"><use href="#twr" /></svg><span>@Resume.Profile.Name</span></a>
+        <nav class="main-nav" aria-label="Hoofdmenu">
+            <a href="/" aria-current="@(Path == "" ? "page" : null)">Cv</a>
+            <a href="/tools" aria-current="@(Path == "tools" ? "page" : Path.StartsWith("tools/", StringComparison.Ordinal) ? "true" : null)">Tools</a>
+            <a href="/#sites">Mijn sites</a>
+        </nav>
+        <button class="round" type="button" data-theme-toggle aria-label="Wissel licht en donker" title="Wissel licht en donker">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2" /><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" /></svg>
+        </button>
+    </div>
+</header>
+<main id="inhoud" tabindex="-1">@Body</main>
+<div class="skyline">@Drawing.Of("skyline")</div>
+<footer class="site-footer">
+    <div class="container footer-columns">
+        <div>
+            <a class="logo" href="/"><svg aria-hidden="true"><use href="#twr" /></svg><span>@Resume.Profile.Name</span></a>
+            <p class="muted">Mijn cv, mijn andere sites en een paar handige tools.</p>
+        </div>
+        <div>
+            <h2>Mijn sites</h2>
+            <ul>
+                @foreach (OwnSite site in OwnSites.All.Where(site => site.Live))
+                {
+                    <li><a href="@site.Address">@site.Name</a></li>
+                }
+            </ul>
+        </div>
+        <div>
+            <h2>Veel gebruikt</h2>
+            <ul>
+                @foreach (Tool tool in ToolCatalog.Popular)
+                {
+                    <li><a href="/tools/@tool.Slug">@tool.Name</a></li>
+                }
+                <li><a href="/tools">Alle tools</a></li>
+            </ul>
+        </div>
+        <div>
+            <h2>Achter de schermen</h2>
+            <ul>
+                @if (Resume.Profile.Github is { } github)
+                {
+                    <li><a href="@github">GitHub</a></li>
+                }
+                <li><a href="https://github.com/Garanas/jipwijnia-websites">Broncode van deze site</a></li>
+            </ul>
+        </div>
+    </div>
+    <div class="legal">
+        <div class="container">
+            <span>© @DateTime.UtcNow.Year @Resume.Profile.Name</span>
+            @if (Build.Commit is { } commit)
+            {
+                <a href="https://github.com/Garanas/jipwijnia-websites/commit/@commit">@commit[..7]</a>
+            }
+        </div>
+    </div>
+</footer>
+
+@code {
+    /// <summary>Without the slash at the start, the query or the anchor.</summary>
+    private string Path => Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].TrimEnd('/');
+}

@@ -1,0 +1,85 @@
+@implements IDisposable
+@inject SessionService Sessions
+
+@* Every screen of Beheer: the sign-in until the administrator is signed in, then the menu and the screen. The
+   screens keep what is typed in themselves, not in here: when the session ends while a recipe is being written,
+   the sign-in takes the place of the form, and after it the form is back as it was. *@
+@if (failed || !checkedSession)
+{
+    <Loading Failed="@failed" />
+}
+else if (!Sessions.Session.IsAdmin)
+{
+    <PageTitle>Beheer · Koken</PageTitle>
+    <section class="page narrow">
+        <h1>Beheer</h1>
+        @if (!Sessions.Session.LoginAvailable)
+        {
+            <p class="lead">Inloggen staat uit: er is op deze server geen beheerderswachtwoord ingesteld.</p>
+        }
+        else
+        {
+            <p class="lead">Log in om recepten te schrijven. Bekijken kan iedereen.</p>
+            <form class="card" @onsubmit="LoginAsync">
+                @if (Message is not null)
+                {
+                    <p class="notice" role="alert">@Message</p>
+                }
+                <label class="field">
+                    <span>Wachtwoord</span>
+                    <input class="input" type="password" autocomplete="current-password" @bind="password" required />
+                </label>
+                @if (problem is not null)
+                {
+                    <p class="error" role="alert">@problem</p>
+                }
+                <button type="submit" class="btn primary" disabled="@busy">Inloggen</button>
+            </form>
+        }
+    </section>
+}
+else
+{
+    <PageTitle>@Title · Beheer · Koken</PageTitle>
+    <nav class="admin-nav" aria-label="Beheer">
+        <NavLink class="nav-link" href="@Links.Admin" Match="NavLinkMatch.All">Recepten</NavLink>
+        <NavLink class="nav-link" href="@Links.AdminIngredients">Ingrediënten en eenheden</NavLink>
+        <button type="button" class="btn small" @onclick="Sessions.LogoutAsync">Uitloggen</button>
+    </nav>
+    @ChildContent
+}
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    /// <summary>What went wrong on the screen, shown with the sign-in when the session ended.</summary>
+    [Parameter] public string? Message { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private bool checkedSession, failed, busy;
+    private string password = "";
+    private string? problem;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Sessions.Changed += StateHasChanged;
+        try
+        {
+            await Sessions.RefreshAsync();
+            checkedSession = true;
+        }
+        catch (HttpRequestException)
+        {
+            failed = true;
+        }
+    }
+
+    private async Task LoginAsync()
+    {
+        busy = true;
+        problem = await Sessions.LoginAsync(password);
+        password = "";
+        busy = false;
+    }
+
+    public void Dispose() => Sessions.Changed -= StateHasChanged;
+}

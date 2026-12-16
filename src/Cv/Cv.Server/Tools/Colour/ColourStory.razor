@@ -1,0 +1,119 @@
+<StoryFrame Slug="kleur" Title="Drie zaklampen in het donker" Chapters="Chapters"
+            Intro="Meng je alle kleuren verf, dan krijg je modder. Meng je alle kleuren licht, dan krijg je wit. Een scherm schildert niet, het schijnt. En dat verandert alles." />
+
+@code {
+    private static readonly (string Key, string Name, int Value)[] Torches = [("red", "Rood", 43), ("green", "Groen", 95), ("blue", "Blauw", 174)];
+
+    private static readonly Part[] Parts =
+    [
+        new("hash", "Hekje", "#", "Dit zegt alleen: hierna komt een kleur. Het telt niet mee."),
+        new("red", "Rood", "2b", "2 keer 16 plus 11 is 43. De rode lamp staat op stand 43 van de 255."),
+        new("green", "Groen", "5f", "5 keer 16 plus 15 is 95. De groene lamp staat op stand 95 van de 255."),
+        new("blue", "Blauw", "ae", "10 keer 16 plus 14 is 174. De blauwe lamp staat op stand 174 van de 255."),
+    ];
+
+    private static readonly Chapter[] Chapters =
+    [
+        new("zaklampen", "Elk puntje op je scherm is drie lampjes", @<text>
+            <p>
+                Denk aan een donkere kamer met drie zaklampen: een rode, een groene en een blauwe. Schijn ze op dezelfde plek en
+                hun licht telt op. Zo werkt ook elk puntje van je scherm. <strong>Draai aan de lampen.</strong> We beginnen met
+                de achtergrondkleur uit de tool hierboven.
+            </p>
+            <div class="card">
+                <div class="dark-room" id="dark-room" style="--red:rgb(43 0 0);--green:rgb(0 95 0);--blue:rgb(0 0 174)" aria-hidden="true">
+                    <i class="red"></i><i class="green"></i><i class="blue"></i>
+                </div>
+                @foreach ((string key, string name, int value) in Torches)
+                {
+                    <label class="torch">
+                        <span>@name</span>
+                        <input type="range" id="@($"torch-{key}")" min="0" max="255" value="@value" />
+                        <output class="mono" id="@($"stand-{key}")" for="@($"torch-{key}")">@value</output>
+                    </label>
+                }
+                <div class="row" id="mixes" role="group" aria-label="Kies een mengsel">
+                    <button class="btn compact" type="button" data-mix="#ffff00">Rood en groen</button>
+                    <button class="btn compact" type="button" data-mix="#ffffff">Alles aan</button>
+                    <button class="btn compact" type="button" data-mix="#000000">Alles uit</button>
+                    <button class="btn compact" type="button" data-mix="tool">Mijn kleur</button>
+                </div>
+                <p id="mix-text" aria-live="polite">In het midden komt alles samen: #2b5fae.</p>
+            </div>
+            <p>
+                Rood en groen licht geven samen <strong>geel</strong>. Dat voelt vreemd als je met verf bent opgegroeid. Er zit in je
+                scherm dus geen geel lampje. Je oog maakt er geel van.
+            </p>
+        </text>),
+        new("drie-paren", "De code is gewoon de stand van de lampen", @<text>
+            <p>
+                Zo’n code als <code>#2b5fae</code> ziet eruit als een geheim. Het zijn drie getallen achter elkaar, twee tekens per
+                lamp. Dit is de kleur die je net hebt gemengd. <strong>Kies een onderdeel.</strong>
+            </p>
+            <Anatomy Label="Een kleurcode in vier onderdelen" Parts="Parts" />
+            <p>
+                Waarom letters? Wij hebben tien cijfers, en met twee daarvan kom je tot 99. Een lamp heeft 256 standen, van 0 tot en met 255. Dus telt deze
+                code met zestien cijfers: na de 9 komen a, b, c, d, e en f. Zestien keer zestien is precies 256. Daarom is <code>ff</code>
+                de hoogste stand: 15 keer 16 plus 15 is 255.
+            </p>
+            <p>
+                <strong>HSL</strong> beschrijft dezelfde kleur op een mensenmanier: welke plek op de kleurencirkel, hoe fel en
+                hoe licht. Handig als je dezelfde kleur een tikje donkerder wilt.
+            </p>
+        </text>),
+        new("groen-weegt", "Groen weegt tien keer zo zwaar als blauw", @<text>
+            <p>
+                Zet de drie lampen om de beurt helemaal open. Ze staan op dezelfde stand, maar je oog vindt ze niet even licht. Voor
+                groen licht zijn we veel gevoeliger dan voor blauw. <strong>Haal de kleur weg</strong> en je ziet alleen nog hoe licht iets is.
+            </p>
+            <div class="card">
+                <div class="weights" id="weights">
+                    <div style="--colour:#ff0000;--grey:#7f7f7f"><i></i><p><b>Rood</b>21%</p></div>
+                    <div style="--colour:#00ff00;--grey:#dcdcdc"><i></i><p><b>Groen</b>72%</p></div>
+                    <div style="--colour:#0000ff;--grey:#4c4c4c"><i></i><p><b>Blauw</b>7%</p></div>
+                    <div id="own-weight" style="--colour:#2b5fae;--grey:#606060"><i></i><p><b>Jouw mengsel</b><span>12%</span></p></div>
+                </div>
+                <div><button class="btn primary" type="button" id="drain" aria-pressed="false">Haal de kleur weg</button></div>
+            </div>
+            <p>
+                Het percentage zegt hoeveel licht een kleur geeft, gewogen naar wat je ogen ermee doen. Wit is 100%. Daarom is blauwe tekst op wit prima te lezen, met een contrast van
+                8,59, en is felgroene tekst op wit met 1,37 een ramp.
+            </p>
+        </text>),
+        new("in-de-zon", "Contrast is lezen in de zon", @<text>
+            <p>
+                Je kent het: binnen lees je je telefoon prima, en buiten op een terras zie je ineens niets meer. De zon gooit overal een laagje
+                licht overheen, en dan verdwijnt vooral lichtgrijze tekst. <strong>Contrast</strong> meet hoeveel ruimte je hebt voor dat misgaat.
+                Het loopt van 1, onzichtbaar, tot 21, zwart op wit.
+            </p>
+            <div class="card">
+                <div class="sheet" id="sheet" style="color:#767676"><b>Open tot negen uur</b>Op maandag zijn we dicht.</div>
+                <label class="field"><span>Hoe licht is de tekst?</span><input type="range" id="lightness" min="0" max="255" value="118" /></label>
+                <div class="scale" aria-hidden="true"><i id="scale-bar" style="width:49.7%"></i><b style="left:36.1%">3</b><b style="left:49.4%">4,5</b><b style="left:63.9%">7</b></div>
+                <p id="sheet-text" aria-live="polite">#767676 op wit heeft een contrast van 4,54. Genoeg voor gewone tekst (AA).</p>
+            </div>
+            <p>
+                Voor ontwikkelaars: neem van beide kleuren hoeveel licht ze geven, tel er 0,05 bij op en deel de grootste door de kleinste. Die 0,05
+                is het zonnetje in de som: een beetje licht dat altijd op een scherm valt.
+            </p>
+        </text>),
+        new("andere-ogen", "Niet iedereen ziet jouw kleuren", @<text>
+            <p>
+                In Europa ziet ongeveer 1 op de 12 mannen en 1 op de 200 vrouwen rood en groen anders dan de rest. Een rood en een groen bolletje kunnen dan
+                verrassend veel op elkaar lijken. <strong>Kijk maar even mee.</strong>
+            </p>
+            <div class="card">
+                <div class="compare" id="other-eyes">
+                    <div><h4>Alleen kleur</h4><ul class="orders"><li><i class="good"></i>Bestelling 101</li><li><i class="bad"></i>Bestelling 102</li><li><i class="good"></i>Bestelling 103</li></ul></div>
+                    <div><h4>Kleur met een woord</h4><ul class="orders"><li><i class="good">✓</i>101, betaald</li><li><i class="bad">✕</i>102, mislukt</li><li><i class="good">✓</i>103, betaald</li></ul></div>
+                </div>
+                <div><button class="btn primary" type="button" id="look-along" aria-pressed="false">Kijk mee zonder groene kegeltjes</button></div>
+                <p class="small faint">Dit bootst deuteranopie na, waarbij de kegeltjes voor groen licht niet werken. Het is een benadering.</p>
+            </div>
+            <div class="callout">
+                Houd voor gewone tekst een contrast van minstens 4,5 aan, en 3 voor grote tekst (vanaf 24 pixels, of vet vanaf ongeveer 19) en voor de randen van knoppen en
+                velden. Wil je het extra goed doen, ga dan voor 7. En laat kleur nooit het enige verschil zijn: zet er een woord of een teken bij.
+            </div>
+        </text>),
+    ];
+}

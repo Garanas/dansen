@@ -6,6 +6,7 @@ using DanceVisualiser.Choreography.Yaml;
 using DanceVisualiser.Server;
 using DanceVisualiser.Server.Api;
 using DanceVisualiser.Server.Data;
+using DanceVisualiser.Server.Pages;
 using Microsoft.EntityFrameworkCore;
 using Sites.Server;
 
@@ -81,32 +82,10 @@ app.MapFeedEndpoints();
 app.MapSearchEndpoints();
 app.MapGet(ApiRoutes.Health, () => Results.Text("ok"));
 
-// Unknown API paths are a 404; every other path is a page of the app: index.html with that page's title,
-// description and share picture in its head (Pages/PageHead.cs), so a crawler or a link preview sees what
-// the page is about. A figure, lesson or moment that does not exist is a 404 with the same app.
+// Unknown API paths are a 404; every other path is a page of the app, with what it is about in its head
+// (Pages/DansenPages.cs). A figure, lesson or moment that does not exist is a 404 with the same app.
 app.Map(ApiRoutes.Unknown, () => Results.NotFound());
-string? indexHtml = null;
-app.MapFallback(async (HttpContext context, DanceDb db, Catalog pages, CancellationToken ct) =>
-{
-    if (indexHtml is null || app.Environment.IsDevelopment())
-    {
-        Microsoft.Extensions.FileProviders.IFileInfo file = app.Environment.WebRootFileProvider.GetFileInfo("index.html");
-        if (!file.Exists)
-        {
-            return Results.NotFound();
-        }
-
-        using StreamReader reader = new(file.CreateReadStream());
-        indexHtml = await reader.ReadToEndAsync(ct);
-    }
-
-    string site = $"{context.Request.Scheme}://{context.Request.Host}{context.Request.PathBase}/";
-    string path = context.Request.Path.Value ?? "/";
-    DanceVisualiser.Server.Pages.PageHead head = await DanceVisualiser.Server.Pages.PageHead.ForAsync(path, db, pages, context.SeesDrafts(), ct);
-    context.Response.Headers.CacheControl = "no-cache";
-    context.Response.StatusCode = head.Found ? StatusCodes.Status200OK : StatusCodes.Status404NotFound;
-    return Results.Content(head.Apply(indexHtml, site, path), "text/html; charset=utf-8", System.Text.Encoding.UTF8, context.Response.StatusCode);
-});
+app.MapPages((context, path, ct) => DansenPages.ForAsync(path, context.RequestServices.GetRequiredService<DanceDb>(), catalog, context.SeesDrafts(), ct));
 
 app.Run();
 return 0;

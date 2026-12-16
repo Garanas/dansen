@@ -1,0 +1,164 @@
+<StoryFrame Slug="afbeelding" Title="De koffer die niet dicht wil" Chapters="Chapters"
+            Intro="Een foto is een berg kleren op je bed, en alles moet in één handbagagekoffer. PNG, JPG en WebP pakken elk op hun eigen manier in. De een vouwt beter. De ander laat stiekem iets thuis." />
+
+@code {
+    /// <summary>A row with a name, how much it is, and a bar as long as its share.</summary>
+    private static RenderFragment Bar(string key, string name, string size, double percent) => @<div class="bar-row" data-bar="@key">
+        <span>@name</span><b>@size</b><div class="bar" aria-hidden="true"><i style="width:@percent.ToString("0.#", CultureInfo.InvariantCulture)%"></i></div>
+    </div>;
+
+    private static RenderFragment Shades(string id, string label, int[] shades) => @<div class="block" id="@id" role="img" aria-label="@label">@foreach (int shade in shades)
+        {<i style="background:rgb(@shade @shade @shade)"></i>}</div>;
+
+    private static readonly Chapter[] Chapters =
+    [
+        new("op-het-bed", "Wat er op het bed ligt", @<text>
+            <p>
+                Een plaatje is een raster van gekleurde puntjes: <strong>pixels</strong>. Voor elke pixel onthoudt een
+                computer drie getallen: hoeveel rood, hoeveel groen en hoeveel blauw. Elk getal past in één byte.
+            </p>
+            <p>
+                Reken maar mee. Een foto van 12 megapixel is 4.000 bij 3.000 pixels. Keer drie is dat 36 miljoen bytes,
+                dus 36 MB. Toch is het bestand op je telefoon vaak maar een paar MB. Iemand heeft dus flink ingepakt.
+            </p>
+            <div class="card" id="pile">
+                <h4 id="pile-name">Een voorbeeld van 600 × 400 pixels, met drie getallen per pixel</h4>
+                @Bar("spread", "Uitgespreid op het bed", "720 kB", 100)
+                @Bar("packed", "Het bestand dat je had", PictureExample.PhotoPng, 68)
+                @Bar("repacked", "Het bestand dat je hierboven maakte", PictureExample.PhotoWebp, 2.3)
+            </div>
+            <p>
+                <strong>PNG</strong> vouwt alleen beter. Twintig witte pixels op een rij? Dan noteert hij
+                ‘twintig keer wit’. Bij het uitpakken komt elke pixel precies terug. Dat heet
+                <em>lossless</em>: zonder verlies.
+            </p>
+        </text>),
+        new("thuislaten", "JPG laat thuis wat je niet mist", @<text>
+            <p>
+                Bij een foto valt er weinig te vouwen, want bijna elke pixel is net anders. JPG kiest daarom wat er
+                thuis kan blijven. Hij knipt het plaatje in <strong>blokjes van 8 bij 8 pixels</strong> en schrijft elk
+                blokje om naar golven: eerst hoe licht het gemiddeld is, dan de grote vormen, dan steeds fijnere
+                details. De fijnste rondt hij grof af, en dan staat er vaak 0. En nullen vouwen prachtig op.
+            </p>
+            <p><strong>Schuif</strong> en zie wat er verdwijnt. Wijs in het plaatje een ander blokje aan als je wilt.</p>
+            <div class="card">
+                <label class="field">
+                    <span>Kwaliteit: <b id="block-quality-name">30</b></span>
+                    <input type="range" id="block-quality" min="1" max="100" value="30" />
+                </label>
+                <div class="pair" data-live hidden>
+                    <figure><figcaption class="label">Voor</figcaption><div class="grey"><canvas id="grey-before" width="160" height="112"></canvas><i class="block-marker"></i></div></figure>
+                    <figure><figcaption class="label">Na</figcaption><div class="grey"><canvas id="grey-after" width="160" height="112"></canvas><i class="block-marker"></i></div></figure>
+                </div>
+                <div class="row" data-live hidden>
+                    <button class="btn compact" type="button" data-block="calm">Het rustigste blokje</button>
+                    <button class="btn compact" type="button" data-block="busy">Het drukste blokje</button>
+                </div>
+                <div class="blocks">
+                    <figure><figcaption class="label">Dit blokje, voor</figcaption>@Shades("block-before", "Het gekozen blokje, voor het inpakken", PictureExample.Before)</figure>
+                    <figure>
+                        <figcaption class="label">Wat JPG opschrijft</figcaption>
+                        <div class="block numbers" id="block-numbers">@foreach (int number in PictureExample.Kept)
+                            {<i class="@(number == 0 ? "nothing" : "")">@number</i>}</div>
+                    </figure>
+                    <figure><figcaption class="label">Dit blokje, na</figcaption>@Shades("block-after", "Hetzelfde blokje, na het uitpakken", PictureExample.After)</figure>
+                </div>
+                <p id="block-text" aria-live="polite">@PictureExample.Text</p>
+            </div>
+            <p>
+                Linksboven staat hoe licht het blokje gemiddeld is. Naar rechts en naar beneden worden de details steeds
+                fijner. Zet de kwaliteit heel laag en je ziet de blokjes zelf: dat zijn de vierkantjes die je kent
+                van een plaatje dat te vaak is doorgestuurd.
+            </p>
+            <p>
+                Dit voorbeeld is grijs. Een kleurenfoto splitst JPG in drie lagen, één voor licht en twee voor kleur,
+                en elke laag krijgt dezelfde behandeling. Voor kleur is ons oog minder scherp, dus daar durft hij meer
+                thuis te laten.
+            </p>
+        </text>),
+        new("inpakkers", "Drie inpakkers, twee koffers", @<text>
+            <p>
+                Wie pakt het beste in? Dat hangt af van wat er in de koffer moet. Hieronder pakt je eigen browser een
+                foto en een tekening in, elk op drie manieren. <strong>Schuif</strong> aan de kwaliteit. PNG trekt zich er niets van aan.
+            </p>
+            <div class="card">
+                <label class="field">
+                    <span>Kwaliteit van JPG en WebP: <b id="contest-quality-name">80</b></span>
+                    <input type="range" id="contest-quality" min="5" max="95" step="5" value="80" />
+                </label>
+                <div class="row" role="group" aria-label="Van dichtbij bekijken" data-live hidden>
+                    <span class="label">Bekijk van dichtbij:</span>
+                    <button class="btn compact" type="button" data-look="png" aria-pressed="false">PNG</button>
+                    <button class="btn compact" type="button" data-look="jpg" aria-pressed="true">JPG</button>
+                    <button class="btn compact" type="button" data-look="webp" aria-pressed="false">WebP</button>
+                </div>
+                <div class="pair contest">
+                    <div class="stack" id="contest-photo">
+                        <h4>Een foto</h4>
+                        <canvas width="120" height="80" role="img" aria-label="Een stukje van de foto, uitvergroot: de zon boven de heuvels" data-live hidden></canvas>
+                        @Bar("png", "PNG", PictureExample.PhotoPng, 100)
+                        @Bar("jpg", "JPG", PictureExample.PhotoJpg, 5.8)
+                        @Bar("webp", "WebP", PictureExample.PhotoWebp + ", de kleinste", 3.3)
+                    </div>
+                    <div class="stack" id="contest-drawing">
+                        <h4>Een tekening met letters</h4>
+                        <canvas width="120" height="80" role="img" aria-label="Een stukje van de tekening, uitvergroot: letters op een bord" data-live hidden></canvas>
+                        @Bar("png", "PNG", PictureExample.DrawingPng, 93.5)
+                        @Bar("jpg", "JPG", PictureExample.DrawingJpg, 100)
+                        @Bar("webp", "WebP", PictureExample.DrawingWebp + ", de kleinste", 45.7)
+                    </div>
+                </div>
+            </div>
+            <p>
+                Bij de foto is PNG kansloos: er valt bijna niets te vouwen. Bij de tekening doet hij ineens volop mee,
+                en nog zonder verlies ook. Grote egale vlakken vouwen geweldig. Een scherpe letter kun je met golven
+                juist slecht opschrijven. Daarom hangt er bij JPG een waas van korrels om de letters.
+            </p>
+            <p>
+                <strong>WebP</strong> is jonger, van 2010, en slimmer. Hij kijkt eerst naar de blokjes ernaast, raadt
+                wat er komt en schrijft alleen het verschil op. Doorzichtig kan ook, en dat kan JPG niet.
+            </p>
+        </text>),
+        new("minder-mee", "Neem gewoon minder mee", @<text>
+            <p>
+                Je kunt eindeloos vouwen, of je pakt minder kleren. Een foto van 4.000 pixels breed in een vakje van
+                1.000 op een website is vijftien koffers te veel: je bezoeker sleept ze allemaal binnen en maakt er één open.
+            </p>
+            <div class="card">
+                <label class="field">
+                    <span>Breedte van de foto</span>
+                    <input type="range" id="photo-width" min="200" max="4000" step="200" value="1000" />
+                </label>
+                <p><b class="big" id="photo-size">1.000 × 750</b></p>
+                <div class="photo-full" aria-hidden="true"><i id="photo-now" style="width:25%"></i></div>
+                <p id="photo-text" aria-live="polite">Dat zijn 750.000 pixels in plaats van 12 miljoen. Van elke 16 pixels blijft er 1 over.</p>
+            </div>
+            <p>
+                <strong>Half zo breed is een kwart van de pixels</strong>, want de hoogte gaat mee. Daar kan geen enkele
+                inpakker tegenop. Voor een foto over de hele breedte van een website is 1.600 tot 2.000 pixels
+                meestal genoeg.
+            </p>
+        </text>),
+        new("label", "Het label aan de koffer", @<text>
+            <p>
+                Aan een koffer hangt een label met je adres. Aan een foto van je telefoon vaak ook: de dag, het toestel
+                en soms de <strong>precieze plek</strong> waar je stond. Dat staat onzichtbaar in het bestand en heet
+                EXIF. Handig in je eigen fotoalbum, minder handig bij een foto van je nieuwe fiets op een verkoopsite.
+            </p>
+            <p>
+                Deze tool tekent het plaatje opnieuw, en dan blijft het label achter. Vindt hij er een in jouw JPG, dan
+                zegt hij dat erbij. Ook de stand van je telefoon staat in EXIF; die wordt eerst toegepast, dus je foto
+                blijft rechtop.
+            </p>
+            <div class="compare">
+                <div class="card"><h4>Een foto</h4><p>WebP. Of JPG, als hij ook in oude programma’s open moet.</p></div>
+                <div class="card"><h4>Een schermafdruk</h4><p>PNG, zodat de letters scherp blijven.</p></div>
+                <div class="card"><h4>Een logo</h4><p>SVG, als je dat hebt. Anders PNG, want dat kan ook doorzichtig zijn.</p></div>
+            </div>
+            <p class="callout">
+                Maak een foto eerst zo klein als je hem toont, en kies dan WebP of JPG met kwaliteit 80. Bewaar altijd
+                het origineel: elke keer dat je een JPG opnieuw bewaart, blijft er weer iets thuis, en dat haal je nooit meer op.
+            </p>
+        </text>),
+    ];
+}

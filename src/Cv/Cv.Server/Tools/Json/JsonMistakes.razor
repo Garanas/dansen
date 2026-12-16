@@ -1,0 +1,42 @@
+@* Spot the mistake. Here every mistake is explained; js/tools/json.js turns it into a game, one at a time. *@
+<div class="card" id="mistakes">
+    @for (int i = 0; i < Mistakes.Length; i++)
+    {
+        Mistake mistake = Mistakes[i];
+        <article class="stack mistake">
+            <h4>Doos @(i + 1) van @Mistakes.Length</h4>
+            <div class="mistake-lines">
+                @for (int line = 0; line < mistake.Lines.Length; line++)
+                {
+                    <code data-wrong="@(line == mistake.Wrong)" data-stuck="@(line == mistake.Stuck)">@mistake.Lines[line]</code>
+                }
+            </div>
+            <p class="mistake-hint muted" aria-live="polite" hidden></p>
+            <div class="stack mistake-answer">
+                <p><b>@mistake.Name</b> @mistake.Explanation</p>
+                <p>Zo is het goed: <code>@mistake.Right</code></p>
+            </div>
+        </article>
+    }
+    <div><button class="btn primary" type="button" id="next-mistake" hidden>Volgende doos</button></div>
+</div>
+
+@code {
+    /// <param name="Wrong">The line with the mistake, from 0.</param>
+    /// <param name="Stuck">The line where a computer notices, when that is another one.</param>
+    private sealed record Mistake(string Name, string Explanation, string Right, int Wrong, string[] Lines, int Stuck = -1);
+
+    private static readonly Mistake[] Mistakes =
+    [
+        new("Een komma te veel.", "Een komma betekent: er komt nog iets. Na het laatste ding mag hij dus niet. In JavaScript en C# mag het wel, en daarom is dit de fout die iedereen maakt.",
+            "\"dozen\": 3", 2, ["{", "  \"kamer\": \"keuken\",", "  \"dozen\": 3,", "}"], 3),
+        new("Enkele aanhalingstekens.", "Python en JavaScript vinden ' en \" allebei goed. JSON kent er maar één: de dubbele.",
+            "\"inhoud\": \"lampen\"", 2, ["{", "  \"kamer\": \"woonkamer\",", "  \"inhoud\": 'lampen',", "  \"breekbaar\": true", "}"]),
+        new("Een aanhalingsteken vergeten.", "De tekst begint wel, maar houdt niet op. Voor de computer hoort de komma nu ook bij de naam van de kamer.",
+            "\"kamer\": \"zolder\",", 1, ["{", "  \"kamer\": \"zolder,", "  \"dozen\": 8", "}"]),
+        new("Commentaar.", "Een krabbel voor jezelf mag op een doos, maar niet in JSON. De bedenker haalde commentaar er met opzet uit: mensen zetten er opdrachten voor het programma in, en dan leest niet iedereen meer hetzelfde.",
+            "\"breekbaar\": true", 3, ["{", "  \"kamer\": \"badkamer\",", "  \"dozen\": 2,", "  \"breekbaar\": true // de spiegel", "}"]),
+        new("Een komma vergeten.", "Tussen twee dingen hoort een komma, ook na een lijst. De computer merkt het pas op de regel erna, want tot daar kon het nog goed komen.",
+            "\"inhoud\": [\"jas\", \"paraplu\"],", 2, ["{", "  \"kamer\": \"gang\",", "  \"inhoud\": [\"jas\", \"paraplu\"]", "  \"dozen\": 1", "}"], 3),
+    ];
+}

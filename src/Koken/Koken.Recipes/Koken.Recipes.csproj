@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- What the app and the server of Koken agree on (Api/), and all the arithmetic with ingredients: scaling,
+       adding up, reading "2 l melk", searching. Pure .NET: runs in the browser (WebAssembly) and on the server. -->
+  <PropertyGroup>
+    <IsTrimmable>true</IsTrimmable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Shared\Sites.Api\Sites.Api.csproj" />
+  </ItemGroup>
+</Project>

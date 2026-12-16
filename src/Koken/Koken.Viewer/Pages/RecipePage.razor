@@ -1,0 +1,195 @@
+@page "/recepten/{Slug}"
+@inject RecipeService Recipes
+@inject SessionService Sessions
+@inject Browser Browser
+
+@if (recipe is null && !missing)
+{
+    <Loading Failed="@failed" />
+}
+else if (recipe is null)
+{
+    <Problem Title="Dit recept is er niet">Misschien is het verwijderd, of is het adres niet helemaal goed overgenomen.</Problem>
+}
+else
+{
+    <PageTitle>@recipe.Title · Koken</PageTitle>
+    <article class="page">
+        @if (From == "lijst")
+        {
+            <a class="btn small start" href="@Links.List">← Terug naar de boodschappen</a>
+        }
+        <header class="recipe-head @(recipe.Photo is null ? "bare" : "")">
+            @if (recipe.Photo is not null)
+            {
+                <Picture Photo="@recipe.Photo" Alt="@recipe.Title" Class="large" />
+            }
+            <div class="stack">
+                <h1>@recipe.Title</h1>
+                @if (recipe.Intro.Length > 0)
+                {
+                    <p class="lead">@recipe.Intro</p>
+                }
+                <p class="muted">@Dutch.Capital(recipe.Category)@(recipe.Minutes is int minutes ? $" · {minutes} minuten" : "")</p>
+                @if (recipe.Labels.Count > 0)
+                {
+                    <div class="row wrap tight">
+                        @foreach (string label in recipe.Labels)
+                        {
+                            <a class="label" href="@Links.Label(label)">@label</a>
+                        }
+                    </div>
+                }
+                <div class="row wrap">
+                    <ShareButton Title="@recipe.Title" Text="@recipe.Intro" Url="@Links.Recipe(recipe.Slug)" />
+                    @if (Sessions.Session.IsAdmin)
+                    {
+                        <a class="btn small" href="@Links.EditRecipe(recipe.Id)">Wijzigen</a>
+                    }
+                </div>
+            </div>
+        </header>
+        <div class="recipe-body">
+            <section class="card ingredients">
+                <div class="row between">
+                    <h2>Ingrediënten</h2>
+                    <Stepper Value="@servings" ValueChanged="SetServingsAsync" />
+                </div>
+                <p class="muted small">Voor @Dutch.People(servings)@(servings == recipe.Servings ? "" : $", omgerekend van {recipe.Servings}")</p>
+                <ul class="checks">
+                    @foreach (RecipeLineDto line in recipe.Lines)
+                    {
+                        double? amount = Amounts.Scale(line.Amount, servings, recipe.Servings);
+                        string text = Amounts.Text(amount, line.Unit);
+                        string note = string.Join(", ", new[] { line.Amount is null ? "naar smaak" : "", line.Note }.Where(n => n.Length > 0));
+                        <li @key="line.Id">
+                            <label>
+                                <input type="checkbox" checked="@ticked.Contains(line.Id)" @onchange="() => ToggleAsync(line.Id)" />
+                                <span>
+                                    <span class="name">@if (text.Length > 0)
+                                        {
+                                            <b>@text</b>
+                                            @(" ")
+                                        }@Amounts.Name(line.Ingredient.Name, line.Ingredient.Plural, amount, line.Unit)</span>
+                                    @if (note.Length > 0)
+                                    {
+                                        <small>@note</small>
+                                    }
+                                </span>
+                            </label>
+                        </li>
+                    }
+                </ul>
+                @if (ticked.Count > 0)
+                {
+                    <div class="row between">
+                        <span class="muted small">@ticked.Count van @recipe.Lines.Count klaargelegd</span>
+                        <button type="button" class="btn small" @onclick="ClearTicksAsync">Vinkjes wissen</button>
+                    </div>
+                }
+                <AddToList Recipe="@recipe" Servings="@servings" InHouse="@ticked" />
+            </section>
+            <section class="stack">
+                <h2>Zo maak je het</h2>
+                <ol class="steps">
+                    @foreach ((int index, RecipeStepDto step) in recipe.Steps.Index())
+                    {
+                        <li @key="step.Id">
+                            <span class="number" aria-hidden="true">@(index + 1)</span>
+                            <div>
+                                <p>@step.Text</p>
+                                @if (step.Photo is not null)
+                                {
+                                    <Picture Photo="@step.Photo" Alt="@($"Stap {index + 1}")" Small="true" Class="step-photo" />
+                                }
+                            </div>
+                        </li>
+                    }
+                </ol>
+            </section>
+        </div>
+    </article>
+}
+
+@code {
+    [Parameter] public string Slug { get; set; } = "";
+
+    /// <summary>"lijst" when it was opened from the shopping list.</summary>
+    [SupplyParameterFromQuery(Name = "van")] public string? From { get; set; }
+
+    private RecipeDto? recipe;
+    private int servings;
+    private List<int> ticked = [];
+    private bool missing, failed;
+    private string? shown;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (shown == Slug)
+        {
+            return;
+        }
+
+        shown = Slug;
+        (recipe, missing, failed) = (null, false, false);
+        try
+        {
+            RecipeDto? found = await Recipes.RecipeAsync(Slug);
+            if (found is not null)
+            {
+                RecipeTicks? ticks = Ticks.Read(await Browser.GetAsync(Ticks.Key), found.Id, DateTimeOffset.UtcNow);
+                servings = ticks?.Servings ?? found.Servings;
+                // A line that was taken out of the recipe since is no longer ticked.
+                ticked = [.. (ticks?.Lines ?? []).Where(id => found.Lines.Any(l => l.Id == id))];
+            }
+
+            (recipe, missing) = (found, found is null);
+        }
+        catch (HttpRequestException)
+        {
+            failed = true;
+            return;
+        }
+
+        if (!Sessions.Session.IsAdmin)
+        {
+            // Only for the "Wijzigen" button: the recipe is already there without it.
+            try
+            {
+                await Sessions.RefreshAsync();
+            }
+            catch (HttpRequestException)
+            {
+            }
+        }
+    }
+
+    private Task SetServingsAsync(int value)
+    {
+        servings = value;
+        return SaveAsync();
+    }
+
+    private Task ToggleAsync(int line)
+    {
+        if (!ticked.Remove(line))
+        {
+            ticked.Add(line);
+        }
+
+        return SaveAsync();
+    }
+
+    private Task ClearTicksAsync()
+    {
+        ticked.Clear();
+        return SaveAsync();
+    }
+
+    private async Task SaveAsync()
+    {
+        bool nothing = ticked.Count == 0 && servings == recipe!.Servings;
+        string? stored = await Browser.GetAsync(Ticks.Key);
+        await Browser.SetAsync(Ticks.Key, Ticks.Write(stored, recipe!.Id, servings, nothing ? null : ticked, DateTimeOffset.UtcNow));
+    }
+}

@@ -1,0 +1,56 @@
+@page "/tools/{Slug}"
+@inject NavigationManager Navigation
+
+@if (tool is not null)
+{
+    <PageMeta Title="@($"{tool.Name} · Jip Wijnia")" Description="@tool.Description" Path="@($"tools/{tool.Slug}")" Data="Application">
+        <link rel="stylesheet" href="@Assets[$"css/tools/{tool.Slug}.css"]" />
+        <script type="module" src="@Assets[$"js/tools/{tool.Slug}.js"]"></script>
+    </PageMeta>
+
+    <div class="container">
+        <nav class="crumbs" aria-label="Kruimelpad"><a href="/tools">Tools</a> / @tool.Name</nav>
+        <h1>@tool.Name</h1>
+        <p class="lead">@tool.Description</p>
+        <noscript><p class="callout">Deze tool rekent in je browser en heeft daar JavaScript voor nodig. De uitleg eronder kun je gewoon lezen.</p></noscript>
+        <form class="card tool" id="tool"><DynamicComponent Type="tool.Form" /></form>
+        <DynamicComponent Type="tool.Story" />
+        <aside class="related">
+            <h2>Ook handig</h2>
+            <ul>
+                @foreach (Tool other in ToolCatalog.All.Where(other => other.Group == tool.Group && other != tool))
+                {
+                    <li><a class="card" href="/tools/@other.Slug"><h3>@other.Name</h3><p class="muted small">@other.Description</p></a></li>
+                }
+            </ul>
+        </aside>
+    </div>
+}
+
+@code {
+    private Tool? tool;
+
+    [Parameter] public string Slug { get; set; } = "";
+
+    protected override void OnInitialized()
+    {
+        tool = ToolCatalog.Find(Slug);
+        if (tool is null)
+        {
+            Navigation.NotFound();
+        }
+    }
+
+    private Dictionary<string, object?> Application(string address) => new()
+    {
+        ["@context"] = "https://schema.org",
+        ["@type"] = "WebApplication",
+        ["name"] = tool!.Name,
+        ["description"] = tool.Description,
+        ["url"] = $"{address}tools/{tool.Slug}",
+        ["applicationCategory"] = "DeveloperApplication",
+        ["operatingSystem"] = "Any",
+        ["inLanguage"] = "nl",
+        ["offers"] = new Dictionary<string, object?> { ["@type"] = "Offer", ["price"] = "0", ["priceCurrency"] = "EUR" },
+    };
+}

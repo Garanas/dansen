@@ -1,0 +1,81 @@
+/* What only hash needs, below site.css. */
+#file {
+  padding: 7px 10px;
+  font-size: 14px;
+}
+#verdict {
+  min-height: 1.5em;
+}
+#verdict.different {
+  color: var(--th-danger);
+  font-weight: 600;
+}
+
+/* In, the blender, out. */
+.blend {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 84px minmax(0, 1fr);
+  gap: 20px;
+  align-items: center;
+}
+.blend p {
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+}
+.blend .mono {
+  font-size: 14px;
+  line-height: 1.5;
+}
+.blender {
+  width: 84px;
+}
+@media (max-width: 600px) {
+  .blend {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .blender {
+    width: 64px;
+  }
+}
+
+/* A hash with the signs marked that differ from another one. */
+.hash-pair {
+  display: grid;
+  gap: 12px;
+}
+.marked {
+  color: var(--th-ink-faint);
+  font: 15px/1.8 var(--mono);
+  overflow-wrap: anywhere;
+}
+.marked mark {
+  background: var(--th-soft);
+  color: var(--th-soft-ink);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.bits {
+  display: grid;
+  grid-template-columns: repeat(32, minmax(0, 1fr));
+  gap: 3px;
+}
+.bits i {
+  aspect-ratio: 1;
+  border: 1px solid var(--quay);
+  border-radius: 3px;
+}
+.bits i.flipped {
+  border-color: var(--th-primary);
+  background: var(--th-primary);
+}
+@media (max-width: 600px) {
+  .bits {
+    gap: 2px;
+  }
+}
+/* A command stays in one piece. */
+.chapter p code {
+  white-space: nowrap;
+}

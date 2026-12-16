@@ -8,17 +8,19 @@ feet go. Blazor WebAssembly, hosted by an ASP.NET Core server, in one Docker ima
 Repository: github.com/Garanas/jipwijnia-websites. The server it runs on is configured in
 github.com/Garanas/jipwijnia-vps (Traefik, compose, the deploy key).
 
-This repository is becoming the home of all the personal sites of jipwijnia.nl (cooking, guitar and a
-CV are to follow). Each site has its own folders, `src/<Site>/` and `tests/<Site>/`, its own Dockerfile
+This repository is becoming the home of all the personal sites of jipwijnia.nl (guitar is to
+follow). Each site has its own folders, `src/<Site>/` and `tests/<Site>/`, its own Dockerfile
 (built from the repository root) and its own image; `tools/`, the package versions and the solution are
-shared, and so is the server code in `src/Shared/` (below). The rest is about Dansen, the only site so far.
+shared, and so is the server code in `src/Shared/` (below). Koken, the recipes site being built, has its own guide:
+[`src/Koken/AGENTS.md`](src/Koken/AGENTS.md). So has the cv on jipwijnia.nl itself, with its tools:
+[`src/Cv/AGENTS.md`](src/Cv/AGENTS.md). The rest is about Dansen.
 
 ## Shared by every site
 
 | Path | What |
 |---|---|
-| `src/Shared/Sites.Api` | What every site's app and server say to each other: the sign-in, photo and refusal DTOs, and their routes (`SharedRoutes`, passed on by the site's own `ApiRoutes`). Trimmable, no packages. |
-| `src/Shared/Sites.Server` | `AddSite` and `UseSite` (`SiteSetup.cs`): the data folder, the administrator's sign-in with its rate limit, security headers, static files. Also the photos (`PhotoStore`, `PhotoEndpoints`), the daily database copy (`DatabaseBackup`), `Problems.Refuse` and `Slug`. |
+| `src/Shared/Sites.Api` | What every site's app and server say to each other: the sign-in, photo and refusal DTOs, and their routes (`SharedRoutes`, passed on by the site's own `ApiRoutes`), and `PlainText.Fold` to compare text without accents. Trimmable, no packages. |
+| `src/Shared/Sites.Server` | `AddSite` and `UseSite` (`SiteSetup.cs`): the data folder, the administrator's sign-in with its rate limit, security headers, static files. Also the photos (`PhotoStore`, `PhotoEndpoints`), the daily database copy (`DatabaseBackup`), `Problems.Refuse`, `Slug`, and the pages for search engines and link previews (`PageHead`, `SitePages`: the head in index.html, robots.txt, the sitemap). |
 
 - Nothing in `src/Shared/` names a site. What differs is in the site's `Site` record (Dansen:
   `DansenSite.cs`): its name, its development password and the hosts its CSP allows.
@@ -33,7 +35,7 @@ shared, and so is the server code in `src/Shared/` (below). The rest is about Da
 |---|---|
 | `src/Dansen/DanceVisualiser.Choreography` | The model (`Model/`), the YAML reader, writer and validator (`Yaml/`), the engine that turns counts into foot movements (`Engine/`), and the DTOs and API routes (`ApiRoutes`) shared with the browser (`Api/`). Runs in the browser **and** on the server; trimmable. |
 | `src/Dansen/DanceVisualiser.Viewer` | Blazor WebAssembly app. Pages in `Pages/`, the stage in `Components/Stage.razor` + `wwwroot/js/stage.js`, the maps in `Components/MapView.razor`/`MapPicker.razor` + `wwwroot/js/map.js` (Leaflet 1.9.4 vendored in `wwwroot/lib/leaflet`, loaded on demand), styles in `Styles/app.css` (Tailwind v4), services in `Services/`. |
-| `src/Dansen/DanceVisualiser.Server` | Serves the app, `GET /api/catalog` (the figures, precomputed with an ETag), the lessons and diary APIs, the photos, the admin sign-in, the diary's RSS feed (`/feed.xml`, `Api/FeedEndpoints.cs`), `/sitemap.xml` and `/robots.txt` (`Api/SearchEndpoints.cs`), `/healthz`. Every page of the app is index.html with that page's title, description and link preview in its head (`Pages/PageHead.cs`; a missing figure, lesson or moment is a 404). EF Core + SQLite in `Data/`, migrations in `Data/Migrations/`. |
+| `src/Dansen/DanceVisualiser.Server` | Serves the app, `GET /api/catalog` (the figures, precomputed with an ETag), the lessons and diary APIs, the photos, the admin sign-in, the diary's RSS feed (`/feed.xml`, `Api/FeedEndpoints.cs`), `/sitemap.xml` and `/robots.txt` (`Api/SearchEndpoints.cs`), `/healthz`. Every page of the app is index.html with that page's title, description and link preview in its head (`Pages/DansenPages.cs`; a missing figure, lesson or moment is a 404). EF Core + SQLite in `Data/`, migrations in `Data/Migrations/`. |
 | `src/Dansen/content/` | The figures (`figures/<dance>/<id>.yaml`), the dance styles (`dances.yaml`) and the routines (`routines.yaml`). Format: [`src/Dansen/content/README.md`](src/Dansen/content/README.md). |
 | `tests/Dansen/DanceVisualiser.Choreography.Tests` | Engine invariants over every figure and routine, YAML round trips, validator messages. |
 | `tests/Dansen/DanceVisualiser.Server.Tests` | The server in memory (WebApplicationFactory): catalog, auth, CRUD, 404s, migrations over existing data. |

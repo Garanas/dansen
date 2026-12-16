@@ -1,0 +1,29 @@
+@* The explanation below a tool: a title, a promise, and numbered chapters with a list of them beside it. *@
+<section class="story" aria-labelledby="verhaal">
+    <header>
+        <h2 id="verhaal">@Title</h2>
+        <p class="lead">@Intro</p>
+    </header>
+    <nav class="chapter-list" aria-label="Hoofdstukken">
+        @for (int i = 0; i < Chapters.Count; i++)
+        {
+            <a href="/tools/@Slug#@Chapters[i].Id"><b>@(i + 1)</b><span>@Chapters[i].Title</span></a>
+        }
+    </nav>
+    <div class="chapters">
+        @for (int i = 0; i < Chapters.Count; i++)
+        {
+            <section class="chapter" id="@Chapters[i].Id">
+                <h3><b aria-hidden="true">@(i + 1)</b>@Chapters[i].Title</h3>
+                @Chapters[i].Body
+            </section>
+        }
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public string Slug { get; set; } = "";
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public string Intro { get; set; } = "";
+    [Parameter, EditorRequired] public IReadOnlyList<Chapter> Chapters { get; set; } = [];
+}

@@ -1,0 +1,111 @@
+# Het cv van jipwijnia.nl. Wijzig dit bestand, push het naar deploy/cv en de site volgt vanzelf.
+#
+# Een item heeft altijd een title. De rest is naar keuze:
+#   organisation, place   werkgever of school, en de plaats
+#   from, to              jaar en maand, zoals 2024-09. Zonder to staat er "heden".
+#   earlier               een eerdere periode bij dezelfde werkgever: [{ from: 2020-01, to: 2021-06 }]
+#   text, points          één of twee zinnen, en een lijst met losse punten
+#   tags                  technieken
+#   link                  een https-adres
+#   draft: true           een concept: alleen te zien als je de site op je eigen computer draait
+#
+# De volgorde maakt niet uit: het nieuwste item komt vanzelf bovenaan. Een blok zonder items
+# verdwijnt van de site. Klopt er iets niet, dan start de server niet en zegt hij wat er mis is.
+
+profile:
+  name: Jip Wijnia
+  headline: Mensgerichte softwareontwikkelaar
+  intro: >-
+    Met een sterke technische basis en een natuurlijke aanleg voor communicatie en samenwerking.
+    Ik leer snel bij, hou van complexe technische uitdagingen én werk graag in teams waar
+    duidelijkheid, structuur en een gezonde sfeer centraal staan.
+  # Wat een zoekmachine onder de titel toont.
+  description: >-
+    Het cv van Jip Wijnia, softwareontwikkelaar uit Amersfoort: projecten, vaardigheden en een reeks
+    handige tools voor ontwikkelaars.
+  facts: [Vanuit Amersfoort, C# en .NET, Open source]
+  email: hi@jipwijnia.nl
+  github: https://github.com/Garanas
+  # Een bestand in wwwroot/images. Haal de regel weg voor een cv zonder foto.
+  photo: photo.webp
+
+work:
+  - title: Fullstack ontwikkelaar
+    organisation: ICT4Kraam
+    from: 2025-06
+    earlier: [{ from: 2022-12, to: 2024-12 }]
+    text: >-
+      Een ontwikkelteam aansturen en tegelijk zelf meebouwen aan webapplicaties. Ik schat projecten in op
+      tijd, kosten en inzet, en bewaak voortgang en prioriteit in overleg met stakeholders.
+    points:
+      - Handmatige processen geautomatiseerd met infrastructure as code, wat uren per week scheelt en fouten voorkomt
+  - title: Zelfstandig ondernemer
+    organisation: Jip Wijnia IT
+    from: 2021-05
+    text: >-
+      Software schrijven, adviseren over software en ontwikkelaars coachen. Meedenken met de klant staat
+      centraal: de juiste oplossing past binnen de processen die er al zijn.
+  - title: Teamleider
+    organisation: FAForever (open source, vrijwillig)
+    from: 2021-02
+    to: 2024-10
+    text: >-
+      Een motiverende omgeving voor ontwikkelaars gemaakt, met heldere documentatie, erkenning waar nodig en
+      minder bureaucratie. De bijdragen van andere vrijwilligers groeiden gestaag.
+    points:
+      - De applicatie 15 tot 40% sneller gemaakt met betere algoritmes, minder allocaties en profiling
+  - title: Fullstack ontwikkelaar
+    organisation: Appje Eitje
+    from: 2022-05
+    to: 2022-12
+    text: >-
+      Een platform voor gepersonaliseerde video's gebouwd, met workers, een load balancer en een backend.
+      Verantwoordelijk voor de hele architectuur, van dataflow tot deployment.
+    tags: [Node.js, WebSockets, Nexrender]
+  - title: Werkcollegebegeleider
+    organisation: Universiteit Utrecht
+    from: 2018-09
+    to: 2022-02
+    text: >-
+      Bachelorstudenten begeleid bij onder meer Functioneel Programmeren, Graphics, Talen & Compilers en Game
+      Design. Daar leerde ik zien waar kennis stokt, en hoe je vanaf dat punt verder bouwt.
+    tags: [Haskell, C#, OpenGL]
+  - title: Organisator open dagen
+    organisation: Universiteit Utrecht
+    from: 2016-02
+    to: 2020-10
+    text: >-
+      Meeloopdagen georganiseerd en open dagen gecoördineerd. Ik stuurde studententeams aan en was
+      aanspreekpunt voor deelnemers en medewerkers.
+
+projects:
+  - title: jipwijnia-websites
+    from: 2026-12
+    text: Al mijn persoonlijke sites in één repository, met gedeelde servercode en per site een eigen image.
+    tags: [.NET 10, Blazor, SQLite]
+    link: https://github.com/Garanas/jipwijnia-websites
+  - title: jipwijnia-vps
+    from: 2026-12
+    text: De server achter deze sites. Traefik, Docker Compose en uitrollen vanuit GitHub met zo min mogelijk rechten.
+    tags: [Docker, Traefik, Ubuntu]
+    link: https://github.com/Garanas/jipwijnia-vps
+
+education:
+  - title: Bachelor Informatica (wo)
+    organisation: Universiteit Utrecht
+
+# Nog leeg, dus dit blok staat niet op de site.
+certificates: []
+
+# Een groep vaardigheden: alleen title en tags. Deze staan in de volgorde van dit bestand.
+skills:
+  - title: Talen
+    tags: [C#, TypeScript, JavaScript, Lua, Haskell]
+  - title: Web
+    tags: [ASP.NET Core, Blazor, Angular, Vue, Node.js, Express]
+  - title: Snel en grafisch
+    tags: [Performance-optimalisatie, OpenCL, OpenGL]
+  - title: Draaiend houden
+    tags: [Automatisering, GitHub Actions, Docker, Traefik]
+  - title: Samenwerken
+    tags: [Teamleiding, Mentoring, Onderwijservaring, Een stap terug kunnen zetten, Erkenning geven]

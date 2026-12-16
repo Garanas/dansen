@@ -1,0 +1,24 @@
+<div class="stack">
+    <label class="field">
+        <span>Soort</span>
+        <select class="input" id="kind">
+            <option value="base64">Base64</option>
+            <option value="url">URL</option>
+            <option value="html">HTML</option>
+        </select>
+    </label>
+    <label class="check" id="for-base64"><input type="checkbox" id="url-safe" />URL-veilig: - en _ in plaats van + en /, zonder =</label>
+    <label class="field">
+        <span>Gewone tekst</span>
+        <textarea class="input mono" id="plain" rows="7" spellcheck="false" aria-describedby="problem">Hallo, café!</textarea>
+    </label>
+</div>
+<div class="stack">
+    <div class="row between">
+        <label class="label" for="encoded">Gecodeerd</label>
+        <button class="btn compact" type="button" data-copy="encoded" aria-label="Kopieer: Gecodeerd">Kopieer</button>
+    </div>
+    <textarea class="input mono" id="encoded" rows="7" spellcheck="false" autocapitalize="off" aria-describedby="problem"></textarea>
+    <p class="small faint">Het werkt twee kanten op: plak hier iets gecodeerds en links staat wat het betekent.</p>
+    <p class="error" id="problem" role="alert"></p>
+</div>

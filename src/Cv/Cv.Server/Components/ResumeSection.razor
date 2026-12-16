@@ -1,0 +1,41 @@
+@* One block of the cv; nothing at all when there are no items. *@
+@if (Items.Count > 0)
+{
+    <section>
+        <h2>@Title</h2>
+        @foreach (ResumeItem item in Items)
+        {
+            <article class="item">
+                @if (item.When.Length > 0)
+                {
+                    <p class="when">@item.When</p>
+                }
+                <div class="item-body">
+                    <h3>@item.Title @if (item.Draft) { <span class="badge draft">Concept</span> }</h3>
+                    @if (item.Where.Length > 0)
+                    {
+                        <p class="where">@item.Where</p>
+                    }
+                    @if (item.Text is not null)
+                    {
+                        <p class="muted">@item.Text</p>
+                    }
+                    @if (item.Points.Count > 0)
+                    {
+                        <ul class="points">@foreach (string point in item.Points) { <li>@point</li> }</ul>
+                    }
+                    <Tags Items="item.Tags" />
+                    @if (item.Link is not null)
+                    {
+                        <p><a class="go" href="@item.Link">@(new Uri(item.Link).Host == "github.com" ? "Bekijk op GitHub" : "Bekijk")</a></p>
+                    }
+                </div>
+            </article>
+        }
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public IReadOnlyList<ResumeItem> Items { get; set; } = [];
+}

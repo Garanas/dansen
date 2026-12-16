@@ -1,0 +1,29 @@
+@inject Browser Browser
+@inject NavigationManager Nav
+
+@* Shares the page: the phone's own share sheet where the browser has one, else the link on the clipboard. *@
+<button type="button" class="btn small" @onclick="ShareAsync">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" /></svg>
+    <span aria-live="polite">@(state switch
+    {
+        "copied" => "Link gekopieerd",
+        "failed" => "Kopiëren lukte niet",
+        _ => Label ?? (canShare ? "Delen" : "Kopieer link"),
+    })</span>
+</button>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string Text { get; set; } = "";
+    /// <summary>What to share, when it is not this very page.</summary>
+    [Parameter] public string? Url { get; set; }
+    /// <summary>What the button says, when it is not about the page.</summary>
+    [Parameter] public string? Label { get; set; }
+
+    private bool canShare;
+    private string? state;
+
+    protected override async Task OnInitializedAsync() => canShare = await Browser.CanShareAsync();
+
+    private async Task ShareAsync() => state = await Browser.ShareAsync(Title, Text, Url ?? Nav.Uri);
+}

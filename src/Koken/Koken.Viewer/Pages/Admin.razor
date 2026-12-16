@@ -1,0 +1,50 @@
+@page "/beheer"
+@inject RecipeService Recipes
+
+<AdminFrame Title="Recepten">
+    @if (recipes is null)
+    {
+        <Loading Failed="@failed" />
+    }
+    else
+    {
+        <section class="page">
+            <div class="row between wrap">
+                <h1>Recepten</h1>
+                <a class="btn primary" href="@Links.NewRecipe">Nieuw recept</a>
+            </div>
+            @if (recipes.Count == 0)
+            {
+                <p class="lead">Er staan nog geen recepten op. Schrijf je eerste.</p>
+            }
+            <ul class="admin-list">
+                @foreach (RecipeSummaryDto recipe in recipes)
+                {
+                    <li @key="recipe.Id">
+                        <Picture Photo="@recipe.Photo" Small="true" Class="thumb" />
+                        <a class="title" href="@Links.EditRecipe(recipe.Id)">@recipe.Title</a>
+                        <span class="muted small">@Dutch.Capital(recipe.Category)</span>
+                        <a class="link small" href="@Links.Recipe(recipe.Slug)" aria-label="@recipe.Title bekijken">Bekijken</a>
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+</AdminFrame>
+
+@code {
+    private IReadOnlyList<RecipeSummaryDto>? recipes;
+    private bool failed;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            recipes = await Recipes.RecipesAsync(fresh: true);
+        }
+        catch (HttpRequestException)
+        {
+            failed = true;
+        }
+    }
+}
