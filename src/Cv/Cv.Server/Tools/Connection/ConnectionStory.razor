@@ -1,6 +1,10 @@
 @* The story of an address, with the visitor's own request as the worked example: the server writes it in. *@
-<StoryFrame Slug="mijn-ip" Title="Een afzender op elke envelop" Chapters="Chapters"
-            Intro="Alles wat je op internet doet, gaat in kleine pakketjes, en op elk pakketje staat een afzender. Anders kan er geen antwoord terugkomen. Wat staat er op jouw envelop, en wat zegt dat over jou?" />
+@* Rendered once the visit is known: its name lookup may take a moment, and Blazor draws once before it ends. *@
+@if (visit is not null)
+{
+    <StoryFrame Slug="mijn-ip" Title="Een afzender op elke envelop" Chapters="Chapters"
+                Intro="Alles wat je op internet doet, gaat in kleine pakketjes, en op elk pakketje staat een afzender. Anders kan er geen antwoord terugkomen. Wat staat er op jouw envelop, en wat zegt dat over jou?" />
+}
 
 @code {
     // An address from the block that is set aside for examples (2001:db8::/32), so it belongs to nobody.
@@ -13,15 +17,15 @@
 
     private const string ExampleLanguages = "nl-NL,nl;q=0.9,en-US;q=0.8,en;q=0.7";
 
-    private Visit visit = null!;
+    private Visit? visit;
 
     [CascadingParameter] private HttpContext? Context { get; set; }
 
     protected override async Task OnInitializedAsync() => visit = await Visit.OfAsync(Context);
 
-    private string AcceptLanguage => visit.Header("Accept-Language") is { Length: > 0 } own ? own : ExampleLanguages;
+    private string AcceptLanguage => visit!.Header("Accept-Language") is { Length: > 0 } own ? own : ExampleLanguages;
 
-    private IReadOnlyList<Chapter> Chapters =>
+    private IReadOnlyList<Chapter> Chapters => visit is null ? [] :
     [
         new("afzender", "Zonder afzender geen antwoord", @<text>
             <p>
