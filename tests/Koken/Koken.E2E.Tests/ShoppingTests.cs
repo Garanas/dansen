@@ -72,10 +72,28 @@ public sealed class ShoppingTests
     }
 
     [TestMethod]
+    public async Task WhatIsTypedWhileTheUnitsStillLoadIsUnderstoodAndKept()
+    {
+        IPage page = await Site.OpenAsync();
+        TaskCompletionSource units = new();
+        await page.RouteAsync("**/api/units", async route => { await units.Task; await route.ContinueAsync(); });
+        await page.GotoAsync(Site.BaseUrl + "/lijst");
+        await TypeAsync(page, "2 l melk");
+        await TypeAsync(page, "1 l melk");
+        await TypeAsync(page, "batterijen");
+        units.SetResult();
+        // Added up, so understood; and none of the three got lost.
+        await Expect(Thing(page, "3 l melk")).ToBeVisibleAsync();
+        await Expect(Thing(page, "batterijen")).ToBeVisibleAsync();
+    }
+
+    [TestMethod]
     public async Task AListThatIsOverAsksWhatToDo()
     {
         IPage page = await Site.OpenAsync("lijst");
         await TypeAsync(page, "brood");
+        // On the page is also stored.
+        await Expect(Thing(page, "brood")).ToBeVisibleAsync();
         await page.EvaluateAsync("""
             () => { const list = JSON.parse(localStorage['koken.boodschappen.v1']); list.validUntil = '2026-01-01'; localStorage['koken.boodschappen.v1'] = JSON.stringify(list); }
             """);
@@ -112,6 +130,7 @@ public sealed class ShoppingTests
 
         IPage yours = await Site.OpenAsync("lijst");
         await TypeAsync(yours, "kaas");
+        await Expect(Thing(yours, "kaas")).ToBeVisibleAsync();
         List<string> asked = [];
         yours.Request += (_, request) => asked.Add(request.Url);
         await yours.GotoAsync(link);

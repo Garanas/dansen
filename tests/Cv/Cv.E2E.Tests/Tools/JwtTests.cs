@@ -28,6 +28,24 @@ public sealed class JwtTests
     }
 
     [TestMethod]
+    public async Task A_token_pasted_before_the_example_is_ready_stays()
+    {
+        IPage page = await Site.OpenAsync("gereedschap/jwt");
+        // The example comes only when the test lets it through.
+        await page.AddInitScriptAsync("""
+            const sign = SubtleCrypto.prototype.sign;
+            const ready = new Promise((go) => (window.letThrough = go));
+            SubtleCrypto.prototype.sign = async function (...all) { await ready; return sign.apply(this, all); };
+            """);
+        await page.ReloadAsync();
+        await page.Locator("#token").FillAsync(Token("""{"exp":1700000000}"""));
+        await Expect(page.Locator("#token-state")).ToContainTextAsync("Verlopen");
+        await page.EvaluateAsync("async () => { letThrough(); await new Promise((next) => setTimeout(next)); }");
+        await Expect(page.Locator("#token-state")).ToContainTextAsync("Verlopen");
+        await Expect(page.Locator("#token")).ToHaveValueAsync(Token("""{"exp":1700000000}"""));
+    }
+
+    [TestMethod]
     public async Task Reads_a_token_from_a_header_and_sees_it_has_expired()
     {
         IPage page = await Site.OpenAsync("gereedschap/jwt");

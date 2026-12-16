@@ -9,6 +9,7 @@ public sealed class ListService(Browser browser) : IDisposable
 {
     private DotNetObjectReference<ListService>? self;
     private Task? loading;
+    private readonly SemaphoreSlim turn = new(1, 1);
 
     public ShoppingList List { get; private set; } = ShoppingList.New(Today);
 
@@ -23,11 +24,21 @@ public sealed class ListService(Browser browser) : IDisposable
 
     public Task LoadAsync() => loading ??= Start();
 
+    /// <summary>One change at a time: two that read the same list would undo each other.</summary>
     public async Task ChangeAsync(Func<ShoppingList, ShoppingList> change)
     {
-        await ReadAsync();
-        List = change(List);
-        await browser.SetAsync(ShoppingList.Key, List.ToJson());
+        await turn.WaitAsync();
+        try
+        {
+            await ReadAsync();
+            List = change(List);
+            await browser.SetAsync(ShoppingList.Key, List.ToJson());
+        }
+        finally
+        {
+            turn.Release();
+        }
+
         Changed?.Invoke();
     }
 
@@ -55,5 +66,9 @@ public sealed class ListService(Browser browser) : IDisposable
 
     private async Task ReadAsync() => List = ShoppingList.FromJson(await browser.GetAsync(ShoppingList.Key)) ?? ShoppingList.New(Today);
 
-    public void Dispose() => self?.Dispose();
+    public void Dispose()
+    {
+        self?.Dispose();
+        turn.Dispose();
+    }
 }

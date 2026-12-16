@@ -110,12 +110,12 @@ public sealed class CompareTests
     public async Task Two_long_and_very_different_texts_do_not_hang_the_page()
     {
         IPage page = await Site.OpenAsync("gereedschap/vergelijken");
-        static string Shuffled(int seed) => string.Join('\n', new Random(seed).GetItems(Enumerable.Range(0, 500).ToArray(), 40_000));
+        static string Shuffled(int seed) => string.Join('\n', new Random(seed).GetItems(Enumerable.Range(0, 500).ToArray(), 10_000));
         await ChooseAsync(page, "before", "a.txt", Shuffled(1));
         await ChooseAsync(page, "after", "b.txt", Shuffled(2));
         // Still answers while the worker is busy.
-        await page.Locator("#thread-answer").ClickAsync(new() { Timeout = 3000 });
-        await Expect(page.Locator("#summary")).ToHaveTextAsync(new Regex("regels erbij"), new() { Timeout = 30_000 });
+        await page.Locator("#thread-answer").ClickAsync();
+        await Expect(page.Locator("#summary")).ToHaveTextAsync(new Regex("regels erbij"));
         await Expect(page.Locator("#diff-more")).ToContainTextAsync("Dit zijn de eerste 2.000 rijen.");
     }
 

@@ -1,4 +1,5 @@
 using Microsoft.Playwright;
+using static Microsoft.Playwright.Assertions;
 
 namespace DanceVisualiser.E2E.Tests;
 
@@ -62,6 +63,6 @@ public sealed class TipsTests
         await page.GetByRole(AriaRole.Navigation, new() { Name = "Dans" }).GetByRole(AriaRole.Link, new() { Name = "Salsa LA" }).ClickAsync();
         await page.WaitForURLAsync("**/tips?dans=salsa-la");
         await page.GetByText("Stap klein: de voet landt onder je heup").WaitForAsync();
-        Assert.AreEqual(0, await page.GetByText("Houd de box klein").CountAsync());
+        await Expect(page.GetByText("Houd de box klein")).ToHaveCountAsync(0);
     }
 }

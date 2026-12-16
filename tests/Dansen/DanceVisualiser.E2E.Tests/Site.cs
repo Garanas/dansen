@@ -45,6 +45,8 @@ public static class Site
             .First(a => a.StartsWith("http://", StringComparison.Ordinal)).Replace("127.0.0.1", "localhost", StringComparison.Ordinal);
 
         playwright = await Microsoft.Playwright.Playwright.CreateAsync();
+        // Expect waits this long for what should appear. Five seconds, the default, is short for a busy build server.
+        Assertions.SetDefaultExpectTimeout(15_000);
         Browser = await playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
         {
             Headless = true,
@@ -53,6 +55,16 @@ public static class Site
             Args = ["--lang=nl-NL"],
             Env = new Dictionary<string, string> { ["LANGUAGE"] = "nl_NL", ["LANG"] = "nl_NL.UTF-8" },
         });
+    }
+
+    /// <summary>After every test: pages left open keep running, and slow down all the tests after it.</summary>
+    [GlobalTestCleanup]
+    public static async Task CloseAsync(TestContext _)
+    {
+        foreach (IBrowserContext context in Browser.Contexts.ToArray())
+        {
+            await context.CloseAsync();
+        }
     }
 
     [AssemblyCleanup]

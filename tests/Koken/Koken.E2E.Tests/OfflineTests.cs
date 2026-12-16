@@ -134,6 +134,7 @@ public sealed class OfflineTests
         IPage page = await Site.OpenAsync("lijst", baseUrl);
         await KeptAsync(page);
         await ShoppingTests.TypeAsync(page, "brood");
+        await Expect(ShoppingTests.Thing(page, "brood")).ToBeVisibleAsync();
         await Release("twee");
 
         // This visit still runs the version on the phone, and fetches the new one.
@@ -145,7 +146,8 @@ public sealed class OfflineTests
         await page.ReloadAsync();
         await page.WaitForFunctionAsync("async () => (await (await fetch('manifest.webmanifest')).json()).short_name === 'twee'");
         await Expect(ShoppingTests.Thing(page, "brood")).ToBeVisibleAsync();
-        Assert.AreEqual(1, await page.EvaluateAsync<int>("caches.keys().then(keys => keys.filter(k => k.startsWith('koken-app-')).length)"));
+        // The new worker clears away the old version while the page is already there.
+        await page.WaitForFunctionAsync("async () => (await caches.keys()).filter(k => k.startsWith('koken-app-')).length === 1");
     }
 
     private static Task<string> ShortNameAsync(IPage page) => page.EvaluateAsync<string>("fetch('manifest.webmanifest').then(r => r.json()).then(m => m.short_name)");
