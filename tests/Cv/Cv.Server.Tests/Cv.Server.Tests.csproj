@@ -9,4 +9,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\Cv\Cv.Server\Cv.Server.csproj" />
   </ItemGroup>
+  <!-- Posts made for the tests (tests/Cv/blog), in place of the real ones; the server reads them from blog/. -->
+  <ItemGroup>
+    <None Include="..\blog\*.md" Link="blog\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

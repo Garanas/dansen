@@ -5,7 +5,7 @@
 @import "../../Dansen/DanceVisualiser.Viewer/Styles/accent.css";
 @import "../../Koken/Koken.Viewer/Styles/accent.css";
 @import "./accent-gitaar.css";
-@import "./accent-cv.css";
+@import "../../Cv/Cv.Server/Styles/accent.css";
 @source "../**/*.razor";
 @source "../wwwroot/index.html";
 

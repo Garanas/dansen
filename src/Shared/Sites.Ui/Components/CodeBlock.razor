@@ -1,0 +1,47 @@
+@* Code to read: its language, perhaps where it comes from, and the lines, which scroll sideways rather than wrap.
+   Code is plain text; for coloured code pass the markup itself as ChildContent, with .tk-* spans (code.css).
+   The cv's blog writes this same markup from Markdown (src/Cv/Cv.Server/Content/Blog/CodeRenderer.cs): keep both in step. *@
+<figure class="code-block">
+    @if (Language is not null || Source is not null || Actions is not null)
+    {
+        <figcaption class="code-head">
+            @if (Language is not null)
+            {
+                <span class="code-lang">@Language</span>
+            }
+            @if (Source is not null)
+            {
+                <a href="@Source">@(SourceText ?? Source)</a>
+            }
+            @Actions
+        </figcaption>
+    }
+    <div class="code-body">
+        @if (FirstLine is int first)
+        {
+            <pre class="code-lines" aria-hidden="true">@string.Join("\n", Enumerable.Range(first, LineCount))</pre>
+        }
+        <pre class="code-text" tabindex="0"><code id="@Id">@if (ChildContent is not null) {@ChildContent} else {@Code}</code></pre>
+    </div>
+</figure>
+
+@code {
+    /// <summary>The code as plain text.</summary>
+    [Parameter] public string Code { get; set; } = "";
+    /// <summary>The code as markup, already coloured; takes the place of Code.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    /// <summary>"C#", "YAML": a name a person reads, not an id.</summary>
+    [Parameter] public string? Language { get; set; }
+    /// <summary>Where the code comes from, such as a file on GitHub.</summary>
+    [Parameter] public string? Source { get; set; }
+    [Parameter] public string? SourceText { get; set; }
+    /// <summary>The number of the first line; without it there are no line numbers.</summary>
+    [Parameter] public int? FirstLine { get; set; }
+    /// <summary>With FirstLine and ChildContent: how many lines there are.</summary>
+    [Parameter] public int? Lines { get; set; }
+    /// <summary>At the right of the head, such as a copy button.</summary>
+    [Parameter] public RenderFragment? Actions { get; set; }
+    [Parameter] public string? Id { get; set; }
+
+    private int LineCount => Lines ?? Code.TrimEnd('\n').Split('\n').Length;
+}

@@ -7,7 +7,8 @@ namespace Cv.E2E.Tests;
 [TestClass]
 public sealed class PageTests
 {
-    public static IEnumerable<object[]> Pages => ToolCatalog.All.Select(tool => new object[] { $"gereedschap/{tool.Slug}" }).Prepend(["gereedschap"]).Prepend([""]);
+    public static IEnumerable<object[]> Pages => ToolCatalog.All.Select(tool => new object[] { $"gereedschap/{tool.Slug}" }).Prepend(["gereedschap"]).Prepend([""])
+        .Append(["blog"]).Append(["blog/brood-bakken"]);
 
     [TestMethod]
     [DynamicData(nameof(Pages))]
@@ -62,6 +63,26 @@ public sealed class PageTests
             }
             """);
         Assert.IsTrue(places[0] > places[1] && places[1] > places[2], string.Join(", ", places));
+    }
+
+    [TestMethod]
+    public async Task A_post_reads_in_the_house_style_and_copies_its_code()
+    {
+        IPage page = await Site.OpenAsync("blog/brood-bakken", options: new() { Permissions = ["clipboard-read", "clipboard-write"] });
+
+        // The text in one column, in the house style's size, also beside the table of contents (desktop); the code
+        // scrolls in its own frame rather than the page (phone).
+        Assert.AreEqual("17px", await page.EvaluateAsync<string>("getComputedStyle(document.querySelector('.story > p')).fontSize"));
+        await page.SetViewportSizeAsync(1280, 900);
+        float[] lefts = await page.EvaluateAsync<float[]>("['.story > p', '.story > h2', '.story > .code-block'].map(s => document.querySelector(s).getBoundingClientRect().left)");
+        Assert.IsTrue(lefts.Distinct().Count() == 1 && lefts[0] > 400 && lefts[0] < 560, string.Join(", ", lefts));
+        await Expect(page.Locator(".toc-side")).ToBeVisibleAsync();
+        await Expect(page.Locator(".main-nav a[aria-current]")).ToHaveTextAsync("Blog");
+
+        ILocator copy = page.Locator("[data-copy=code-1]");
+        await copy.ClickAsync();
+        await Expect(copy).ToHaveTextAsync("Gekopieerd");
+        Assert.AreEqual("public int Gram { get; init; } = 500; // <meel>", await page.EvaluateAsync<string>("navigator.clipboard.readText()"));
     }
 
     [TestMethod]

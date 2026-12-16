@@ -1,0 +1,46 @@
+@page "/blog"
+@inject Posts Posts
+
+<PageMeta Title="Blog · Jip Wijnia" Path="blog" Description="Verhalen over wat ik maak en leer, met de code erbij." Data="Blog" />
+
+<div class="blog-list">
+    <OverviewPage Title="Blog" Lead="Verhalen over wat ik maak en leer, met de code erbij." Size="Breadth.Text">
+        @if (Posts.All.Count == 0)
+        {
+            <EmptyState Title="Nog niets geschreven">De eerste post komt hier te staan.</EmptyState>
+        }
+        else
+        {
+            <ul class="rows">
+                @foreach (Post post in Posts.All)
+                {
+                    <li>
+                        <a class="row-link" href="@post.Path">
+                            <span class="faint small"><time datetime="@Dates.Iso(post.Date)">@Dates.Dutch(post.Date)</time> · @post.Minutes min lezen</span>
+                            <b>@post.Title@if (post.Draft) {<span class="badge draft">Concept</span>}</b>
+                            <span class="muted">@post.Summary</span>
+                        </a>
+                    </li>
+                }
+            </ul>
+        }
+    </OverviewPage>
+</div>
+
+@code {
+    private Dictionary<string, object?> Blog(string address) => new()
+    {
+        ["@context"] = "https://schema.org",
+        ["@type"] = "Blog",
+        ["name"] = "Blog van Jip Wijnia",
+        ["url"] = $"{address}blog",
+        ["inLanguage"] = "nl",
+        ["blogPost"] = Posts.All.Select(post => new Dictionary<string, object?>
+        {
+            ["@type"] = "BlogPosting",
+            ["headline"] = post.Title,
+            ["url"] = $"{address}{post.Path}",
+            ["datePublished"] = Dates.Iso(post.Date),
+        }).ToArray(),
+    };
+}

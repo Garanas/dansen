@@ -20,7 +20,11 @@ public sealed class ServerTests
     [ClassInitialize]
     public static void Start(TestContext _)
     {
-        factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder => builder.UseEnvironment("Production"));
+        factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        {
+            builder.UseEnvironment("Production");
+            FakeGitHub.Use(builder, new FakeGitHub());
+        });
         client = factory.CreateClient();
     }
 
@@ -83,6 +87,8 @@ public sealed class ServerTests
     [DataRow("/bestaat-niet")]
     [DataRow("/gereedschap/bestaat-niet")]
     [DataRow("/niet-gevonden")]
+    [DataRow("/blog/bestaat-niet")]
+    [DataRow("/blog/nog-niet-af")]
     public async Task What_does_not_exist_is_a_404_with_a_page(string path)
     {
         HttpResponseMessage response = await client.GetAsync(path);
@@ -95,7 +101,10 @@ public sealed class ServerTests
     {
         Assert.Contains("sitemap.xml", await client.GetStringAsync("/robots.txt"));
         string sitemap = await client.GetStringAsync("/sitemap.xml");
-        Assert.AreEqual(ToolCatalog.All.Count + 2, Regex.Count(sitemap, "<loc>"));
+        // The cv, the list of tools, every tool, the blog and its two posts that are not a draft.
+        Assert.AreEqual(ToolCatalog.All.Count + 5, Regex.Count(sitemap, "<loc>"));
+        Assert.Contains("<loc>http://localhost/blog/brood-bakken</loc>", sitemap);
+        Assert.Contains("<lastmod>2026-03-01</lastmod>", sitemap);
         foreach (Match match in Regex.Matches(sitemap, "<loc>(.*?)</loc>"))
         {
             Assert.AreEqual(HttpStatusCode.OK, (await client.GetAsync(match.Groups[1].Value)).StatusCode, match.Value);

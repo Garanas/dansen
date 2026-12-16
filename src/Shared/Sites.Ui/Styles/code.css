@@ -1,0 +1,36 @@
+/* Code: a figure with a head (the language, where it comes from, a copy button) above lines that scroll sideways
+   rather than wrap. With line numbers the numbers stand in a column of their own, so copying takes only the code.
+   The colours (.tk-*) are readable on the surface in light and dark (4.5 to 1 or more). */
+@layer components {
+  .code-block {
+    --code-key: #8b3aa8; --code-str: #2e7031; --code-com: #6f675f; --code-type: #1b6585;
+    --code-num: #a04800; --code-name: #b0302a; --code-attr: #7a5c00; --code-fn: #2b5fae;
+    margin: 0; border: 1px solid var(--th-edge); border-radius: var(--r-l); background: var(--th-surface); overflow: clip;
+  }
+  [data-mode=dark] .code-block {
+    --code-key: #d4a6f2; --code-str: #9fd59a; --code-com: #a1978c; --code-type: #7fc8e8;
+    --code-num: #f0b37a; --code-name: #f29b8f; --code-attr: #e3cb76; --code-fn: #93bbf5;
+  }
+  .code-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); min-height: 44px; padding: 5px 6px 5px 16px; border-bottom: 1px solid var(--th-edge); background: var(--th-raised); font-size: var(--fs-small); line-height: 1.4; color: var(--th-ink-muted); }
+  .code-lang { font-weight: 600; color: var(--th-ink); }
+  .code-head a { color: inherit; text-underline-offset: 3px; overflow-wrap: anywhere; }
+  .code-head a:hover { color: var(--th-primary); }
+  .code-head > button { margin-left: auto; }
+  .code-body { display: flex; }
+  .code-body pre { margin: 0; padding: 14px 16px; font: 13.5px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace; tab-size: 4; }
+  .code-text { flex: 1; overflow-x: auto; }
+  .code-text:focus-visible { outline-offset: -2px; }
+  .code-body code { display: block; width: max-content; min-width: 100%; padding: 0; border-radius: 0; background: none; font: inherit; overflow-wrap: normal; }
+  .code-lines { flex: none; padding-right: 12px !important; border-right: 1px solid var(--th-edge); color: var(--th-ink-faint); text-align: right; user-select: none; }
+  .code-note { margin: 0; padding: 14px 16px; font-size: var(--fs-ui); color: var(--th-ink-muted); }
+  .story > .code-block { margin-block: var(--sp-2); font-size: var(--fs-body); line-height: 1.5; }
+
+  .tk-key { color: var(--code-key); }
+  .tk-str { color: var(--code-str); }
+  .tk-com { color: var(--code-com); font-style: italic; }
+  .tk-type { color: var(--code-type); }
+  .tk-num { color: var(--code-num); }
+  .tk-name { color: var(--code-name); }
+  .tk-attr { color: var(--code-attr); }
+  .tk-fn { color: var(--code-fn); }
+}

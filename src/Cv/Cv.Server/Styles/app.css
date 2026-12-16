@@ -1,0 +1,31 @@
+/* The house style (src/Shared/Sites.Ui) for the pages of the blog, under the cv's own header and footer. Those pages
+   load wwwroot/css/blog.css first: it puts the cv's site.css in the layer "cv", below the components of the house
+   style, so a shared class wins on the page and the frame stays the cv's. No Tailwind preflight (site.css resets
+   the page) and no utilities. Not frame.css: the header and footer are site.css's.
+   Build: tools/tailwindcss.exe -i Styles/app.css -o wwwroot/css/app.css --minify (the Cv.Server build does this). */
+@layer properties, theme, base, cv, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "../../../Shared/Sites.Ui/Styles/tokens.css";
+@import "../../../Shared/Sites.Ui/Styles/base.css";
+@import "../../../Shared/Sites.Ui/Styles/text.css";
+@import "../../../Shared/Sites.Ui/Styles/actions.css";
+@import "../../../Shared/Sites.Ui/Styles/forms.css";
+@import "../../../Shared/Sites.Ui/Styles/content.css";
+@import "../../../Shared/Sites.Ui/Styles/code.css";
+@import "../../../Shared/Sites.Ui/Styles/messages.css";
+@import "../../../Shared/Sites.Ui/Styles/layouts.css";
+@import "./accent.css";
+@source not "../**/*";
+
+@layer components {
+  /* The cv's main has room at the top already. */
+  main:has(.page-design) { padding-top: 0; }
+  .page-design { padding-bottom: var(--sp-6); }
+  .blog-list .rows a.row-link { display: grid; gap: 4px; padding-block: 4px; }
+  /* What Markdown writes in a post, without classes of its own. */
+  .story > blockquote { margin: 0; }
+  .story img { max-width: 100%; height: auto; border-radius: var(--r-l); }
+  .story > .data { font-size: var(--fs-ui); }
+  .story .task-list-item { list-style: none; margin-left: -18px; }
+  .story .task-list-item-checkbox { margin: 0 6px 0 0; accent-color: var(--th-primary); }
+}

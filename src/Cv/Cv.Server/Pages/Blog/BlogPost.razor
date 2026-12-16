@@ -1,0 +1,68 @@
+@page "/blog/{Slug}"
+@inject Posts Posts
+@inject NavigationManager Navigation
+
+@if (post is not null)
+{
+    <PageMeta Title="@($"{post.Title} · Jip Wijnia")" Description="@post.Summary" Path="@post.Path" Data="Article" />
+
+    <ArticlePage Title="@post.Title" Lead="@post.Summary" Toc="Chapters" Meta="Facts">
+        <Crumbs><Breadcrumbs Items="@([new("Blog", "blog"), new(post.Title)])" /></Crumbs>
+        <ChildContent>@((MarkupString)Posts.Html(post))</ChildContent>
+        <After>
+            <Pager Label="Andere posts"
+                   Previous="@(older is null ? null : new PagerLink("Eerder", older.Title, older.Path))"
+                   Next="@(newer is null ? null : new PagerLink("Later", newer.Title, newer.Path))" />
+        </After>
+    </ArticlePage>
+}
+
+@code {
+    private Post? post;
+    private Post? older;
+    private Post? newer;
+
+    [Parameter] public string Slug { get; set; } = "";
+
+    /// <summary>A table of contents from three chapters on.</summary>
+    private IReadOnlyList<TocItem> Chapters => post!.Chapters.Count >= 3 ? post.Chapters : [];
+
+    protected override void OnInitialized()
+    {
+        post = Posts.Find(Slug);
+        if (post is null)
+        {
+            Navigation.NotFound();
+            return;
+        }
+
+        (older, newer) = Posts.Around(post);
+    }
+
+    /// <summary>The date, the time it takes to read, and whether it is a draft.</summary>
+    private RenderFragment Facts => @<text>
+        <time datetime="@Dates.Iso(post!.Date)">@Dates.Dutch(post.Date)</time>
+        @if (post.Updated is { } updated)
+        {
+            <span>bijgewerkt op <time datetime="@Dates.Iso(updated)">@Dates.Dutch(updated)</time></span>
+        }
+        <span>@post.Minutes min lezen</span>
+        @if (post.Draft)
+        {
+            <span class="badge draft">Concept</span>
+        }
+    </text>;
+
+    private Dictionary<string, object?> Article(string address) => new()
+    {
+        ["@context"] = "https://schema.org",
+        ["@type"] = "BlogPosting",
+        ["headline"] = post!.Title,
+        ["description"] = post.Summary,
+        ["url"] = $"{address}{post.Path}",
+        ["datePublished"] = Dates.Iso(post.Date),
+        ["dateModified"] = Dates.Iso(post.Updated ?? post.Date),
+        ["inLanguage"] = "nl",
+        ["author"] = new Dictionary<string, object?> { ["@type"] = "Person", ["name"] = "Jip Wijnia", ["url"] = address },
+    };
+}

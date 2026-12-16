@@ -8,6 +8,6 @@
     <None Include="..\..\..\src\Dansen\DanceVisualiser.Viewer\Styles\accent.css" Link="css\dansen.css" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\..\src\Koken\Koken.Viewer\Styles\accent.css" Link="css\koken.css" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\..\src\Huisstijl\Styles\accent-gitaar.css" Link="css\gitaar.css" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="..\..\..\src\Huisstijl\Styles\accent-cv.css" Link="css\cv.css" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\..\src\Cv\Cv.Server\Styles\accent.css" Link="css\cv.css" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

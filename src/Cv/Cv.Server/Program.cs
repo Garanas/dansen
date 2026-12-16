@@ -1,3 +1,4 @@
+using Cv.Server.Blog;
 using Cv.Server.Components;
 using Cv.Server.Content;
 using Cv.Server.Tools;
@@ -12,6 +13,19 @@ builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
 // The cv: read and checked once. A mistake in the file stops the server here, with every problem listed.
 string contentFile = Path.Combine(AppContext.BaseDirectory, "Content", "cv.yaml");
 builder.Services.AddSingleton(Resume.Load(File.ReadAllText(contentFile), builder.Configuration.GetValue<bool>("Content:ShowDrafts")));
+
+// The blog: Markdown in Content/blog, read and checked once, like the cv. The code it shows from GitHub is fetched
+// after the start (SnippetFetcher); until then a post links to it.
+string blogFolder = builder.Configuration["Content:Blog"] ?? Path.Combine(AppContext.BaseDirectory, "Content", "blog");
+Snippets snippets = new();
+builder.Services.AddSingleton(snippets);
+builder.Services.AddSingleton(Posts.Load(blogFolder, builder.Configuration.GetValue<bool>("Content:ShowDrafts"), snippets));
+builder.Services.AddHttpClient(SnippetFetcher.Client, client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(20);
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("jipwijnia.nl");
+});
+builder.Services.AddHostedService<SnippetFetcher>();
 
 // Pages are rendered here and sent complete; the browser gets no Blazor. A form that posts to the server
 // works with this as it is, apart from the keys below.
@@ -44,8 +58,14 @@ app.MapStaticAssets();
 app.MapRazorComponents<App>();
 app.MapGet("/healthz", () => Results.Text("ok"));
 app.MapGet("/robots.txt", (HttpContext context) => SitePages.Robots(context, "sitemap.xml"));
-app.MapGet("/sitemap.xml", (HttpContext context) => SitePages.Sitemap(context,
-    ToolCatalog.All.Select(tool => ($"gereedschap/{tool.Slug}", (DateOnly?)null)).Prepend(("gereedschap", null)).Prepend(("", null))));
+app.MapGet("/sitemap.xml", (HttpContext context, Posts posts) => SitePages.Sitemap(context,
+    [
+        ("", null),
+        ("gereedschap", null),
+        .. ToolCatalog.All.Select(tool => ($"gereedschap/{tool.Slug}", (DateOnly?)null)),
+        ("blog", posts.All.Select(post => (DateOnly?)(post.Updated ?? post.Date)).FirstOrDefault()),
+        .. posts.All.Select(post => (post.Path, post.Updated ?? post.Date)),
+    ]));
 
 app.Run();
 

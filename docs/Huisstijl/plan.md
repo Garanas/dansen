@@ -24,6 +24,8 @@ Welk element of scherm je waarvoor gebruikt, staat in die site zelf: `dotnet wat
 3. **Koken** stapt over op `Sites.Ui`. Nu heeft het een eigen kopie van de stijl; het accent, met hetzelfde groen,
    staat al klaar in `Koken.Viewer/Styles/accent.css`.
 4. **Dansen** gaat per pagina over op de gedeelde componenten. Nu heeft het nog eigen versies, met dezelfde opmaak.
-5. **Gitaar en cv** beginnen met `Sites.Ui`. Hun kleuren in Huisstijl zijn een voorstel.
+5. **Gitaar en cv** beginnen met `Sites.Ui`. De kleur van gitaar in Huisstijl is een voorstel. **Deels gedaan:** de
+   blog van het cv gebruikt de huisstijl (onder de eigen kop en voet van het cv, `src/Cv/AGENTS.md`); het cv en het
+   gereedschap hebben nog hun eigen stijl, met dezelfde kleuren. Het blauw staat in `src/Cv/Cv.Server/Styles/accent.css`.
 
 Nog niet gedeeld: de kaart met plekken en het uploaden van foto's. Die verhuizen als een tweede site ze nodig heeft.
