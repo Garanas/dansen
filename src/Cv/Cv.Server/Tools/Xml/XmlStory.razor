@@ -1,0 +1,113 @@
+<StoryFrame Slug="xml" Title="Twee stempels voor één formulier" Chapters="Chapters"
+            Intro="Aan het loket zit iemand met twee stempels. Met de eerste kijkt hij of je formulier heel is. Met de tweede of je het goed hebt ingevuld. Pas met allebei mag je door." />
+
+@code {
+    private static readonly Part[] Parts =
+    [
+        new("declaration", "Kop", "<?xml version=\"1.0\"?>", "Zegt: dit is XML. Staat hij er, dan echt helemaal vooraan. Zelfs een lege regel erboven is fout.", "\n"),
+        new("start", "Begin van een vak", "<reis", "Een vak op het formulier heet een element. De naam verzin je zelf, dus je kunt lezen waar het over gaat.", " "),
+        new("attribute", "Aantekening", "klasse=\"2\"", "Een attribuut zegt iets over het vak zelf. De waarde staat altijd tussen aanhalingstekens.", ">\n  "),
+        new("content", "Inhoud", "<naar>Groningen</naar>", "In een vak kan tekst staan, of weer een ander vak. En daar weer een in.", "\n"),
+        new("end", "Einde van een vak", "</reis>", "Elk vak gaat ook weer dicht, met dezelfde naam en een schuine streep. Hoofdletters tellen mee."),
+    ];
+
+    private static readonly (string Key, string Name)[] Breaks =
+    [
+        ("none", "Netjes ingevuld"),
+        ("open", "Vergeet </van>"),
+        ("and", "Reis naar M&M"),
+        ("class", "Kies klasse 3"),
+        ("date", "Draai de datum om"),
+        ("gone", "Laat ‘naar’ weg"),
+    ];
+
+    private static readonly Chapter[] Chapters =
+    [
+        new("formulier", "Een formulier dat zichzelf uitlegt", @<text>
+            <p>
+                Een ingevuld formulier is prettig duidelijk: bij elk antwoord staat wat er gevraagd werd.
+                <strong>XML</strong> werkt net zo. Om elk gegeven staat een vak met een naam. <strong>Kies een onderdeel</strong>
+                en zie wat het doet.
+            </p>
+            <Anatomy Label="Een reisformulier in XML" Parts="Parts" />
+            <p>
+                Lijkt het op HTML? Dat klopt, ze hebben dezelfde voorouder: SGML, een standaard uit 1986. Maar HTML heeft
+                vaste vakken, zoals een kop en een alinea, en een browser vergeeft je bijna alles. In XML bedenk je de vakken
+                zelf, en wordt er niets vergeven.
+            </p>
+        </text>),
+        new("stempels", "Jij vult in, het loket kijkt", @<text>
+            <p>
+                De eerste vraag aan het loket: <strong>is het formulier heel?</strong> Elk vak dat opengaat moet dicht, en een
+                losse <code>&amp;</code> mag niet. Klopt dat, dan is de XML <em>goed gevormd</em>. Is er een stuk
+                afgescheurd, dan leest niemand verder.
+            </p>
+            <p>
+                De tweede vraag: <strong>klopt het met de regels?</strong> Die staan op het regelblad van het loket, de
+                <strong>XSD</strong>. Volg je die, dan is de XML ook <em>geldig</em>. <strong>Kies een knop</strong> en zie
+                welk stempel je misloopt.
+            </p>
+            <div class="card">
+                <div class="row" id="breaks" role="group" aria-label="Hoe vul je het formulier in?">
+                    @foreach (var (key, name) in Breaks)
+                    {
+                        <button class="btn compact" type="button" data-break="@key" aria-pressed="@(key == "none" ? "true" : "false")">@name</button>
+                    }
+                </div>
+                <div class="xml-desk">
+                    <pre class="xml-paper" id="desk-paper">&lt;reis klasse="2"&gt;
+  &lt;van&gt;Utrecht&lt;/van&gt;
+  &lt;naar&gt;Groningen&lt;/naar&gt;
+  &lt;datum&gt;2026-12-21&lt;/datum&gt;
+  &lt;reizigers&gt;2&lt;/reizigers&gt;
+&lt;/reis&gt;</pre>
+                    <div class="xml-stamps">
+                        <p class="xml-stamp" id="stamp-form" data-state="ok"><b>1. Is het heel?</b><span>Goed gevormd</span></p>
+                        <p class="xml-stamp" id="stamp-rules" data-state="ok"><b>2. Volgt het de regels?</b><span>Geldig</span></p>
+                    </div>
+                </div>
+                <p id="desk-text" aria-live="polite">Twee stempels. Goede reis.</p>
+            </div>
+            <p>
+                Zie je het verschil? Klasse 3 is prima XML. Alleen het regelblad weet dat die niet bestaat. En ook het
+                regelblad weet niet alles. Het zegt hoe een antwoord eruitziet, niet of het waar is: een reis naar Atlantis
+                krijgt gewoon twee stempels.
+            </p>
+        </text>),
+        new("regelblad", "Het regelblad is zelf ook een formulier", @<text>
+            <p>
+                Grappig genoeg is een XSD zelf ook XML. Het loket gebruikt dus hetzelfde papier als jij. Vier dingen uit het
+                regelblad van de tool hierboven, met wat de ambtenaar erbij denkt:
+            </p>
+            <dl class="xml-rules">
+                <div><dt><code>&lt;xs:sequence&gt;</code></dt><dd>De vakken staan in deze volgorde. Eerst <em>van</em>, dan <em>naar</em>. Andersom is een fout.</dd></div>
+                <div><dt><code>type="xs:date"</code></dt><dd>Een datum schrijf je als jaar-maand-dag. Ook 30 februari keurt hij af.</dd></div>
+                <div><dt><code>minOccurs="0"</code></dt><dd>Dit vak mag je overslaan. Staat er niets bij, dan moet het er precies één keer zijn.</dd></div>
+                <div><dt><code>&lt;xs:enumeration value="1"/&gt;</code></dt><dd>Kies uit een vast lijstje. Wat er niet op staat, mag niet.</dd></div>
+            </dl>
+            <p>
+                Heb je wel een voorbeeld maar geen regelblad? Dan kan de tool een ontwerp maken. Hij kent alleen dat ene
+                formulier, dus hij denkt al snel dat iets altijd verplicht is. Kijk zo’n ontwerp regel voor regel na.
+            </p>
+        </text>),
+        new("tegenkomen", "Je hebt het vandaag vast al gebruikt", @<text>
+            <p>Programma’s praten tegenwoordig vaak JSON met elkaar. Maar onder de motorkap zit nog op veel plekken XML:</p>
+            <div class="xml-places">
+                <div class="card"><h4>Word en Excel</h4><p>Een .docx of .xlsx is een zipbestand met vooral XML erin. Maak van een kopie maar eens .zip en pak hem uit.</p></div>
+                <div class="card"><h4>Plaatjes</h4><p>Een SVG is een tekening in XML. Kies er hierboven een en je ziet de lijnen als tekst.</p></div>
+                <div class="card"><h4>Je salaris</h4><p>Bedrijven kunnen veel betalingen tegelijk naar hun bank sturen in één XML-bestand. Het heet pain.001. Echt waar.</p></div>
+                <div class="card"><h4>E-facturen</h4><p>Overheden in de EU moeten facturen in twee vaste vormen kunnen ontvangen. Beide zijn XML. De ene heet UBL.</p></div>
+            </div>
+            <p>
+                Vooral bij die laatste twee zijn de stempels hun geld waard. Als duizenden bedrijven elkaar facturen sturen, wil
+                je niet bellen over een datum die verkeerd om staat.
+            </p>
+            <p class="callout">
+                Mag je zelf kiezen, dan is JSON voor gegevens vaak eenvoudiger. Kies XML als de ander het vraagt, of voor tekst
+                met opmaak erin. Controleer een bestand met de XSD vóór je het verstuurt. Leest jouw programma XML van een
+                ander, zet dan externe entiteiten uit. Anders kan zo’n bestand je server vragen om zijn eigen bestanden
+                te openen.
+            </p>
+        </text>),
+    ];
+}

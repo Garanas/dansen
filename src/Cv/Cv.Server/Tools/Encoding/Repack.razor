@@ -1,0 +1,25 @@
+@* Three bytes as 24 bits, shared out again as four times six. js/tools/coderen.js draws the same for other text. *@
+<div class="repack" aria-hidden="true">
+    @for (int i = 0; i < 3; i++)
+    {
+        <div class="repack-byte" data-tint="@(i + 1)"><b>@Text[i]</b><span>@((int)Text[i])</span></div>
+    }
+    @for (int i = 0; i < 24; i++)
+    {
+        <i data-tint="@(i / 8 + 1)">@(Bits >> (23 - i) & 1)</i>
+    }
+    @for (int i = 0; i < 4; i++)
+    {
+        int six = Bits >> (18 - i * 6) & 63;
+        <div class="repack-six"><span>@six</span><b>@Alphabet[six]</b></div>
+    }
+</div>
+
+@code {
+    private const string Alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+    /// <summary>Three characters of plain ASCII.</summary>
+    [Parameter, EditorRequired] public string Text { get; set; } = "";
+
+    private int Bits => Text[0] << 16 | Text[1] << 8 | Text[2];
+}

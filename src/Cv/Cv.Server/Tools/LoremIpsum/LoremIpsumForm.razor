@@ -1,0 +1,23 @@
+<div class="stack">
+    <div class="fields">
+        <label class="field"><span>Hoeveel</span><input class="input" id="amount" type="number" min="1" max="100" value="3" /></label>
+        <label class="field">
+            <span>Wat</span>
+            <select class="input" id="unit">
+                <option value="paragraphs">alinea’s</option>
+                <option value="sentences">zinnen</option>
+                <option value="words">woorden</option>
+            </select>
+        </label>
+    </div>
+    <div>
+        <label class="check"><input type="checkbox" id="classic" checked />Begin met “Lorem ipsum dolor sit amet”</label><br />
+        <label class="check"><input type="checkbox" id="html" />Als HTML, met &lt;p&gt;</label>
+    </div>
+    <div><button class="btn primary" type="button" data-run>Maak nieuwe tekst</button></div>
+    <p class="error" id="problem" role="alert"></p>
+</div>
+<div class="stack">
+    <Output Id="result" Label="Tekst" />
+    <p class="small faint" id="summary"></p>
+</div>

@@ -1,0 +1,24 @@
+<div class="stack">
+    <div class="regex-question">
+        <label class="field">
+            <span>Expressie</span>
+            <input class="input mono" id="pattern" value="(\d{4})\s?([A-Z]{2})" spellcheck="false" autocomplete="off" autocapitalize="off" />
+        </label>
+        <label class="field">
+            <span>Opties</span>
+            <input class="input mono" id="flags" value="g" maxlength="8" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="flag-meanings" />
+        </label>
+    </div>
+    <ul class="small muted" id="flag-meanings"></ul>
+    <p class="error" id="error" aria-live="polite" hidden></p>
+    <label class="field">
+        <span>Tekst</span>
+        <textarea class="input" id="text" rows="6" spellcheck="false">Het kantoor zit op 3511 AB, het magazijn op 9712CP.</textarea>
+    </label>
+</div>
+<div class="stack">
+    <span class="label">Treffers in je tekst</span>
+    <output class="output" id="marked"></output>
+    <p aria-live="polite"><b id="count"></b></p>
+    <ol class="matches" id="matches"></ol>
+</div>

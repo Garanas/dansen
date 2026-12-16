@@ -1,0 +1,47 @@
+<div class="stack">
+    <label class="field">
+        <span>XML</span>
+        <textarea class="input mono xml-source" id="source" rows="9" wrap="off" spellcheck="false" autocomplete="off" autocapitalize="off">@XmlExample.Form</textarea>
+    </label>
+    <label class="field">
+        <span>Of kies een XML-bestand</span>
+        <input class="input" type="file" id="file" accept=".xml,.svg,.xsl,.xslt,.rss,.config,.csproj,text/xml,application/xml" />
+    </label>
+    <label class="field">
+        <span>XSD, mag leeg blijven</span>
+        <textarea class="input mono xml-source" id="schema" rows="9" wrap="off" spellcheck="false" autocomplete="off" autocapitalize="off">@XmlExample.Rules</textarea>
+    </label>
+    <label class="field">
+        <span>Of kies een XSD-bestand</span>
+        <input class="input" type="file" id="schema-file" accept=".xsd,.xml,text/xml,application/xml" />
+    </label>
+    <p class="small faint">Slepen mag ook. Alles blijft in je browser. De controle kent XSD 1.0, niet de nieuwere 1.1.</p>
+    <div class="row">
+        <button class="btn compact" type="button" id="break-it">Zet er een fout in</button>
+        <button class="btn compact" type="button" id="make-draft">Maak een XSD van deze XML</button>
+        <button class="btn compact" type="button" id="undo-draft" hidden>Zet mijn XSD terug</button>
+    </div>
+    <p class="small muted" id="draft-text" role="status" hidden></p>
+</div>
+<div class="stack">
+    <ol class="xml-checks" aria-live="polite">
+        <li id="check-form" data-state="wait"><b>Goed gevormd</b><span id="check-form-text">De controle wordt geladen, ongeveer 1 MB.</span></li>
+        <li id="check-rules" data-state="none"><b>Geldig volgens de XSD</b><span id="check-rules-text">Komt na de eerste controle.</span></li>
+    </ol>
+    <ul class="xml-errors" id="errors"></ul>
+    <div class="stack" id="made" hidden>
+        <label class="field">
+            <span>Inspringen</span>
+            <select class="input" id="indent">
+                <option value="2">2 spaties</option>
+                <option value="4">4 spaties</option>
+                <option value="tab">Tab</option>
+                <option value="compact">Compact, zonder witruimte</option>
+            </select>
+        </label>
+        <Output Id="result" Label="Opgemaakte XML" />
+        <p class="small faint" id="cut" hidden></p>
+        <div><button class="btn primary" type="button" id="save">Bewaar als bestand</button></div>
+    </div>
+    <ul class="xml-notes small muted" id="notes"></ul>
+</div>

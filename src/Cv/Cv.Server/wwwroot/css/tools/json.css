@@ -1,0 +1,160 @@
+/* What only the JSON tool needs, below site.css. */
+.json-sort {
+  align-self: end;
+}
+.json-warnings {
+  display: grid;
+  gap: 8px;
+}
+.json-warnings li {
+  padding-left: 12px;
+  border-left: 3px solid var(--gold);
+  overflow-wrap: anywhere;
+}
+.json-verdict .error {
+  overflow-wrap: anywhere;
+}
+#mistake-line mark {
+  padding: 2px 3px;
+  border-radius: 4px;
+  background: var(--part-4);
+  color: var(--part-4-ink);
+  font-weight: 700;
+  outline: 2px solid var(--th-danger);
+}
+
+/* Boxes in boxes. */
+.json-box {
+  flex: 1 1 100%;
+  padding: 6px;
+  border: 2px solid var(--stone-dark);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--stone) 22%, var(--th-surface));
+}
+.json-box.list {
+  border-style: dashed;
+}
+.json-box > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.thing {
+  display: inline-block;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--th-surface);
+  color: var(--th-ink-muted);
+  font: 13px/1.6 var(--mono);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.json-box > .thing {
+  background: none;
+}
+.thing b {
+  color: var(--th-ink);
+}
+button.thing {
+  cursor: pointer;
+}
+button.thing:hover {
+  border-color: var(--th-primary);
+}
+button.thing[aria-pressed="true"] {
+  border-color: var(--th-primary);
+  background: var(--th-soft);
+  color: var(--th-soft-ink);
+  box-shadow: 0 0 0 1px var(--th-primary);
+}
+.boxes {
+  max-height: 520px;
+  padding: 2px;
+  overflow: auto;
+}
+.more {
+  align-self: center;
+}
+
+/* Spot the mistake. */
+.mistake + .mistake:not([hidden]) {
+  margin-top: 16px;
+}
+.mistake-lines {
+  display: grid;
+  overflow: hidden;
+  border: 1px solid var(--th-edge);
+  border-radius: 12px;
+  background: var(--th-base);
+}
+.mistake-lines > * {
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--th-ink);
+  font: 14px/1.7 var(--mono);
+  text-align: left;
+  white-space: pre-wrap;
+}
+.mistake-lines > * + * {
+  border-top: 1px solid var(--th-edge);
+}
+.mistake-lines button {
+  cursor: pointer;
+}
+.mistake-lines button:disabled {
+  cursor: default;
+}
+.mistake-lines button:enabled:hover {
+  background: var(--th-raised);
+}
+.mistake-lines button:focus-visible {
+  outline-offset: -3px;
+}
+.mistake-lines .checked {
+  color: var(--th-ink-faint);
+}
+.mistake-lines .checked::after {
+  content: " ✓";
+}
+.mistake-lines .found {
+  background: var(--part-4);
+  color: var(--part-4-ink);
+  font-weight: 700;
+}
+.mistake-lines .found::after {
+  content: " ✗";
+}
+.mistake-answer code {
+  white-space: pre-wrap;
+}
+
+/* With air or vacuum packed. */
+.weights {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px 14px;
+  align-items: center;
+  font-size: 14px;
+}
+.weights dd {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 92px;
+  gap: 10px;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+.weights i {
+  height: 14px;
+  border-radius: 4px;
+  background: var(--th-primary);
+}
+.weights span {
+  text-align: right;
+}

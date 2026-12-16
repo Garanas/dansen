@@ -1,0 +1,270 @@
+/* What only the comparing tool needs, below site.css. */
+.tool textarea {
+  white-space: pre;
+  overflow-x: auto;
+}
+[data-side] {
+  border-radius: 12px;
+}
+[data-side].dropping {
+  outline: 2px dashed var(--th-primary);
+  outline-offset: 6px;
+}
+/* The real file field lies over its label, unseen, so that both the mouse and the keyboard reach it. */
+.compare-file {
+  position: relative;
+}
+.compare-file input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.compare-file input::file-selector-button {
+  cursor: pointer;
+}
+.compare-file input:hover + .btn {
+  border-color: var(--th-primary);
+}
+.compare-file input:focus-visible + .btn {
+  outline: 2px solid var(--th-primary);
+  outline-offset: 2px;
+}
+.compare-options,
+.compare-result {
+  grid-column: 1 / -1;
+}
+.compare-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+}
+.compare-options .btn {
+  margin-left: auto;
+}
+.compare-summary {
+  font: 700 20px/1.3 var(--display);
+}
+#before-about,
+#after-about {
+  overflow-wrap: anywhere;
+}
+
+/* The difference: the old text beside the new one. */
+.diff {
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--th-edge);
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: 12px;
+  table-layout: fixed;
+  background: var(--th-base);
+  font: 14px/1.6 var(--mono);
+}
+.diff th {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--th-edge);
+  color: var(--th-ink-faint);
+  font: 600 13px var(--text);
+  text-align: left;
+}
+.diff td {
+  padding: 1px 10px 1px 0;
+  vertical-align: top;
+}
+.diff td + td {
+  border-left: 1px solid var(--th-edge);
+}
+.diff td > span {
+  display: table-cell;
+}
+.diff .line-number {
+  min-width: 3.6em;
+  padding-right: 10px;
+  color: var(--th-ink-faint);
+  font-size: 12px;
+  text-align: right;
+  user-select: none;
+}
+.diff .sign {
+  min-width: 1.4em;
+  font-weight: 700;
+  user-select: none;
+}
+.diff .line-text {
+  width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.diff .removed {
+  background: var(--part-4);
+  color: var(--part-4-ink);
+}
+.diff .added,
+.mini-diff ins {
+  background: var(--part-3);
+  color: var(--part-3-ink);
+}
+.diff :is(.removed, .added) .line-number {
+  color: inherit;
+}
+.diff .nothing {
+  background: repeating-linear-gradient(-45deg, transparent 0 5px, var(--th-raised) 5px 10px);
+}
+.diff :is(del, ins) {
+  border-radius: 3px;
+  background: color-mix(in srgb, currentColor 20%, transparent);
+  font-weight: 700;
+  text-decoration: underline 2px;
+  text-underline-offset: 3px;
+}
+.no-line-end {
+  font: italic 12px var(--text);
+}
+/* Only for whoever listens; others see the sign. */
+.aloud {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.diff .fold td {
+  padding: 0;
+}
+.fold button {
+  display: block;
+  width: 100%;
+  min-height: 36px;
+  border: 0;
+  background: var(--th-raised);
+  color: var(--th-ink-muted);
+  font: 13px var(--text);
+  cursor: pointer;
+}
+.fold button:hover {
+  color: var(--th-primary);
+}
+/* On a phone one under the other; an equal line then only once. */
+@media (max-width: 760px) {
+  .diff,
+  .diff tbody,
+  .diff tr,
+  .diff td {
+    display: block;
+  }
+  .diff thead,
+  .diff .nothing,
+  .diff .same td + td {
+    display: none;
+  }
+  .diff td + td {
+    border-left: 0;
+  }
+  .diff .line-number {
+    min-width: 2.8em;
+  }
+}
+
+#as-patch summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--th-primary);
+  font-weight: 600;
+  cursor: pointer;
+}
+#as-patch summary::before {
+  content: "▸";
+  margin-right: 8px;
+}
+#as-patch[open] summary::before {
+  content: "▾";
+}
+
+/* ---------- The story ---------- */
+.mini-diff {
+  overflow-x: auto;
+  font: 14px/1.7 var(--mono);
+}
+.mini-diff ins {
+  text-decoration: none;
+}
+.mini-diff .changed {
+  background: var(--part-2);
+  color: var(--part-2-ink);
+}
+.patch-anatomy .anatomy .specimen {
+  font-size: 14px;
+}
+.stops {
+  display: flex;
+  max-width: 400px;
+  gap: 6px;
+  margin-top: 8px;
+}
+.stops > * {
+  display: grid;
+  place-items: center;
+  flex: 0 1 44px;
+  height: 44px;
+  padding: 0;
+  border: 2px solid var(--th-edge);
+  border-radius: 10px;
+  background: var(--th-raised);
+  color: var(--th-ink);
+  font: 700 18px var(--mono);
+}
+.stops button {
+  cursor: pointer;
+}
+.stops button:hover {
+  border-color: var(--th-primary);
+}
+.stops :is([aria-pressed="true"], .kept) {
+  border-color: var(--train-blue);
+  background: var(--train-blue);
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.street-map {
+  width: 100%;
+  max-width: 380px;
+  height: auto;
+}
+.street-map line {
+  stroke: var(--th-edge);
+  stroke-width: 2;
+}
+.street-map .shortcuts line {
+  stroke: var(--rail);
+  stroke-width: 2.5;
+  stroke-dasharray: 5 4;
+}
+.street-map text {
+  fill: var(--th-ink);
+  font: 700 16px var(--mono);
+  text-anchor: middle;
+}
+.street-map .route {
+  fill: none;
+  stroke: var(--th-primary);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.street-map .here {
+  fill: var(--yellow);
+  stroke: var(--th-ink);
+  stroke-width: 2;
+}
+[data-walk][aria-disabled="true"] {
+  background: transparent;
+  color: var(--th-ink-faint);
+  font-weight: 500;
+}

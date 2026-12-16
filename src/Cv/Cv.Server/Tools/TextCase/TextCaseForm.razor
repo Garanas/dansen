@@ -1,0 +1,37 @@
+<div class="stack">
+    <label class="field"><span>Tekst</span><textarea class="input" id="source" rows="6" spellcheck="false">Crème brûlée voor beginners</textarea></label>
+    <dl class="counts">
+        @foreach ((string id, string label) in Counts)
+        {
+            <div><dt>@label</dt><dd id="@id"></dd></div>
+        }
+    </dl>
+    <p class="small faint">Leestijd: <span id="reading-time"></span>, bij 240 woorden per minuut.</p>
+</div>
+<div class="stack">
+    <dl class="name-rows">
+        @foreach ((string id, string label) in Names)
+        {
+            <div>
+                <dt>@label</dt>
+                <dd class="mono" id="@id"></dd>
+                <button class="btn compact" type="button" data-copy="@id" aria-label="Kopieer: @label">Kopieer</button>
+            </div>
+        }
+    </dl>
+    <p class="small muted" id="name-note" aria-live="polite"></p>
+</div>
+
+@code {
+    private static readonly (string Id, string Label)[] Counts =
+    [
+        ("words", "Woorden"), ("characters", "Tekens"), ("without-spaces", "Zonder spaties"),
+        ("sentences", "Zinnen"), ("lines", "Regels"), ("bytes", "Bytes (UTF-8)"),
+    ];
+
+    private static readonly (string Id, string Label)[] Names =
+    [
+        ("camel", "camelCase"), ("pascal", "PascalCase"), ("snake", "snake_case"),
+        ("constant", "CONSTANT_CASE"), ("kebab", "kebab-case, ook als slug"),
+    ];
+}

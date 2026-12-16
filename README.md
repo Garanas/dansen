@@ -35,6 +35,7 @@ Het is geen lesmethode voor iedereen, maar een persoonlijk dansdagboek met de pa
 
 Deze repository wordt de plek voor al mijn persoonlijke sites: elke site krijgt een eigen map in `src/` en
 `tests/`, en een eigen image. Dansen is de eerste; Koken, met mijn recepten, is in aanbouw ([`src/Koken`](src/Koken/AGENTS.md)).
+Mijn cv met handige tools voor ontwikkelaars, voor jipwijnia.nl zelf, staat in [`src/Cv`](src/Cv/README.md).
 
 | Project | Wat het doet |
 |---|---|

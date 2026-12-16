@@ -1,0 +1,73 @@
+<div class="stack">
+    <label class="field">
+        <span>Je gegevens</span>
+        <textarea class="input mono" id="source" rows="9" wrap="off" spellcheck="false" autocomplete="off" autocapitalize="off">@Example</textarea>
+    </label>
+    <label class="field">
+        <span>Of kies een bestand (je mag het ook hierheen slepen)</span>
+        <input class="input" type="file" id="file" accept=".csv,.tsv,.txt,.json,.yaml,.yml,text/csv,application/json" />
+    </label>
+    <div class="fields">
+        <label class="field">
+            <span>Van</span>
+            <select class="input" id="from">
+                <option value="auto" id="detected">Herken het zelf</option>
+                <option value="csv">CSV</option>
+                <option value="json">JSON</option>
+                <option value="yaml">YAML</option>
+            </select>
+        </label>
+        <label class="field">
+            <span>Naar</span>
+            <select class="input" id="to">
+                <option value="json">JSON</option>
+                <option value="yaml">YAML</option>
+                <option value="csv">CSV</option>
+            </select>
+        </label>
+    </div>
+    <fieldset class="data-options" id="from-csv" hidden>
+        <legend>De CSV lezen</legend>
+        <label class="check"><input type="checkbox" id="header" checked />De eerste rij bevat namen</label>
+        <label class="check"><input type="checkbox" id="types" checked />Herken getallen, waar/onwaar en leeg</label>
+        <p class="small faint">Een kolom wordt pas een getal als álles erin een getal is. Een telefoonnummer, 007 of een postcode blijft tekst.</p>
+    </fieldset>
+    <fieldset class="data-options" id="to-csv" hidden>
+        <legend>De CSV maken</legend>
+        <label class="field">
+            <span>Scheidingsteken</span>
+            <select class="input" id="separator">
+                <option value=";">Puntkomma, voor Nederlandse Excel</option>
+                <option value=",">Komma, voor de meeste programma’s</option>
+            </select>
+        </label>
+        <p class="small faint" id="separator-help"></p>
+        <label class="check"><input type="checkbox" id="harmless" />Formules onschadelijk maken</label>
+        <p class="small faint">Een tekst die met = begint, ziet Excel als formule. Met dit vinkje komt er een ' voor. Die zie je dan wel staan.</p>
+    </fieldset>
+</div>
+<div class="stack">
+    <div class="stack" id="problem" hidden>
+        <p class="error data-error" id="error" role="alert"></p>
+        <div><button class="btn compact" type="button" id="go-to-mistake">Ga naar de fout</button></div>
+    </div>
+    <div class="stack" id="made">
+        <Output Id="result" Label="Resultaat" />
+        <p class="small faint" id="cut" hidden></p>
+        <div class="row">
+            <button class="btn primary" type="button" id="save">Bewaar als bestand</button>
+            <span class="small muted" id="summary" aria-live="polite"></span>
+        </div>
+    </div>
+    <ul class="data-notes small muted" id="notes"></ul>
+</div>
+
+@code {
+    private const string Example =
+        """
+        klant;telefoon;personen;vega;bedrag
+        Noor;0201234567;4;true;86,50
+        Café Zeezicht;0301234567;12;false;312,75
+        Sam;0101234567;2;true;41,00
+        """;
+}

@@ -1,0 +1,131 @@
+@using System.Text.RegularExpressions
+<StoryFrame Slug="lorem-ipsum" Title="Een paspop voor letters" Chapters="Chapters"
+            Intro="Een kleermaker hangt een jas eerst op een paspop. Die staat stil, heeft geen mening en leidt niet af. Je kijkt alleen naar de jas. Lorem ipsum is zo’n paspop, maar dan voor een pagina." />
+
+@code {
+    private static readonly Part[] Parts =
+    [
+        new("before", "Bladzijde 34", "Neque porro quisquam est, qui do", "In een uitgave uit 1914 staat dit onderaan de bladzijde. Het laatste woord is afgebroken: do-."),
+        new("lorem", "Bladzijde 36", "lorem ipsum", "Na de Engelse vertaling ertussen gaat het Latijn hier verder, midden in dolorem (pijn). Lorem is dus een half woord, en betekent niets.", " quia "),
+        new("dolor", "Heel gebleven", "dolor sit amet", "Dit overleefde de schaar. Alleen het woordje quia (omdat) ervoor is weg.", ", "),
+        new("consectetur", "Staartje erbij", "consectetur, adipisci velit", "Adipisci werd adipiscing elit. Aan het zeldzame consectetur herkende de latinist Richard McClintock later waar de tekst vandaan komt.", ", sed quia non numquam "),
+        new("eiusmod", "Samengeperst", "eius modi tempora", "Twee woorden werden er een, en het volgende verloor zijn laatste letter: eiusmod tempor.", " …"),
+    ];
+
+    private const string DutchText = "Wie een omgevingsvergunning aanvraagt, vult op de website van de gemeente een aanvraagformulier in. Binnen acht weken krijg je antwoord. Duurt het langer, dan bellen we je op.";
+
+    private sealed record Sheet(string Key, string Name, string Title, (string Head, string Text)[] Pieces);
+
+    private static readonly Sheet[] Sheets =
+    [
+        new("real", "Echte tekst", "De kat van nummer 12",
+        [
+            ("Maandag", "Om zeven uur zat hij op de mat, met een sleutel in zijn bek. Niet die van ons."),
+            ("Dinsdag", "Weer een sleutel. Groter, met een labeltje eraan. Op het label stond onze achternaam."),
+            ("Woensdag", "Geen kat. Wel hoorden we boven een deur opengaan. Wij hebben geen boven."),
+        ]),
+        new("dummy", "Opvultekst", "Lorem ipsum dolor sit",
+        [
+            ("Amet", "Ut enim ad minim veniam quis nostrud, exercitation ullamco laboris. Nisi ut aliquip."),
+            ("Elit", "Duis aute irure. Dolor in, reprehenderit in voluptate velit. Esse cillum fugiat nulla pariatur."),
+            ("Magna", "Sint occaecat. Cupidatat non proident sunt in culpa. Qui officia mollit."),
+        ]),
+    ];
+
+    private static readonly Chapter[] Chapters =
+    [
+        new("paspop", "Kijk naar de jas, niet naar het gezicht", @<text>
+            <p>
+                Laat iemand een ontwerp zien met echte zinnen erin, en hij gaat lezen. Daar staat een komma verkeerd, en
+                heet dat tegenwoordig niet anders? Zo gaat het gesprek over woorden, terwijl jij wilde weten of de
+                letters groot genoeg zijn.
+            </p>
+            <p>
+                Met <strong>opvultekst</strong> valt er niets te lezen. Het ziet eruit als taal, met lange en
+                korte woorden, maar je hoofd kan er niets mee. Dus blijft het oog bij de vorm. In het Engels heet dit ook wel
+                <em>greeking</em>, Grieks maken, al was het ooit Latijn.
+            </p>
+        </text>),
+        new("schaar", "Cicero, met de schaar bewerkt", @<text>
+            <p>
+                Het begon als een echte zin. De Romein Cicero schreef hem in 45 voor Christus, in een boek over goed en
+                kwaad: <cite>De finibus bonorum et malorum</cite>. <strong>Kies een stukje</strong> en zie wat ermee is gebeurd.
+            </p>
+            <Anatomy Label="De zin van Cicero in vijf stukjes" Parts="Parts" />
+            <p>
+                Cicero zegt hier ongeveer: er is niemand die pijn zoekt omdat het pijn is. De knipper gebruikte
+                vermoedelijk die uitgave uit 1914. Bekend werd de tekst vanaf 1966, op de wrijfletters van
+                Letraset, en in 1985 reisde hij mee in het opmaakprogramma PageMaker. Het verhaal dat drukkers hem al vijf
+                eeuwen gebruiken hoor je vaak, maar bewijs is er niet.
+            </p>
+        </text>),
+        new("foutje", "Zoek het foutje", @<text>
+            <p>
+                In dit ontwerp staat iets scheef. Kijk eerst naar de echte tekst, en <strong>wissel</strong> daarna naar
+                opvultekst. Waar ging je lezen, en waar ging je kijken?
+            </p>
+            <div class="card">
+                <div class="row" id="page-buttons" role="group" aria-label="Soort tekst" hidden>
+                    @foreach (Sheet sheet in Sheets)
+                    {
+                        <button class="btn compact" type="button" data-show-page="@sheet.Key" aria-pressed="false">@sheet.Name</button>
+                    }
+                </div>
+                <div class="lorem-pages" id="pages">
+                    @foreach (Sheet sheet in Sheets)
+                    {
+                        <div class="lorem-page" data-page="@sheet.Key">
+                            <p class="lorem-title">@sheet.Title</p>
+                            @foreach (var piece in sheet.Pieces)
+                            {
+                                <p><b>@piece.Head</b>@piece.Text</p>
+                            }
+                        </div>
+                    }
+                </div>
+                <div><button class="btn primary" type="button" id="show-flaw">Laat het foutje zien</button></div>
+                <div aria-live="polite"><p id="flaw">Het middelste stukje staat zes pixels te ver naar rechts. In beide versies precies even ver.</p></div>
+            </div>
+        </text>),
+        new("ritme", "Waarom niet gewoon ‘tekst tekst tekst’?", @<text>
+            <p>
+                Een paspop heeft schouders en een taille, anders weet je nog niets over de jas. Opvultekst heeft ook een
+                figuur nodig: een afwisseling van lange en korte woorden. Hieronder is <strong>elk woord een
+                balkje</strong>. Kies een tekst, of typ er zelf een.
+            </p>
+            <div class="card">
+                <div class="row" role="group" aria-label="Voorbeeldtekst">
+                    <button class="btn compact" type="button" data-sample="same" aria-pressed="false">Tekst tekst tekst</button>
+                    <button class="btn compact" type="button" data-sample="own" aria-pressed="false">Jouw opvultekst</button>
+                    <button class="btn compact" type="button" data-sample="dutch" aria-pressed="true">Nederlands</button>
+                </div>
+                <div class="lorem-rhythm" id="rhythm" aria-hidden="true">@foreach (Match word in Regex.Matches(DutchText, @"\w+"))
+                    {<i style="width: @((word.Length * 0.6).ToString(System.Globalization.CultureInfo.InvariantCulture))em"></i>}</div>
+                <p id="rhythm-facts" aria-live="polite">Gemiddeld 5,1 letters per woord. Het langste is “omgevingsvergunning”, met 19.</p>
+                <label class="field">
+                    <span>De tekst achter de balkjes</span>
+                    <textarea class="input" id="rhythm-text" rows="4" spellcheck="false">@DutchText</textarea>
+                </label>
+            </div>
+            <p>
+                Steeds hetzelfde woord wordt behang: je ziet een patroon in plaats van een alinea. Lorem ipsum golft wel mooi,
+                maar is ook wat te netjes. Het langste woord in deze tool is <em>reprehenderit</em>, met 13 letters. Nederlands
+                plakt woorden aan elkaar, en een omgevingsvergunning past niet zomaar op een knop of in een smalle kolom.
+            </p>
+        </text>),
+        new("uitkleden", "Op een dag moet de paspop weg", @<text>
+            <div class="compare">
+                <div class="card"><h4>Wel doen</h4><p>In een eerste schets, een sjabloon of een lettertypeproef. Of om te testen wat er gebeurt als een tekst ineens drie keer zo lang is.</p></div>
+                <div class="card"><h4>Liever niet</h4><p>Voor knoppen, menu’s, koppen en foutmeldingen. Daar is de tekst zelf het ontwerp, en wil je juist dat iemand meeleest.</p></div>
+            </div>
+            <p>
+                Een jas die alleen een paspop past, is nog niet af. Vraag dus op tijd om de echte teksten, of schrijf zelf
+                een ruwe versie. Een slechte echte zin leert je vaak meer dan een mooie Latijnse.
+            </p>
+            <p class="callout">
+                Zoek voor je iets publiceert of laat drukken één keer op <strong>lorem</strong>. In code kun je er een test van maken
+                die faalt zolang het woord er nog staat. Zo hangt er nooit een paspop in de etalage.
+            </p>
+        </text>),
+    ];
+}

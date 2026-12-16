@@ -1,0 +1,66 @@
+using Cv.Server.Tools;
+using Microsoft.Playwright;
+using static Microsoft.Playwright.Assertions;
+
+namespace Cv.E2E.Tests;
+
+[TestClass]
+public sealed class PageTests
+{
+    public static IEnumerable<object[]> Pages => ToolCatalog.All.Select(tool => new object[] { $"tools/{tool.Slug}" }).Prepend(["tools"]).Prepend([""]);
+
+    [TestMethod]
+    [DynamicData(nameof(Pages))]
+    public async Task Opens_without_problems_and_fits_a_phone_and_a_desktop(string path)
+    {
+        List<string> problems = [];
+        IPage page = await Site.OpenAsync(path, problems);
+        await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await Site.FitsAsync(page);
+        await page.SetViewportSizeAsync(1280, 900);
+        await Site.FitsAsync(page);
+
+        string[] doubles = await page.EvaluateAsync<string[]>(
+            "(ids => ids.filter((id, i) => ids.indexOf(id) !== i))([...document.querySelectorAll('[id]')].map(e => e.id))");
+        Assert.IsEmpty(doubles, $"Dubbele id's: {string.Join(", ", doubles)}");
+        Assert.IsEmpty(problems, string.Join("\n", problems));
+    }
+
+    [TestMethod]
+    public async Task With_reduced_motion_nothing_moves_and_the_train_is_in_view()
+    {
+        IPage page = await Site.OpenAsync("", options: new() { ReducedMotion = ReducedMotion.Reduce });
+        Assert.AreEqual(0, await page.EvaluateAsync<int>("document.getAnimations().length"));
+        LocatorBoundingBoxResult train = (await page.Locator(".town .train").BoundingBoxAsync())!;
+        Assert.IsTrue(train.X is >= 0 and < 60, $"De trein staat op {train.X}.");
+    }
+
+    [TestMethod]
+    public async Task Light_and_dark_is_remembered()
+    {
+        IPage page = await Site.OpenAsync();
+        await Expect(page.Locator("html")).ToHaveAttributeAsync("data-mode", "light");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Wissel licht en donker" }).ClickAsync();
+        await page.GotoAsync(Site.BaseUrl + "/tools");
+        await Expect(page.Locator("html")).ToHaveAttributeAsync("data-mode", "dark");
+    }
+
+    [TestMethod]
+    public async Task Finds_a_tool_by_another_word()
+    {
+        IPage page = await Site.OpenAsync("tools");
+        await page.GetByLabel("Zoek een tool").FillAsync("guid");
+        await Expect(page.Locator("[data-tool]:visible")).ToHaveCountAsync(1);
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "UUID maken" })).ToBeVisibleAsync();
+        await page.GetByLabel("Zoek een tool").FillAsync("fiets");
+        await Expect(page.GetByText("Geen tool gevonden.")).ToBeVisibleAsync();
+    }
+
+    [TestMethod]
+    public async Task The_cv_prints_on_two_pages_at_most()
+    {
+        IPage page = await Site.OpenAsync();
+        byte[] pdf = await page.PdfAsync(new() { PreferCSSPageSize = true });
+        StringAssert.Matches(System.Text.Encoding.Latin1.GetString(pdf), new("/Count [12]\\b"));
+    }
+}

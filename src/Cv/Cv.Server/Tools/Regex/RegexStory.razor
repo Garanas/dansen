@@ -1,0 +1,106 @@
+<StoryFrame Slug="regex" Title="Gezocht: vier cijfers, twee letters" Chapters="Chapters"
+            Intro="‘Gezocht: lange man, rode jas, snor.’ Je hoeft geen naam te weten om iemand te vinden. Een goed signalement is genoeg. Voor tekst bestaat dat ook." />
+
+@code {
+    private static readonly Part[] Parts =
+    [
+        new("digit", "Cijfer", "\\d", "Een cijfer. De d komt van digit. Met een \\ ervoor is een letter geen letter meer, maar een soort teken."),
+        new("four", "Vier keer", "{4}", "Zo vaak moet het vorige stukje voorkomen. Vier cijfers dus, niet drie."),
+        new("space", "Misschien een spatie", "\\s?", "\\s is een spatie, en het vraagteken betekent: mag, maar hoeft niet. Zo vind je 3511 AB en 3511AB."),
+        new("capital", "Hoofdletter", "[A-Z]", "Blokhaken zijn een keuzelijst. Elk teken van A tot en met Z is goed, maar een kleine letter niet."),
+        new("two", "Twee keer", "{2}", "En daar wil je er twee van."),
+    ];
+
+    private static readonly Chapter[] Chapters =
+    [
+        new("signalement", "Zoeken zonder naam", @<text>
+            <p>
+                Met Ctrl+F zoek je op naam: je typt <code>3511 AB</code> en vindt 3511 AB. Maar hoe vind je álle postcodes
+                in een brief? Die kun je niet allemaal intypen. Je weet wel hoe ze eruitzien.
+            </p>
+            <p>
+                Een <strong>reguliere expressie</strong>, of kortweg regex, is zo’n signalement voor tekst. Het lijkt op een
+                kat die over het toetsenbord liep, maar elk teken heeft een vaste betekenis. Je leest het van links naar
+                rechts, één kenmerk tegelijk.
+            </p>
+        </text>),
+        new("kenmerken", "Het signalement van een postcode", @<text>
+            <p>Dit is hoe je een Nederlandse postcode beschrijft. <strong>Kies een onderdeel</strong> en zie wat het doet.</p>
+            <Anatomy Label="Een patroon voor een postcode in vijf onderdelen" Parts="Parts" />
+            <p>
+                In de tool hierboven staan er nog haakjes omheen. Die maken er groepen van, zodat je de cijfers en de letters
+                los terugkrijgt. Je kunt een groep ook een naam geven: <code>(?&lt;cijfers&gt;\d{4})</code>.
+            </p>
+            <p>
+                Een signalement is geen bewijs. Dit patroon vindt ook <code>1234 SS</code>, terwijl die letters in geen
+                enkele Nederlandse postcode voorkomen. Het zegt: dit ziet eruit als een postcode. Of hij bestaat, moet je
+                ergens opzoeken.
+            </p>
+        </text>),
+        new("stap-voor-stap", "Loop mee met de speurder", @<text>
+            <p>
+                De computer loopt met het signalement langs de tekst, teken voor teken. Klopt er iets niet, dan gaat hij
+                terug en begint hij een plek verder opnieuw. <strong>Loop zelf mee.</strong>
+            </p>
+            <div class="card" id="walk">
+                <div class="row" role="group" aria-label="Kies een voorbeeld" data-walk-controls hidden>
+                    <button class="btn compact" type="button" data-walk="postcode" aria-pressed="true">Postcode</button>
+                    <button class="btn compact" type="button" data-walk="greedy" aria-pressed="false">Gulzig</button>
+                    <button class="btn compact" type="button" data-walk="lazy" aria-pressed="false">Zuinig</button>
+                </div>
+                <p class="walk-pattern" id="walk-pattern"><span>\d{4}</span><span>\s?</span><span>[A-Z]{2}</span></p>
+                <p class="walk-text" id="walk-text">@foreach (char c in "Lijn 2, ")
+                    {<span>@c</span>}@foreach (char c in "3511 AB")
+                    {<span class="taken">@c</span>}</p>
+                <p class="walk-words" id="walk-words" aria-live="polite">Na zestien keer kijken past alles. Gevonden: 3511 AB</p>
+                <div class="row" data-walk-controls hidden>
+                    <button class="btn primary" type="button" id="walk-next">Volgende stap</button>
+                    <button class="btn" type="button" id="walk-back">Stap terug</button>
+                    <button class="btn" type="button" id="walk-end">Naar het eind</button>
+                    <span class="small faint" id="walk-count"></span>
+                </div>
+            </div>
+            <p>
+                Probeer ook <strong>gulzig</strong> en <strong>zuinig</strong>. Je zoekt een woord tussen aanhalingstekens.
+                Met <code>".+"</code> grijpt de computer zo veel mogelijk en krijg je <code>"ja" of "nee"</code> in één
+                hap. Met een vraagteken erbij, <code>".+?"</code>, neemt hij zo min mogelijk en stopt hij na
+                <code>"ja"</code>.
+            </p>
+        </text>),
+        new("eindeloos", "De speurder die nooit opgeeft", @<text>
+            <p>
+                Teruggaan en opnieuw proberen is handig, tot er te veel te proberen valt. Neem dit signalement: een
+                groepje van een of meer mensen, en zulke groepjes een of meer keer, en dan iemand met een hoed. Er staat een rij
+                zonder hoed. De speurder probeert <em>elke</em> verdeling in groepjes voordat hij opgeeft.
+                <strong>Maak de rij maar eens langer.</strong>
+            </p>
+            <div class="card">
+                <label class="field">
+                    <span>Mensen in de rij: <b id="queue-count">4</b></span>
+                    <input type="range" id="queue" min="1" max="40" value="4" />
+                </label>
+                <p><b class="big" id="queue-ways">8</b> <span id="queue-unit">manieren om groepjes te maken</span></p>
+                <p class="queue-groups" id="queue-groups" aria-hidden="true">@foreach (string groups in new[] { "aaaa", "aaa a", "aa aa", "aa a a", "a aaa", "a aa a", "a a aa", "a a a a" })
+                    {<span>@foreach (string group in groups.Split(' '))
+                        {<i>@group</i>}</span>}</p>
+                <p id="queue-time" aria-live="polite">Bij honderd miljoen per seconde merk je daar niets van.</p>
+                <div id="queue-try" hidden><button class="btn" type="button">Laat de tool dit proberen</button></div>
+            </div>
+            <p>
+                Elke extra persoon <strong>verdubbelt</strong> het werk. In regex heet dit signalement <code>(a+)+b</code>.
+                Het overkomt de besten: op 2 juli 2019 gaven websites achter Cloudflare 27 minuten lang een foutmelding, door
+                één regex die zo bleef teruggaan. Deze tool stopt daarom na een seconde. De oplossing is hier simpel: <code>a+b</code> vindt hetzelfde, zonder groepjes in groepjes.
+            </p>
+        </text>),
+        new("zelf-zoeken", "Nu ben jij de speurder", @<text>
+            <p>Vier opdrachten, van makkelijk naar lastig. Je ziet meteen wat je vindt, en wat nog niet.</p>
+            <RegexChallenges />
+            <p class="callout">
+                Gebruik een regex voor tekst met een vaste, platte vorm: een postcode, een datum, een regel uit een log. Niet
+                voor HTML of <a href="/tools/json">JSON</a>, want dozen in dozen kan een gewone regex niet volgen. En keur er geen
+                e-mailadressen mee af: kijk of er een @@ in staat en stuur een mailtje. Laat je in .NET iemand anders een patroon
+                invullen, geef dan altijd een tijdslimiet mee.
+            </p>
+        </text>),
+    ];
+}

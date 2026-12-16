@@ -1,0 +1,139 @@
+<StoryFrame Slug="ico" Title="Eén pak, in alle maten" Chapters="Chapters"
+            Intro="In een kledingwinkel hangt hetzelfde pak in maat 46, 50 en 54. Je pakt de maat die past. Een .ico werkt net zo: één icoon, een rek vol maten, en een kaartje aan elk hangertje." />
+
+@code {
+    private static readonly (int Size, string Who)[] Askers =
+    [
+        (16, "Een tabblad"), (32, "Een tabblad op een scherp scherm"), (24, "De taakbalk van Windows"), (48, "Het bureaublad"), (256, "Extra grote pictogrammen"),
+    ];
+
+    // The example icon (SimpleIcon) as Chrome makes it in 16, 32 and 48 pixels.
+    private static readonly Part[] Parts =
+    [
+        new("kind", "Soort", "00 00 01 00", "Elk .ico begint zo. De 1 betekent: dit zijn iconen. Met een 2 was het een muisaanwijzer geweest, want dat is bijna hetzelfde soort bestand.", " "),
+        new("count", "Aantal", "03 00", "Er zitten 3 tekeningen in, dus er volgen 3 kaartjes. Dit is het eerste.", "\n"),
+        new("size", "Maat", "10 10", "Breedte en hoogte. Dit zijn hexadecimale getallen: 10 is bij ons 16.", " "),
+        new("colours", "Kleuren", "00 00 01 00 20 00", "De 20 is hexadecimaal voor 32: zoveel bits krijgt elke pixel. Acht voor rood, acht voor groen, acht voor blauw, en acht voor hoe doorzichtig hij is.", " "),
+        new("place", "Plek", "46 01 00 00 36 00 00 00", "De tekening is 326 bytes groot en begint bij byte 54. Het laagste stukje van een getal staat hier voorop."),
+    ];
+
+    private static readonly (string Name, string Start, int Length)[] Pieces =
+    [
+        ("Naambordje en kaartjes", "0", 54), ("Tekening van 16", "54", 326), ("Tekening van 32", "380", 628), ("Tekening van 48", "1.008", 938),
+    ];
+
+    private static readonly Chapter[] Chapters =
+    [
+        new("rek", "Het rek met maten", @<text>
+            <p>
+                Een icoon staat op veel plekken, en overal even anders: piepklein op een tabblad, flink op je
+                bureaublad. Daarom zit er in één .ico niet één plaatje, maar <strong>een heel rijtje</strong>. Wie
+                het icoon wil tonen, kiest zelf de maat.
+            </p>
+            <p>Dit zijn de maten die jij hierboven hebt aangevinkt. <strong>Kies een klant</strong> en zie wat hij meekrijgt.</p>
+            <div class="card">
+                <div class="row askers" role="group" aria-label="Wie vraagt om het icoon?">
+                    @foreach (var asker in Askers)
+                    {
+                        <button class="btn compact" type="button" data-ask="@asker.Size" aria-pressed="@(asker.Size == 24 ? "true" : "false")">@asker.Who</button>
+                    }
+                </div>
+                <ul class="rack" id="rack"><li>16</li><li class="taken">32 ← deze</li><li>48</li></ul>
+                <p id="served" aria-live="polite">Gevraagd: maat 24. Die hangt er niet. Maat 32 gaat mee en wordt ingenomen, en dat kost scherpte.</p>
+            </div>
+            <p>
+                Zo gaat het in deze winkel. In het echt kiest elk programma net even anders, en staat je scherm in
+                Windows op 150%, dan vraagt de taakbalk al om 36 in plaats van 24.
+            </p>
+            <p>
+                Voor websites begon het in 1999. Internet Explorer 5 vroeg toen aan elke site om een bestand met de naam
+                <code>favicon.ico</code>, om naast je favorieten te zetten. <em>Favorites icon</em>, vandaar die naam.
+            </p>
+        </text>),
+        new("kaartjes", "Lees het kaartje", @<text>
+            <p>
+                Dit zijn de eerste 22 bytes van het bestand dat je hierboven maakte: het naambordje van het rek, en het
+                kaartje van de eerste maat. <strong>Kies een onderdeel.</strong>
+            </p>
+            <Anatomy Label="De eerste 22 bytes van een .ico" Parts="Parts" />
+            <p>Na het laatste kaartje hangen de tekeningen zelf, achter elkaar. Zo is het hele bestand verdeeld:</p>
+            <div class="card">
+                <div class="file-strip" id="file-strip" aria-hidden="true">@foreach (var piece in Pieces)
+                    {<i style="flex-grow:@piece.Length"></i>}</div>
+                <ul class="file-pieces" id="file-pieces">
+                    @foreach (var piece in Pieces)
+                    {
+                        <li><b>@piece.Name</b><span>vanaf byte @piece.Start, @piece.Length bytes</span></li>
+                    }
+                </ul>
+            </div>
+            <p>
+                Elke tekening is hier een complete <strong>PNG</strong>. Knip je hem eruit en bewaar je hem als .png, dan
+                opent hij gewoon. Windows snapt dat sinds Vista. Een heel oud programma kan erover struikelen.
+            </p>
+        </text>),
+        new("papje", "Waarom klein krimpen niet genoeg is", @<text>
+            <p>
+                Krimp je een pak van maat 54 naar kindermaat, dan zitten de knopen op elkaar. Zo gaat het ook met een
+                tekening. Dit zijn er twee, groot en op 16 pixels:
+            </p>
+            <div class="compare">
+                <div class="card">
+                    <h4>Het hele station</h4>
+                    <div class="large-small"><div id="busy-icon"><BusyIcon /></div><div><BusyIcon /></div></div>
+                    <p>Groot is het gezellig. Klein is het een vlek.</p>
+                </div>
+                <div class="card">
+                    <h4>Alleen de trein</h4>
+                    <div class="large-small"><div id="simple-icon"><SimpleIcon /></div><div><SimpleIcon /></div></div>
+                    <p>Groot is het kaal. Klein zie je nog steeds wat het is.</p>
+                </div>
+            </div>
+            <div class="card" data-live hidden>
+                <p>Pak het vergrootglas erbij, en <strong>schuif</strong> van 16 naar 256 pixels.</p>
+                <div class="row" role="group" aria-label="Welke tekening?">
+                    <button class="btn compact" type="button" data-subject="busy" aria-pressed="true">Het station</button>
+                    <button class="btn compact" type="button" data-subject="simple" aria-pressed="false">De trein</button>
+                    <button class="btn compact" type="button" data-subject="own" aria-pressed="false">Jouw icoon</button>
+                </div>
+                <div class="magnifier">
+                    <div class="blurred" id="blurred"></div>
+                    <div class="stack">
+                        <p><b class="big" id="blur-name"></b></p>
+                        <label class="field">
+                            <span>Aantal pixels</span>
+                            <input type="range" id="blur-size" min="0" max="6" value="0" />
+                        </label>
+                        <label class="check"><input type="checkbox" id="blur-sloppy" />Slordig verkleinen</label>
+                        <p id="blur-text" aria-live="polite"></p>
+                    </div>
+                </div>
+            </div>
+            <p>
+                Een tekening van 256 bij 256 heeft 65.536 pixels. Op 16 bij 16 zijn er nog 256 over. Van elke 256
+                pixels wordt er dus één gemaakt. Deze tool neemt netjes het gemiddelde, maar een knoop die kleiner
+                is dan een pixel komt daar niet meer uit. <strong>Laat dus weg wat klein is</strong>, en maak groot wat overblijft.
+            </p>
+        </text>),
+        new("nu-nodig", "Wat je site vandaag nodig heeft", @<text>
+            <p>
+                Ooit was één .ico genoeg. Nu staan er ook telefoons aan de toonbank, en die willen iets anders.
+                In de zip van hierboven zit voor iedereen wat:
+            </p>
+            <div class="compare needed">
+                <div class="card"><h4>favicon.ico</h4><p>Voor oudere browsers, en voor programma’s die op de vaste plek kijken zonder je pagina te lezen. Zet hem dus in de hoofdmap.</p></div>
+                <div class="card"><h4>icon.svg</h4><p>Maatwerk: op elke grootte scherp. Alleen als je zelf een SVG kiest, want van pixels maak je die niet zomaar.</p></div>
+                <div class="card"><h4>apple-touch-icon.png</h4><p>Voor het beginscherm van een iPhone of iPad: 180 pixels, en nergens doorzichtig. De ronde hoeken maakt de telefoon zelf.</p></div>
+                <div class="card"><h4>manifest.webmanifest</h4><p>Een briefje met de naam van je site, en waar een Android-telefoon de iconen van 192 en 512 pixels vindt.</p></div>
+            </div>
+            <p>
+                Zie je na het plaatsen nog je oude icoon? Browsers bewaren het lang. Open het adres van het icoon zelf en
+                ververs die pagina, of kijk in een privévenster.
+            </p>
+            <p class="callout">
+                <strong>Voor een site:</strong> vink 16, 32 en 48 aan, zet alles uit de zip in de hoofdmap en plak de regels in de &lt;head&gt;.
+                <strong>Voor een Windows-programma:</strong> vink 16, 24, 32, 48 en 256 aan en gebruik alleen het .ico-bestand.
+            </p>
+        </text>),
+    ];
+}

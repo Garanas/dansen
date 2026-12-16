@@ -1,0 +1,204 @@
+<StoryFrame Slug="vergelijken" Title="Zoek niet de verschillen" Chapters="Chapters"
+            Intro="In de krant staan twee plaatjes naast elkaar, en jij zoekt de tien verschillen. Je ogen springen heen en weer. Een computer lost die puzzel op door precies het omgekeerde te doen." />
+
+@code {
+    private static readonly Part[] Parts =
+    [
+        new("header", "Kop", "diff --git a/tekst.txt b/tekst.txt\n--- a/tekst.txt\n+++ b/tekst.txt", "Om welk bestand het gaat. De a en de b staan voor oud en nieuw; het zijn geen echte mappen.", "\n"),
+        new("place", "Plek", "@@ -1,4 +1,5 @@", "In de oude tekst gaat dit over 4 regels vanaf regel 1, in de nieuwe over 5 regels vanaf regel 1.", "\n"),
+        new("context", "Gelijk", " Dagje naar het strand", "Een regel met een spatie ervoor bleef hetzelfde. Hij staat erbij om de plek terug te vinden, ook als er verderop iets is verschoven.", "\n"),
+        new("minus", "Weg", "-Trein om 09:12 van spoor 4", "Een min ervoor: deze regel gaat eruit. ‘Aangepast’ bestaat niet in een patch.", "\n"),
+        new("plus", "Erbij", "+Trein om 09:42 van spoor 4", "Een plus ervoor: deze regel komt erin. Samen met de regel hierboven lees je dat als een wijziging.", "\n Overstappen in Leiden\n Handdoek mee\n+Zonnebrand mee"),
+    ];
+
+    private const string Old = "ABCABBA";
+    private const string New = "CBABAC";
+    private const int Cell = 40;
+
+    // One of the shortest ways from Old to New, as corners of the street map.
+    private static readonly (int X, int Y)[] Route = [(0, 0), (1, 0), (2, 0), (3, 1), (3, 2), (4, 3), (5, 4), (6, 4), (7, 5), (7, 6)];
+
+    private static string Points => string.Join(' ', Route.Select(corner => $"{(corner.X + 1) * Cell},{(corner.Y + 1) * Cell}"));
+
+    // Razor has a <text> of its own, so the one of SVG goes around it.
+    private static MarkupString Name(char stop, int x, int y) => new($"<text x=\"{x}\" y=\"{y}\">{stop}</text>");
+
+    private static readonly Chapter[] Chapters =
+    [
+        new("krantenpuzzel", "Eén halte erbij, en alles is anders", @<text>
+            <p>
+                Je legt twee reisschema’s naast elkaar en vergelijkt regel 1 met regel 1, regel 2 met regel 2. Dat gaat
+                goed, tot iemand bovenaan een halte toevoegt. Dan schuift alles op en lijkt <strong>elke</strong> regel veranderd.
+            </p>
+            <div class="compare">
+                <div class="card">
+                    <h4>Kijken op dezelfde plek</h4>
+                    <pre class="mini-diff"><span class="changed">Delft     ≠ Den Haag</span>
+<span class="changed">Rotterdam ≠ Delft</span>
+<span class="changed">Dordrecht ≠ Rotterdam</span>
+<span class="changed">          ≠ Dordrecht</span></pre>
+                    <p>Vier verschillen.</p>
+                </div>
+                <div class="card">
+                    <h4>Kijken wat er bleef</h4>
+                    <pre class="mini-diff"><ins>+ Den Haag</ins>
+  Delft
+  Rotterdam
+  Dordrecht</pre>
+                    <p>Eén verschil, en dat is ook wat er gebeurde.</p>
+                </div>
+            </div>
+            <p>
+                Dat is de truc. De computer zoekt geen verschillen, maar de <strong>langste rij die in allebei staat</strong>,
+                in dezelfde volgorde. Er mag best iets tussen zitten. Wat dan overblijft in de oude tekst is weg, en wat
+                overblijft in de nieuwe is erbij.
+            </p>
+        </text>),
+        new("rode-draad", "Zoek zelf de langste rij", @<text>
+            <p>
+                Twee dienstregelingen, met elke halte als letter. <strong>Kies in de bovenste rij</strong> de haltes die je
+                wilt houden. Onderaan moeten ze in dezelfde volgorde terugkomen. Hoe lang kun jij hem maken?
+            </p>
+            <div class="card">
+                <div>
+                    <h4 id="stops-old-name">Oud</h4>
+                    <div class="stops" id="stops-old" role="group" aria-labelledby="stops-old-name">
+                        @foreach (char stop in Old)
+                        {
+                            <button type="button" aria-pressed="false">@stop</button>
+                        }
+                    </div>
+                </div>
+                <div>
+                    <h4>Nieuw</h4>
+                    <div class="stops" id="stops-new">
+                        @foreach (char stop in New)
+                        {
+                            <span>@stop</span>
+                        }
+                    </div>
+                </div>
+                <p id="thread-says" aria-live="polite">De langste rij is hier vier haltes lang, bijvoorbeeld C, A, B en A.</p>
+                <div class="row">
+                    <button class="btn primary" type="button" id="thread-answer">Laat de computer zoeken</button>
+                    <button class="btn" type="button" id="thread-clear">Begin opnieuw</button>
+                    <button class="btn" type="button" id="thread-other">Andere haltes</button>
+                </div>
+            </div>
+            <p>
+                Vaak zijn er meer rijen van dezelfde lengte. Daarom kunnen twee programma’s een ander verschil laten zien,
+                terwijl ze allebei gelijk hebben.
+            </p>
+        </text>),
+        new("stratenplan", "De kortste weg door de stad", @<text>
+            <p>
+                Alle mogelijke rijen proberen duurt veel te lang. In 1986 beschreef Eugene Myers een mooie manier van kijken:
+                maak er een stratenplan van. Je begint linksboven en moet naar rechtsonder. <strong>Naar rechts</strong> haal
+                je een halte weg, <strong>naar beneden</strong> zet je er een bij. Dat kost allebei een stap. Zijn de twee
+                haltes gelijk, dan is er een <strong>schuine doorsteek, en die is gratis</strong>.
+            </p>
+            <div class="card">
+                <svg class="street-map" id="street-map" viewBox="0 0 @(Cell * (Old.Length + 1) + 12) @(Cell * (New.Length + 1) + 12)" aria-hidden="true">
+                    <g class="streets">
+                        @for (int x = 1; x <= Old.Length + 1; x++)
+                        {
+                            <line x1="@(Cell * x)" y1="@Cell" x2="@(Cell * x)" y2="@(Cell * (New.Length + 1))" />
+                        }
+                        @for (int y = 1; y <= New.Length + 1; y++)
+                        {
+                            <line x1="@Cell" y1="@(Cell * y)" x2="@(Cell * (Old.Length + 1))" y2="@(Cell * y)" />
+                        }
+                    </g>
+                    <g class="shortcuts">
+                        @for (int x = 0; x < Old.Length; x++)
+                        {
+                            @for (int y = 0; y < New.Length; y++)
+                            {
+                                if (Old[x] == New[y])
+                                {
+                                    <line x1="@(Cell * (x + 1))" y1="@(Cell * (y + 1))" x2="@(Cell * (x + 2))" y2="@(Cell * (y + 2))" />
+                                }
+                            }
+                        }
+                    </g>
+                    <g class="names">
+                        @for (int x = 0; x < Old.Length; x++)
+                        {
+                            @Name(Old[x], Cell * x + 60, 24)
+                        }
+                        @for (int y = 0; y < New.Length; y++)
+                        {
+                            @Name(New[y], 20, Cell * y + 66)
+                        }
+                    </g>
+                    <polyline class="route" points="@Points" />
+                    <circle class="here" cx="@(Cell * (Old.Length + 1))" cy="@(Cell * (New.Length + 1))" r="8" />
+                </svg>
+                <p id="walk-says" aria-live="polite">Dit is een kortste weg: vijf stappen, en vier keer gratis schuin oversteken.</p>
+                <div class="row">
+                    <button class="btn" type="button" data-walk="right">→ weghalen</button>
+                    <button class="btn" type="button" data-walk="down">↓ erbij zetten</button>
+                    <button class="btn" type="button" data-walk="both">↘ gratis</button>
+                </div>
+                <div class="row">
+                    <button class="btn compact" type="button" id="walk-restart">Terug naar het begin</button>
+                    <button class="btn compact" type="button" id="walk-answer">Laat de kortste weg zien</button>
+                </div>
+            </div>
+            <p>
+                Myers loopt niet alle straten af. Hij kijkt eerst hoe ver je komt zonder een stap te betalen, dan met één,
+                dan met twee. Lijken de teksten op elkaar, dan is hij er zo. Git gebruikt zijn idee nog steeds, en de tool
+                hierboven ook.
+            </p>
+        </text>),
+        new("gek-maar-goed", "Waarom een verschil soms gek kijkt", @<text>
+            <p>
+                Het kortste verschil is niet altijd het verhaal van wat er echt is gebeurd. Deze twee kloppen allebei: je
+                houdt precies dezelfde tekst over. Toch leest de tweede vreemd.
+            </p>
+            <div class="compare">
+                <div class="card">
+                    <h4>Zo bedoelde je het</h4>
+                    <pre class="mini-diff">  als het regent:
+    trein
+  einde
+<ins>+ als het sneeuwt:</ins>
+<ins>+   thuisblijven</ins>
+<ins>+ einde</ins></pre>
+                </div>
+                <div class="card">
+                    <h4>Zo kan het ook</h4>
+                    <pre class="mini-diff">  als het regent:
+    trein
+<ins>+ einde</ins>
+<ins>+ als het sneeuwt:</ins>
+<ins>+   thuisblijven</ins>
+  einde</pre>
+                </div>
+            </div>
+            <p>
+                De regel <code>einde</code> staat er twee keer, en de computer weet niet welke van de twee de oude is.
+                Programmeurs zien dit vaak met accolades.
+            </p>
+            <p>
+                En verplaats je een alinea, dan zie je hem twee keer: <strong>weg</strong> op de oude plek en
+                <strong>erbij</strong> op de nieuwe. Verplaatsen bestaat in het stratenplan niet. Je kunt er alleen naar
+                rechts, naar beneden en schuin.
+            </p>
+        </text>),
+        new("recept", "Het verschil als recept", @<text>
+            <p>
+                Schrijf je alleen het verschil op, dan heb je een recept waarmee een ander zijn oude tekst kan bijwerken.
+                Dat heet een <strong>patch</strong>. De makers van Linux mailen elkaar nog altijd zulke patches. Dit is die
+                van het voorbeeld waarmee de tool hierboven begint. <strong>Kies een onderdeel.</strong>
+            </p>
+            <div class="patch-anatomy"><Anatomy Label="Een patch in vijf onderdelen" Parts="Parts" /></div>
+            <p class="callout">
+                Wil je dat een ander je wijziging snel begrijpt? Verander de opmaak en de inhoud niet tegelijk, en
+                verplaats een stuk tekst in een aparte stap. Is het toch gebeurd, zet dan ‘Witruimte negeren’ aan; in git
+                is dat <code>git diff -w</code>. En probeer een patch eerst met <code>git apply --check</code>: dan zie je of
+                hij past, zonder dat er iets verandert.
+            </p>
+        </text>),
+    ];
+}
