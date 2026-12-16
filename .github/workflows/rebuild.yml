@@ -22,9 +22,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { workflow: docker.yml, branch: deploy/production }
+          - { workflow: docker.yml, branch: deploy/dansen }
           - { workflow: koken.yml, branch: deploy/koken }
-          - { workflow: cv.yml, branch: deploy/cv }
+          - { workflow: cv.yml, branch: deploy/home }
     steps:
       - name: Run ${{ matrix.workflow }} on ${{ matrix.branch }}
         env:

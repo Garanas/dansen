@@ -33,7 +33,7 @@ dotnet watch --project src/Cv/Cv.Server
 ## Online zetten
 
 ```
-git push origin main:deploy/cv
+git push origin main:deploy/home
 ```
 
 Dat test, bouwt het image `ghcr.io/garanas/cv` en zet het op de VPS. De eerste keer is er meer nodig: de stappen staan

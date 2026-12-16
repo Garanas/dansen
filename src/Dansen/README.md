@@ -81,9 +81,9 @@ pogingen per minuut per adres.
 
 ## Uitrollen
 
-`git push origin main:deploy/production` test alles, bouwt de image `ghcr.io/garanas/dansen` en laat de
+`git push origin main:deploy/dansen` test alles, bouwt de image `ghcr.io/garanas/dansen` en laat de
 VPS hem binnenhalen via de deploy-sleutel die alleen `dance-deploy` mag draaien. Het environment
-`production` hoort de secrets `DEPLOY_SSH_KEY`, `DEPLOY_HOST` en `DEPLOY_KNOWN_HOSTS` te hebben. De
+`dansen` hoort de secrets `DEPLOY_SSH_KEY`, `DEPLOY_HOST` en `DEPLOY_KNOWN_HOSTS` te hebben. De
 commit die live staat, staat in de footer.
 
 De database en de foto's staan op het volume `/data` in de container; een nieuwe image laat ze

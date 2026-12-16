@@ -61,8 +61,8 @@ branch:
 
 | Site | Uitrollen | Image |
 |---|---|---|
-| Dansen | `git push origin main:deploy/production` | `ghcr.io/garanas/dansen` |
-| Cv | `git push origin main:deploy/cv` | `ghcr.io/garanas/cv` |
+| Dansen | `git push origin main:deploy/dansen` | `ghcr.io/garanas/dansen` |
+| Cv | `git push origin main:deploy/home` | `ghcr.io/garanas/cv` |
 
 Dat test alles, bouwt de image en laat de VPS hem ophalen. De eerste keer is er ook op de VPS werk nodig; die
 stappen staan in [jipwijnia-vps](https://github.com/Garanas/jipwijnia-vps). Elke maandag gebeurt hetzelfde vanzelf
