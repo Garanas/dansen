@@ -38,6 +38,8 @@ public static class ToolCatalog
             "converteren convert tabel excel yml data", new("a;b → [{ … }]"), typeof(Data.DataForm), typeof(Data.DataStory)),
         new("xml", "XML en XSD", Files, "Maak XML leesbaar, zie waar de fout zit en controleer hem tegen een XSD-schema.",
             "xsd schema valideren format pretty print soap", new("&lt;reis klasse=&quot;2&quot;/&gt;"), typeof(Xml.XmlForm), typeof(Xml.XmlStory)),
+        new("mijn-ip", "Mijn IP-adres", Check, "Zie je IP-adres, wat je browser meestuurt en wat een site nog meer over je verbinding weet.",
+            "ip adres ipv4 ipv6 wat is mijn ip user agent kopregels headers verbinding provider vpn", new("203.0.113.42"), typeof(Connection.ConnectionForm), typeof(Connection.ConnectionStory)),
         new("hash", "Hash berekenen", Check, "SHA-256, SHA-512 en meer, van tekst of van een bestand.",
             "sha sha256 checksum vingerafdruk", new("sha256:9f86d0…"), typeof(Hash.HashForm), typeof(Hash.HashStory)),
         new("regex", "Regex testen", Check, "Probeer een reguliere expressie op je eigen tekst en zie elke groep.",

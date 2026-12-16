@@ -1,0 +1,11 @@
+/* What only the tool "Mijn IP-adres" needs, below site.css. */
+#address {
+  font: 700 clamp(22px, 4vw, 30px) / 1.2 var(--display);
+  overflow-wrap: anywhere;
+}
+.facts-list.headers {
+  font-size: 13px;
+}
+.facts-list.headers dt {
+  font-family: var(--mono);
+}
