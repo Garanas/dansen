@@ -22,6 +22,20 @@ public static class Aisles
         "Groente & fruit", "Vlees, vis & vega", "Zuivel & eieren", "Brood & ontbijt", "Houdbaar",
         "Kruiden & sauzen", "Diepvries", "Drinken", Other,
     ];
+
+    /// <summary>Its place on the walk; an unknown one is last, with <see cref="Other"/>.</summary>
+    public static int IndexOf(string aisle)
+    {
+        for (int i = 0; i < All.Count; i++)
+        {
+            if (All[i] == aisle)
+            {
+                return i;
+            }
+        }
+
+        return All.Count - 1;
+    }
 }
 
 /// <summary>What a unit measures. Weight and volume convert (<c>Factor</c>: grams or millilitres); a count

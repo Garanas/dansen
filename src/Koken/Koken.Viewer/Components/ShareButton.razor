@@ -8,18 +8,22 @@
     {
         "copied" => "Link gekopieerd",
         "failed" => "Kopiëren lukte niet",
-        _ => canShare ? "Delen" : "Kopieer link",
+        _ => Label ?? (canShare ? "Delen" : "Kopieer link"),
     })</span>
 </button>
 
 @code {
     [Parameter, EditorRequired] public string Title { get; set; } = "";
     [Parameter] public string Text { get; set; } = "";
+    /// <summary>What to share, when it is not this very page.</summary>
+    [Parameter] public string? Url { get; set; }
+    /// <summary>What the button says, when it is not about the page.</summary>
+    [Parameter] public string? Label { get; set; }
 
     private bool canShare;
     private string? state;
 
     protected override async Task OnInitializedAsync() => canShare = await Browser.CanShareAsync();
 
-    private async Task ShareAsync() => state = await Browser.ShareAsync(Title, Text, Nav.Uri);
+    private async Task ShareAsync() => state = await Browser.ShareAsync(Title, Text, Url ?? Nav.Uri);
 }

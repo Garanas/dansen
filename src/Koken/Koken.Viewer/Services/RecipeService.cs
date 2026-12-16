@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json.Serialization.Metadata;
 using Koken.Recipes.Api;
+using Microsoft.AspNetCore.Components.WebAssembly.Http;
 
 namespace Koken.Viewer.Services;
 
@@ -12,47 +14,24 @@ public sealed class RecipeService(HttpClient http)
     private Task<List<IngredientDto>>? ingredients;
     private Task<List<UnitDto>>? units;
 
-    public async Task<IReadOnlyList<RecipeSummaryDto>> RecipesAsync()
+    /// <param name="fresh">For Beheer: from the server itself, never from a copy on the device. A form filled from an
+    /// old copy would put the old text back when it is saved.</param>
+    public async Task<IReadOnlyList<RecipeSummaryDto>> RecipesAsync(bool fresh = false) =>
+        await (recipes = Keep(recipes, fresh) ?? LoadAsync(ApiRoutes.Recipes.Base, ApiJson.Default.ListRecipeSummaryDto, fresh));
+
+    /// <inheritdoc cref="RecipesAsync"/>
+    public async Task<IReadOnlyList<IngredientDto>> IngredientsAsync(bool fresh = false) =>
+        await (ingredients = Keep(ingredients, fresh) ?? LoadAsync(ApiRoutes.Ingredients.Base, ApiJson.Default.ListIngredientDto, fresh));
+
+    /// <inheritdoc cref="RecipesAsync"/>
+    public async Task<IReadOnlyList<UnitDto>> UnitsAsync(bool fresh = false) =>
+        await (units = Keep(units, fresh) ?? LoadAsync(ApiRoutes.Units.Base, ApiJson.Default.ListUnitDto, fresh));
+
+    /// <summary>A whole recipe; null when there is none at that address.</summary>
+    /// <inheritdoc cref="RecipesAsync"/>
+    public async Task<RecipeDto?> RecipeAsync(string slug, bool fresh = false)
     {
-        // A failed load is not kept: the next page tries again.
-        if (recipes is null or { IsFaulted: true } or { IsCanceled: true })
-        {
-            recipes = Load();
-        }
-
-        return await recipes;
-
-        async Task<List<RecipeSummaryDto>> Load() => await http.GetFromJsonAsync(ApiRoutes.Recipes.Base, ApiJson.Default.ListRecipeSummaryDto) ?? [];
-    }
-
-    public async Task<IReadOnlyList<IngredientDto>> IngredientsAsync()
-    {
-        if (ingredients is null or { IsFaulted: true } or { IsCanceled: true })
-        {
-            ingredients = Load();
-        }
-
-        return await ingredients;
-
-        async Task<List<IngredientDto>> Load() => await http.GetFromJsonAsync(ApiRoutes.Ingredients.Base, ApiJson.Default.ListIngredientDto) ?? [];
-    }
-
-    public async Task<IReadOnlyList<UnitDto>> UnitsAsync()
-    {
-        if (units is null or { IsFaulted: true } or { IsCanceled: true })
-        {
-            units = Load();
-        }
-
-        return await units;
-
-        async Task<List<UnitDto>> Load() => await http.GetFromJsonAsync(ApiRoutes.Units.Base, ApiJson.Default.ListUnitDto) ?? [];
-    }
-
-    /// <summary>A whole recipe, always fresh; null when there is none at that address.</summary>
-    public async Task<RecipeDto?> RecipeAsync(string slug)
-    {
-        using HttpResponseMessage response = await http.GetAsync(ApiRoutes.Recipes.For(slug));
+        using HttpResponseMessage response = await GetAsync(ApiRoutes.Recipes.For(slug), fresh);
         if (response.StatusCode == HttpStatusCode.NotFound)
         {
             return null;
@@ -63,4 +42,25 @@ public sealed class RecipeService(HttpClient http)
     }
 
     public void Invalidate() => (recipes, ingredients, units) = (null, null, null);
+
+    /// <summary>A failed load is not kept: the next page tries again.</summary>
+    private static Task<T>? Keep<T>(Task<T>? loaded, bool fresh) => fresh || loaded is { IsFaulted: true } or { IsCanceled: true } ? null : loaded;
+
+    private async Task<List<T>> LoadAsync<T>(string path, JsonTypeInfo<List<T>> type, bool fresh)
+    {
+        using HttpResponseMessage response = await GetAsync(path, fresh);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync(type) ?? [];
+    }
+
+    private async Task<HttpResponseMessage> GetAsync(string path, bool fresh)
+    {
+        using HttpRequestMessage request = new(HttpMethod.Get, path);
+        if (fresh)
+        {
+            request.SetBrowserRequestCache(BrowserRequestCache.NoStore);
+        }
+
+        return await http.SendAsync(request);
+    }
 }

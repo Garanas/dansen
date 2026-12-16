@@ -69,16 +69,17 @@ public static class Site
     }
 
     /// <summary>A new browser of its own (no shared cookies or storage), the size of a phone, Dutch.</summary>
-    public static async Task<IPage> OpenAsync(string path = "")
+    public static async Task<IPage> OpenAsync(string path = "", string? baseUrl = null)
     {
+        baseUrl ??= BaseUrl;
         IBrowserContext context = await Browser.NewContextAsync(new BrowserNewContextOptions
         {
-            BaseURL = BaseUrl,
+            BaseURL = baseUrl,
             Locale = "nl-NL",
             ViewportSize = new ViewportSize { Width = 390, Height = 844 },
         });
         IPage page = await context.NewPageAsync();
-        await page.GotoAsync(BaseUrl + "/" + path.TrimStart('/'));
+        await page.GotoAsync(baseUrl + "/" + path.TrimStart('/'));
         return page;
     }
 

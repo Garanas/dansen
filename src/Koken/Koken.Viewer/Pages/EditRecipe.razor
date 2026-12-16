@@ -174,13 +174,13 @@
         int? wanted = Id;
         try
         {
-            IReadOnlyList<RecipeSummaryDto> all = await Recipes.RecipesAsync();
-            ingredients = await Recipes.IngredientsAsync();
-            units = await Recipes.UnitsAsync();
+            IReadOnlyList<RecipeSummaryDto> all = await Recipes.RecipesAsync(fresh: true);
+            ingredients = await Recipes.IngredientsAsync(fresh: true);
+            units = await Recipes.UnitsAsync(fresh: true);
             RecipeDto? recipe = null;
             if (wanted is int id)
             {
-                recipe = all.FirstOrDefault(r => r.Id == id) is { } summary ? await Recipes.RecipeAsync(summary.Slug) : null;
+                recipe = all.FirstOrDefault(r => r.Id == id) is { } summary ? await Recipes.RecipeAsync(summary.Slug, fresh: true) : null;
                 missing = recipe is null;
             }
 

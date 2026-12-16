@@ -15,6 +15,10 @@ else
 {
     <PageTitle>@recipe.Title · Koken</PageTitle>
     <article class="page">
+        @if (From == "lijst")
+        {
+            <a class="btn small start" href="@Links.List">← Terug naar de boodschappen</a>
+        }
         <header class="recipe-head @(recipe.Photo is null ? "bare" : "")">
             @if (recipe.Photo is not null)
             {
@@ -37,7 +41,7 @@ else
                     </div>
                 }
                 <div class="row wrap">
-                    <ShareButton Title="@recipe.Title" Text="@recipe.Intro" />
+                    <ShareButton Title="@recipe.Title" Text="@recipe.Intro" Url="@Links.Recipe(recipe.Slug)" />
                     @if (Sessions.Session.IsAdmin)
                     {
                         <a class="btn small" href="@Links.EditRecipe(recipe.Id)">Wijzigen</a>
@@ -83,6 +87,7 @@ else
                         <button type="button" class="btn small" @onclick="ClearTicksAsync">Vinkjes wissen</button>
                     </div>
                 }
+                <AddToList Recipe="@recipe" Servings="@servings" InHouse="@ticked" />
             </section>
             <section class="stack">
                 <h2>Zo maak je het</h2>
@@ -108,6 +113,9 @@ else
 
 @code {
     [Parameter] public string Slug { get; set; } = "";
+
+    /// <summary>"lijst" when it was opened from the shopping list.</summary>
+    [SupplyParameterFromQuery(Name = "van")] public string? From { get; set; }
 
     private RecipeDto? recipe;
     private int servings;
