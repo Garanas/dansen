@@ -71,7 +71,7 @@ public sealed class CookingTests
         {
             if (message.Type == "error")
             {
-                errors.Add($"{page.Url}: {message.Text}");
+                errors.Add($"{page.Url}: {message.Text} ({message.Location})");
             }
         };
         page.PageError += (_, error) => errors.Add($"{page.Url}: {error}");
@@ -82,7 +82,8 @@ public sealed class CookingTests
             await Site.FitsAsync(page);
         }
 
-        Assert.AreEqual("", string.Join('\n', errors));
+        // Not AreEqual: that cuts the messages short.
+        Assert.IsTrue(errors.Count == 0, string.Join('\n', errors));
         await page.GotoAsync($"{Site.BaseUrl}/recepten/bestaat-niet");
         await Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("Dit recept is er niet");
     }
