@@ -4,6 +4,6 @@
     <PackageReference Include="Microsoft.Playwright" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\src\DanceVisualiser.Server\DanceVisualiser.Server.csproj" />
+    <ProjectReference Include="..\..\..\src\Dansen\DanceVisualiser.Server\DanceVisualiser.Server.csproj" />
   </ItemGroup>
 </Project>

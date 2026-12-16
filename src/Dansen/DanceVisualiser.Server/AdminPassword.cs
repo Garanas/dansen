@@ -5,7 +5,7 @@ namespace DanceVisualiser.Server;
 
 /// <summary>The administrator's password, stored as a PBKDF2 hash in the setting Admin:PasswordHash
 /// (on the VPS: ADMIN__PASSWORDHASH in /opt/vault/.env). Make one with
-/// <c>dotnet run --project src/DanceVisualiser.Server -- hash-password</c>.</summary>
+/// <c>dotnet run --project src/Dansen/DanceVisualiser.Server -- hash-password</c>.</summary>
 /// <remarks>Format: <c>pbkdf2-sha256$&lt;iterations&gt;$&lt;salt, base64&gt;$&lt;hash, base64&gt;</c>.</remarks>
 public static class AdminPassword
 {

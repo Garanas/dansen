@@ -5,7 +5,7 @@ bij het starten: een fout in een pasje houdt de server tegen, met elk probleem e
 De tests (`dotnet test`) doen dezelfde controle, dus een pull request met een kapot pasje valt op.
 
 ```
-content/
+src/Dansen/content/
   dances.yaml                  dansstijlen: tempo, afstand, tellen zonder stap
   routines.yaml                vaste combinaties op de oefenpagina
   figures/<dans>/<id>.yaml     één pasje per bestand
@@ -13,13 +13,13 @@ content/
 
 ## Een pasje toevoegen
 
-1. Open **/editor** op de site (of `dotnet watch --project src/DanceVisualiser.Server` lokaal).
+1. Open **/editor** op de site (of `dotnet watch --project src/Dansen/DanceVisualiser.Server` lokaal).
 2. Begin met een nieuw pasje of met een bestaand pasje. Kies een tel en de leider of de volger, en
    zet de voeten op de vloer: sleep een voet naar waar hij landt, het rondje ervoor om hem te
    draaien en het ruitje voor het evenwichtspunt. Wat de voet doet (stap, tik, op de bal, …) kies je
    ernaast. De teksten vul je eronder in.
 3. Staat er "Het pasje klopt", download dan het bestand.
-4. Zet het in `content/figures/<dans>/<id>.yaml`, draai `dotnet test` en open een pull request.
+4. Zet het in `src/Dansen/content/figures/<dans>/<id>.yaml`, draai `dotnet test` en open een pull request.
 
 Na het samenvoegen en een deploy staat het pasje op de site. Lessen verwijzen naar pasjes met hun
 id, dus een id hernoemen breekt lessen die het pasje al gebruiken.

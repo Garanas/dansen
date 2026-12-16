@@ -51,19 +51,19 @@ public sealed class ServerTests
         }
     }
 
-    /// <summary>src/DanceVisualiser.Viewer/wwwroot, found by walking up from the test's folder.</summary>
+    /// <summary>src/Dansen/DanceVisualiser.Viewer/wwwroot, found by walking up from the test's folder.</summary>
     private static string ViewerWebRoot()
     {
         for (DirectoryInfo? dir = new(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
         {
-            string candidate = Path.Combine(dir.FullName, "src", "DanceVisualiser.Viewer", "wwwroot");
+            string candidate = Path.Combine(dir.FullName, "src", "Dansen", "DanceVisualiser.Viewer", "wwwroot");
             if (Directory.Exists(candidate))
             {
                 return candidate;
             }
         }
 
-        throw new DirectoryNotFoundException("src/DanceVisualiser.Viewer/wwwroot");
+        throw new DirectoryNotFoundException("src/Dansen/DanceVisualiser.Viewer/wwwroot");
     }
 
     private HttpClient Client() => factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });

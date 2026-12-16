@@ -3,21 +3,21 @@ using DanceVisualiser.Choreography.Yaml;
 
 namespace DanceVisualiser.Choreography.Tests;
 
-/// <summary>The repository's content/ folder, found by walking up from the test output.</summary>
+/// <summary>Dansen's content/ folder (src/Dansen/content), found by walking up from the test output.</summary>
 internal static class Content
 {
     private static readonly Lazy<string> directory = new(() =>
     {
         for (DirectoryInfo? dir = new(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
         {
-            string candidate = Path.Combine(dir.FullName, "content");
+            string candidate = Path.Combine(dir.FullName, "src", "Dansen", "content");
             if (File.Exists(Path.Combine(candidate, "dances.yaml")))
             {
                 return candidate;
             }
         }
 
-        throw new DirectoryNotFoundException("content/ not found above " + AppContext.BaseDirectory);
+        throw new DirectoryNotFoundException("src/Dansen/content/ not found above " + AppContext.BaseDirectory);
     });
 
     private static readonly Lazy<Catalog> catalog = new(() => ContentLoader.Load(Directory));
