@@ -48,7 +48,7 @@ shared, and so is the server code in `src/Shared/` (below). Koken, the recipes s
 | `src/Dansen/content/` | The figures (`figures/<dance>/<id>.yaml`), the dance styles (`dances.yaml`) and the routines (`routines.yaml`). Format: [`src/Dansen/content/README.md`](src/Dansen/content/README.md). |
 | `tests/Dansen/DanceVisualiser.Choreography.Tests` | Engine invariants over every figure and routine, YAML round trips, validator messages. |
 | `tests/Dansen/DanceVisualiser.Server.Tests` | The server in memory (WebApplicationFactory): catalog, auth, CRUD, 404s, migrations over existing data. |
-| `tests/Dansen/DanceVisualiser.E2E.Tests` | The app in a headless Chromium (Playwright, browser language Dutch) against the real server on a free port (`WebApplicationFactory.UseKestrel`, Development with the example data): typing in date fields, tips from Beheer to the pages. The first run downloads Chromium; CI installs it with its system libraries. |
+| `tests/Dansen/DanceVisualiser.E2E.Tests` | The app in a headless Chromium (Playwright, browser language Dutch) against the real server on a free port (`WebApplicationFactory.UseKestrel`, Development with the example data): typing in date fields, tips from Beheer to the pages. The first run downloads Chromium; CI runs the tests in Microsoft's Playwright image of the same version (`test.yml`), which has it with its system libraries. |
 | `docs/Dansen/design` | `index.html`: the technical design from before the site became personal (engine, API, deploy still hold). `hoofdscherm-d.html`: the chosen home page, diary and moment. Reference only. |
 | `tools/` | `install-tailwind.ps1`; the Tailwind CLI itself is downloaded there and gitignored. |
 

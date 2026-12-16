@@ -15,8 +15,30 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  # The version of Microsoft.Playwright in Directory.Packages.props, so the test job runs in the image of that same
+  # version: its browsers are the ones the package expects. Dependabot updates the package; the image follows.
+  playwright:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.read.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: Directory.Packages.props
+          sparse-checkout-cone-mode: false
+
+      - id: read
+        run: |
+          version=$(grep -oP 'Include="Microsoft\.Playwright" Version="\K[0-9.]+' Directory.Packages.props)
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  test:
+    needs: playwright
+    runs-on: ubuntu-latest
+    # Microsoft's Playwright image holds Chromium and every system library it needs: no apt-get, which once took
+    # eleven minutes on a slow mirror and once stopped on a package source answering 403.
+    container: mcr.microsoft.com/playwright/dotnet:v${{ needs.playwright.outputs.version }}-resolute
     steps:
       - uses: actions/checkout@v7
 
@@ -29,16 +51,6 @@ jobs:
 
       - name: Build
         run: dotnet build --no-restore
-
-      # Installing those libraries runs apt-get update over every package source of the runner. Microsoft's own
-      # (packages.microsoft.com) is not needed here, setup-dotnet brings .NET, and when it answers 403 apt stops
-      # altogether (December 2026). Without it, only Ubuntu's sources are asked.
-      - name: Leave out Microsoft's package source
-        run: grep -l packages.microsoft.com /etc/apt/sources.list.d/* 2>/dev/null | xargs -r sudo rm -f
-
-      # The end-to-end tests drive the app in Chromium: the browser and the system libraries it needs.
-      - name: Install Chromium
-        run: pwsh tests/Dansen/DanceVisualiser.E2E.Tests/bin/Debug/net10.0/playwright.ps1 install --with-deps chromium
 
       - name: Test
         run: dotnet test --no-build --verbosity normal
