@@ -1,0 +1,11 @@
+@* For how many people. *@
+<div class="stepper" role="group" aria-label="Aantal personen">
+    <button type="button" class="round" aria-label="Minder personen" disabled="@(Value <= 1)" @onclick="() => ValueChanged.InvokeAsync(Value - 1)">−</button>
+    <b aria-live="polite">@Value</b>
+    <button type="button" class="round" aria-label="Meer personen" disabled="@(Value >= Limits.Servings)" @onclick="() => ValueChanged.InvokeAsync(Value + 1)">+</button>
+</div>
+
+@code {
+    [Parameter] public int Value { get; set; }
+    [Parameter] public EventCallback<int> ValueChanged { get; set; }
+}

@@ -10,8 +10,8 @@ The recipes site, koken.jipwijnia.nl. The root `AGENTS.md` describes the reposit
 |---|---|
 | `Koken.Recipes` | `Api/`: the DTOs, `ApiRoutes` and `ApiJson` both sides use. Beside it the fixed choices and limits (`Choices.cs`) and all arithmetic: `Amounts` (scaling, "1½", "1,2 kg"), `Total` (adding up), `ItemText` (reading "2 l melk"), `RecipeSearch`. Runs in the browser **and** on the server; trimmable. |
 | `Koken.Server` | The API, EF Core + SQLite (`koken.db`) in `Data/`, migrations in `Data/Migrations/`. Sign-in, photos, headers and the daily copy come from `Sites.Server`; `KokenSite.cs` is what differs. |
-| `Koken.Viewer` | The Blazor WebAssembly app. Bare so far. |
-| `tests/Koken/` | The arithmetic, and the server in memory. |
+| `Koken.Viewer` | The Blazor WebAssembly app: `Pages/` (search, a recipe, Beheer), `Components/`, `Services/` (`RecipeService` reads and keeps the lists, `SessionService` signs in and changes, `Browser` is all JavaScript). `Styles/app.css` is the source of `wwwroot/css/app.css`; commit both. |
+| `tests/Koken/` | The arithmetic and the form, the server in memory, and the app in Chromium (`Koken.E2E.Tests`, the size of a phone). |
 
 ## Rules
 
@@ -24,6 +24,12 @@ The recipes site, koken.jipwijnia.nl. The root `AGENTS.md` describes the reposit
   production too; everything else is added on the site. One that is still in a recipe cannot be deleted (409).
 - **No unit: pieces. No amount: to taste.** Weight and volume convert by `Factor` (grams, millilitres) and add
   up; a count does not, and grams never become millilitres.
+- **A form never loses what was typed.** It appears only once everything it needs is loaded, nothing loads it again
+  after that, and what is typed lives in the page (`RecipeDraft`), not in `AdminFrame`: that shows the sign-in in
+  its place when the session ends. The E2E tests hold the data back to check it.
+- **The ticks** (`Ticks`, `koken.afgevinkt.v1`) last a day after the last change, so not until midnight.
+- **A page of the app is also a case in `KokenPages`**: its title, description and JSON-LD, or it is a 404.
+- **Own class names** may not be Tailwind utilities (`table`, `grid`): both rules then apply.
 - **Nothing is loaded from another host.** The content security policy names none.
 - **Dutch UI**, English code, as in the rest of the repository.
 

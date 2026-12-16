@@ -1,47 +1,191 @@
 @page "/"
-@inject HttpClient Http
+@implements IDisposable
+@inject RecipeService Recipes
+@inject NavigationManager Nav
 
-@* Bare on purpose: it shows that the app, the API and the arithmetic work together. The real screens are step 3
-   of docs/Koken/plan.md. *@
-
-<PageTitle>Koken</PageTitle>
-<h1>Koken</h1>
-
-@if (failed)
+@* All recipes come at once and the browser searches them. The search is in the address (?zoek=, categorie=,
+   label=), so it can be shared and going back from a recipe finds it as it was. *@
+@if (recipes is null)
 {
-    <p role="alert">De recepten konden niet worden opgehaald. Probeer het zo nog eens.</p>
-}
-else if (recipes is null)
-{
-    <p role="status">Recepten laden…</p>
-}
-else if (recipes.Count == 0)
-{
-    <p>Er staan nog geen recepten op.</p>
+    <PageTitle>Koken</PageTitle>
+    <Loading Failed="@failed" />
 }
 else
 {
-    <ul>
-        @foreach (RecipeSummaryDto recipe in recipes)
+    <PageTitle>Koken</PageTitle>
+    <section class="page">
+        <h1>Wat eten we?</h1>
+        <div class="search" role="search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
+            <input id="zoek" class="input" type="text" autocomplete="off" enterkeyhint="search" aria-label="Zoek op recept of ingrediënt"
+                   placeholder="Recept of ingrediënt" value="@query" @oninput="Typed" />
+            @if (query.Length > 0)
+            {
+                <button type="button" class="x" aria-label="Zoekveld leegmaken" @onclick="ClearAsync">×</button>
+            }
+        </div>
+        @if (recipes.Count > 0)
         {
-            <li @key="recipe.Id"><b>@recipe.Title</b>: @string.Join(", ", recipe.Ingredients.Select(i => i.Plural))</li>
+            <div class="row wrap tight" role="group" aria-label="Categorie">
+                <button type="button" class="tab" aria-pressed="@Pressed(category is null)" @onclick="() => SetCategory(null)">Alles</button>
+                @foreach (string c in Categories.All)
+                {
+                    <button type="button" class="tab" aria-pressed="@Pressed(category == c)" @onclick="() => SetCategory(c)">@Dutch.Capital(c)</button>
+                }
+            </div>
         }
-    </ul>
+        @if (allLabels.Count > 0)
+        {
+            <div class="labels" role="group" aria-label="Labels">
+                @foreach (string label in allLabels)
+                {
+                    <button type="button" class="label" aria-pressed="@Pressed(labels.Contains(label))" @onclick="() => ToggleLabel(label)">@label</button>
+                }
+            </div>
+        }
+        <p class="muted" aria-live="polite">@Summary</p>
+        @if (hits.Count > 0)
+        {
+            <ul class="cards">
+                @foreach (RecipeHit hit in hits)
+                {
+                    <li @key="hit.Recipe.Id">
+                        <a class="recipe-card" href="@Links.Recipe(hit.Recipe.Slug)">
+                            <Picture Photo="@hit.Recipe.Photo" Small="true" />
+                            <span class="text">
+                                <b>@hit.Recipe.Title</b>
+                                <span class="muted small">@Dutch.Capital(hit.Recipe.Category)@(hit.Recipe.Minutes is int m ? $" · {m} min" : "") · @Dutch.People(hit.Recipe.Servings)</span>
+                                @if (hit.Through.Count > 0)
+                                {
+                                    <span class="hit">Met @Dutch.And(hit.Through)</span>
+                                }
+                            </span>
+                        </a>
+                    </li>
+                }
+            </ul>
+        }
+        else if (recipes.Count > 0)
+        {
+            <div class="card narrow">
+                <b>Niets gevonden</b>
+                <p class="muted">Probeer een ander ingrediënt@(category is not null || labels.Count > 0 ? ", of haal een filter weg" : "").</p>
+                <button type="button" class="btn" @onclick="ShowAll">Alle recepten tonen</button>
+            </div>
+        }
+    </section>
 }
 
 @code {
-    private List<RecipeSummaryDto>? recipes;
+    [SupplyParameterFromQuery(Name = "zoek")] public string? FromQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "categorie")] public string? FromCategory { get; set; }
+    [SupplyParameterFromQuery(Name = "label")] public string[]? FromLabels { get; set; }
+
+    private IReadOnlyList<RecipeSummaryDto>? recipes;
+    private IReadOnlyList<RecipeHit> hits = [];
+    private IReadOnlyList<string> allLabels = [];
+    private string query = "";
+    private string? category;
+    private List<string> labels = [];
     private bool failed;
+    private CancellationTokenSource? typing;
+
+    private string Summary => recipes!.Count == 0 ? "Er staan nog geen recepten op."
+        : Dutch.Recipes(hits.Count) + (hits.Count > 0 && hits.All(h => h.Through.Count > 0) ? $" met {Dutch.And([.. hits.SelectMany(h => h.Through).Distinct().Take(3)])}" : "");
 
     protected override async Task OnInitializedAsync()
     {
         try
         {
-            recipes = await Http.GetFromJsonAsync(ApiRoutes.Recipes.Base, ApiJson.Default.ListRecipeSummaryDto) ?? [];
+            recipes = await Recipes.RecipesAsync();
+            List<string> used = [.. recipes.SelectMany(r => r.Labels).Distinct()];
+            allLabels = [.. StartLabels.All.Where(used.Contains), .. used.Except(StartLabels.All).Order(StringComparer.Ordinal)];
+            Find();
         }
         catch (HttpRequestException)
         {
             failed = true;
         }
     }
+
+    /// <summary>The address is leading: a link to a label, or going back, lands here.</summary>
+    protected override void OnParametersSet()
+    {
+        // While someone types the address is a moment behind; their text stays.
+        if (typing is null)
+        {
+            query = FromQuery ?? "";
+        }
+
+        category = Categories.All.Contains(FromCategory) ? FromCategory : null;
+        labels = [.. (FromLabels ?? []).Distinct()];
+        Find();
+    }
+
+    private void Find() => hits = recipes is null ? [] : RecipeSearch.Find(recipes, query, category, labels);
+
+    /// <summary>The results follow every key; the address waits until the typing stops.</summary>
+    private async Task Typed(ChangeEventArgs e)
+    {
+        query = e.Value as string ?? "";
+        Find();
+        typing?.Cancel();
+        CancellationTokenSource mine = typing = new();
+        try
+        {
+            await Task.Delay(300, mine.Token);
+            typing = null;
+            Remember();
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    private void SetCategory(string? c)
+    {
+        category = c;
+        Remember();
+    }
+
+    private void ToggleLabel(string label)
+    {
+        if (!labels.Remove(label))
+        {
+            labels.Add(label);
+        }
+
+        Remember();
+    }
+
+    private void ShowAll()
+    {
+        (query, category, labels) = ("", null, []);
+        Remember();
+    }
+
+    private async Task ClearAsync()
+    {
+        query = "";
+        Remember();
+        await Browser.FocusAsync("zoek");
+    }
+
+    private void Remember()
+    {
+        typing?.Cancel();
+        typing = null;
+        Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?>
+        {
+            ["zoek"] = query.Trim().Length == 0 ? null : query,
+            ["categorie"] = category,
+            ["label"] = labels.ToArray(),
+        }), replace: true);
+    }
+
+    private static string Pressed(bool on) => on ? "true" : "false";
+
+    public void Dispose() => typing?.Cancel();
+
+    [Inject] private Browser Browser { get; set; } = default!;
 }

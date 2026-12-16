@@ -13,6 +13,10 @@ public static class ApiRoutes
 
     public const string Health = "/healthz";
 
+    /// <summary>For search engines: every page worth listing, and what they may not crawl.</summary>
+    public const string Sitemap = "/sitemap.xml";
+    public const string Robots = "/robots.txt";
+
     /// <summary>The sign-in, the same on every site (Sites.Server).</summary>
     public static class Auth
     {

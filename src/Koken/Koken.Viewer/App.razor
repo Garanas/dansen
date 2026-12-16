@@ -4,10 +4,8 @@
         <FocusOnNavigate RouteData="@routeData" Selector="h1" />
     </Found>
     <NotFound>
-        <PageTitle>Niet gevonden · Koken</PageTitle>
         <LayoutView Layout="@typeof(MainLayout)">
-            <h1>Deze pagina bestaat niet</h1>
-            <p><a href="">Naar de recepten</a></p>
+            <Problem Title="Deze pagina bestaat niet">Misschien is het adres niet helemaal goed overgenomen.</Problem>
         </LayoutView>
     </NotFound>
 </Router>

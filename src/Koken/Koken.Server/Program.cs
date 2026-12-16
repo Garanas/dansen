@@ -46,14 +46,12 @@ app.MapPhotoEndpoints();
 app.MapRecipeEndpoints();
 app.MapIngredientEndpoints();
 app.MapUnitEndpoints();
+app.MapSearchFiles();
 app.MapGet(ApiRoutes.Health, () => Results.Text("ok"));
 
-// Unknown API paths are a 404; every other path is a page of the app.
+// Unknown API paths are a 404; every other path is a page of the app, with what it is about in its head.
 app.Map(ApiRoutes.Unknown, () => Results.NotFound());
-app.MapFallbackToFile("index.html", new StaticFileOptions
-{
-    OnPrepareResponse = context => context.Context.Response.Headers.CacheControl = "no-cache",
-});
+app.MapPages((context, path, ct) => KokenPages.ForAsync(path, context.RequestServices.GetRequiredService<KokenDb>(), ct));
 
 app.Run();
 return 0;
