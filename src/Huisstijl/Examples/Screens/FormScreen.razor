@@ -1,0 +1,38 @@
+<FormPage Title="Nieuw recept" Lead="Je kunt alles later nog wijzigen." OnSubmit="Save">
+    <Crumbs><Breadcrumbs Items="@([new("Beheer", "voorbeeld/beheer"), new("Nieuw recept")])" /></Crumbs>
+    <ChildContent>
+        @if (saved)
+        {
+            <Notice Kind="NoticeKind.Ok">Het recept is bewaard.</Notice>
+        }
+        <section class="card">
+            <h2>Wat is het?</h2>
+            <div class="form-grid">
+                <Field Label="Titel" Class="wide" Error="@error"><input class="input" @bind="title" aria-invalid="@(error is null ? null : "true")" /></Field>
+                <Field Label="Soort"><select class="input"><option>Soep</option><option>Hoofdgerecht</option><option>Toetje</option></select></Field>
+                <Field Label="Personen"><input class="input" type="number" min="1" value="4" /></Field>
+            </div>
+        </section>
+        <section class="card">
+            <h2>Hoe maak je het?</h2>
+            <Field Label="Stappen" Hint="Een lege regel begint een nieuwe stap."><textarea class="input" rows="6"></textarea></Field>
+            <label class="check"><input type="checkbox" /> Goed in te vriezen</label>
+        </section>
+    </ChildContent>
+    <Actions>
+        <button type="submit" class="btn-primary">Bewaar recept</button>
+        <a class="btn-secondary" href="voorbeeld/beheer">Annuleren</a>
+    </Actions>
+</FormPage>
+
+@code {
+    private string title = "";
+    private string? error;
+    private bool saved;
+
+    private void Save()
+    {
+        error = title.Trim().Length == 0 ? "Geef het recept een naam." : null;
+        saved = error is null;
+    }
+}

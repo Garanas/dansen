@@ -12,6 +12,7 @@ WORKDIR /src
 COPY global.json Directory.Packages.props Directory.Build.props ./
 COPY src/Shared/Sites.Api/Sites.Api.csproj src/Shared/Sites.Api/
 COPY src/Shared/Sites.Server/Sites.Server.csproj src/Shared/Sites.Server/
+COPY src/Shared/Sites.Ui/Sites.Ui.csproj src/Shared/Sites.Ui/
 COPY src/Dansen/DanceVisualiser.Choreography/DanceVisualiser.Choreography.csproj src/Dansen/DanceVisualiser.Choreography/
 COPY src/Dansen/DanceVisualiser.Viewer/DanceVisualiser.Viewer.csproj src/Dansen/DanceVisualiser.Viewer/
 COPY src/Dansen/DanceVisualiser.Server/DanceVisualiser.Server.csproj src/Dansen/DanceVisualiser.Server/

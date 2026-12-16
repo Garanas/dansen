@@ -8,6 +8,7 @@
 .vscode/
 .idea/
 .claude/
+.wt/
 tools/
 tests/
 docs/

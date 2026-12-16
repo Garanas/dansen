@@ -1,0 +1,66 @@
+@page "/elementen"
+@page "/elementen/{Group}"
+
+@if (group is null)
+{
+    <PageTitle>Elementen · Huisstijl</PageTitle>
+    <OverviewPage Title="Elementen" Lead="De bouwstenen van elke site. Bij elk element staat wanneer je het gebruikt, en de code.">
+        <Filters><SearchField Label="Zoek een element" Placeholder="Bijvoorbeeld kaart" @bind-Value="text" /></Filters>
+        <ChildContent>
+            @if (text.Trim().Length > 0)
+            {
+                <ul class="rows">
+                    @foreach ((ElementGroup g, Element e) in Found)
+                    {
+                        <li @key="e"><a class="row-link row-text" href="@($"elementen/{g.Id}#{e.Id}")"><b>@e.Title</b><span class="faint small">@e.Use</span></a><span class="badge">@g.Title</span></li>
+                    }
+                </ul>
+                @if (Found.Count == 0)
+                {
+                    <EmptyState Title="Geen element gevonden">Staat het er echt niet bij? Maak het dan in Sites.Ui, zodat elke site het heeft.</EmptyState>
+                }
+            }
+            else
+            {
+                <div class="card-grid" style="grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr))">
+                    @foreach (ElementGroup g in ElementGroup.All)
+                    {
+                        <LinkCard Href="@($"elementen/{g.Id}")" Title="@g.Title" Meta="@($"{g.Elements.Count} elementen")" Go="@string.Join(", ", g.Elements.Take(3).Select(e => e.Title))">@g.About</LinkCard>
+                    }
+                </div>
+            }
+        </ChildContent>
+    </OverviewPage>
+}
+else
+{
+    <PageTitle>@group.Title · Huisstijl</PageTitle>
+    <div class="page-design">
+        <div class="canvas" style="margin-bottom: var(--sp-5)">
+            <div class="at-wide"><Tabs Label="Elementen" Items="TabList" Current="TabList.First(t => t.Title == group.Title)" /></div>
+            <PageHead Title="@group.Title" Lead="@group.About" />
+        </div>
+        <div class="with-toc">
+            <Toc Items="@(group.Elements.Select(e => new TocItem(e.Id, e.Title)).ToList())" />
+            <div class="elements">
+                @foreach (Element item in group.Elements)
+                {
+                    <Demo @key="item" Item="item" />
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public string? Group { get; set; }
+
+    private static readonly IReadOnlyList<TabItem> TabList = [.. ElementGroup.All.Select(g => new TabItem(g.Title, $"elementen/{g.Id}"))];
+
+    private ElementGroup? group;
+    private string text = "";
+
+    private List<(ElementGroup, Element)> Found => [.. ElementGroup.All.SelectMany(g => g.Elements.Select(e => (g, e))).Where(x => (x.e.Title + " " + x.e.Use).Contains(text.Trim(), StringComparison.OrdinalIgnoreCase))];
+
+    protected override void OnParametersSet() => group = ElementGroup.All.FirstOrDefault(g => g.Id == Group);
+}

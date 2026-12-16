@@ -1,0 +1,10 @@
+<div><button type="button" class="btn-secondary" @onclick="() => box.OpenAsync()">Open dialoog</button></div>
+
+<DialogBox @ref="box" Title="Aantal personen">
+    <ChildContent><Field Label="Personen"><input class="input" type="number" min="1" value="4" /></Field></ChildContent>
+    <Actions><button type="button" class="btn-primary" @onclick="() => box.CloseAsync()">Reken om</button></Actions>
+</DialogBox>
+
+@code {
+    private DialogBox box = default!;
+}

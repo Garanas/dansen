@@ -1,0 +1,44 @@
+@* One thing with several sides to it: picture, name and facts on top, then a tab per way to look at it. *@
+<article class="page-design canvas">
+    @Crumbs
+    <header class="at-wide detail-head @(Picture is null ? "no-picture" : "")">
+        @if (Picture is not null)
+        {
+            <div class="detail-picture">@Picture</div>
+        }
+        <div>
+            @if (Eyebrow is not null)
+            {
+                <p class="eyebrow">@Eyebrow</p>
+            }
+            <h1>@Title</h1>
+            @if (Lead is not null)
+            {
+                <p class="lead">@Lead</p>
+            }
+            @Facts
+        </div>
+        @if (Actions is not null)
+        {
+            <div class="row detail-actions">@Actions</div>
+        }
+    </header>
+    <div class="at-wide detail-tabs"><Tabs Label="@($"Onderdelen van {Title}")" Items="Parts" Current="Current" /></div>
+    @ChildContent
+</article>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string? Eyebrow { get; set; }
+    [Parameter] public string? Lead { get; set; }
+    [Parameter] public RenderFragment? Crumbs { get; set; }
+    [Parameter] public RenderFragment? Picture { get; set; }
+    /// <summary>A list with the class facts.</summary>
+    [Parameter] public RenderFragment? Facts { get; set; }
+    [Parameter] public RenderFragment? Actions { get; set; }
+    /// <summary>The tabs.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<TabItem> Parts { get; set; } = [];
+    [Parameter] public TabItem? Current { get; set; }
+    /// <summary>The current tab; as wide as the text unless in a Breakout.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

@@ -14,6 +14,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\DanceVisualiser.Choreography\DanceVisualiser.Choreography.csproj" />
+    <ProjectReference Include="..\..\Shared\Sites.Ui\Sites.Ui.csproj" />
   </ItemGroup>
 
   <!--

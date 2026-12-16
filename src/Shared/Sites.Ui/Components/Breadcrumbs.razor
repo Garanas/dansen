@@ -1,0 +1,27 @@
+@* Where this page is, with the page's own action (Delen) at the right. *@
+<div class="crumb-row">
+    <nav class="crumb" aria-label="Kruimelpad">
+        @for (int i = 0; i < Items.Count; i++)
+        {
+            Crumb item = Items[i];
+            @if (i > 0)
+            {
+                <span aria-hidden="true"> / </span>
+            }
+            @if (item.Href is null)
+            {
+                <span aria-current="page">@item.Title</span>
+            }
+            else
+            {
+                <a href="@item.Href">@item.Title</a>
+            }
+        }
+    </nav>
+    @ChildContent
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<Crumb> Items { get; set; } = [];
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

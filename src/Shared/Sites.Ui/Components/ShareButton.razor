@@ -1,0 +1,30 @@
+@inject IJSRuntime JS
+@inject NavigationManager Navigation
+
+@* Shares the page: the phone's own share sheet where the browser has one (Web Share), else the link on the
+   clipboard. The label says which, once the browser is known. *@
+<button type="button" class="btn-secondary small" @onclick="ShareAsync">
+    <Icon Name="deel" />
+    @(state switch
+    {
+        "copied" => "Link gekopieerd",
+        "failed" => "Kopiëren lukte niet",
+        _ => canShare ? "Delen" : "Kopieer link",
+    })
+</button>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string Text { get; set; } = "";
+    /// <summary>The address to share, relative to the site; the current page when empty.</summary>
+    [Parameter] public string? Url { get; set; }
+
+    private bool canShare;
+    private string? state;
+
+    protected override void OnParametersSet() => state = null;
+
+    protected override async Task OnInitializedAsync() => canShare = await JS.InvokeAsync<bool>("sitesUi.canShare");
+
+    private async Task ShareAsync() => state = await JS.InvokeAsync<string>("sitesUi.share", Title, Text, Url ?? Navigation.Uri);
+}

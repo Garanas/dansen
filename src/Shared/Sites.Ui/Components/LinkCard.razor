@@ -1,0 +1,30 @@
+@* A card that leads somewhere: a picture or a small real example of what is behind it, a title and a line of text.
+   The whole card is the link. *@
+<a class="card door @(Picture is null ? "plain" : "")" href="@Href">
+    @if (Picture is not null)
+    {
+        <div class="door-pic">@Picture</div>
+    }
+    <div class="door-body">
+        @if (Meta is not null)
+        {
+            <span class="door-count">@Meta</span>
+        }
+        <h3>@Title</h3>
+        <p class="muted">@ChildContent</p>
+        @if (Go is not null)
+        {
+            <span class="go">@Go</span>
+        }
+    </div>
+</a>
+
+@code {
+    [Parameter, EditorRequired] public string Href { get; set; } = "";
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string? Meta { get; set; }
+    /// <summary>What the link does, such as "Lees mee".</summary>
+    [Parameter] public string? Go { get; set; }
+    [Parameter] public RenderFragment? Picture { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

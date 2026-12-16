@@ -1,0 +1,16 @@
+@* A photo in a fixed shape, so the text does not jump when it arrives, with a caption. *@
+<figure class="photo">
+    <img src="@Src" alt="@Alt" style="aspect-ratio: @Ratio" decoding="async" loading="lazy" />
+    @if (Caption is not null)
+    {
+        <figcaption>@Caption</figcaption>
+    }
+</figure>
+
+@code {
+    [Parameter, EditorRequired] public string Src { get; set; } = "";
+    /// <summary>What there is to see; empty when the text already says it.</summary>
+    [Parameter, EditorRequired] public string Alt { get; set; } = "";
+    [Parameter] public string? Caption { get; set; }
+    [Parameter] public string Ratio { get; set; } = "3 / 2";
+}

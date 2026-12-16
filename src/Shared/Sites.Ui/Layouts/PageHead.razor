@@ -1,0 +1,25 @@
+@* The top of a page that is not a story: title and text at the left, the page's actions at the right. *@
+<header class="page-head at-wide">
+    <div>
+        <h1>@Title</h1>
+        @if (Lead is not null)
+        {
+            <p class="lead">@Lead</p>
+        }
+        @if (Meta is not null)
+        {
+            <div class="row page-meta">@Meta</div>
+        }
+    </div>
+    @if (Actions is not null)
+    {
+        <div class="row">@Actions</div>
+    }
+</header>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string? Lead { get; set; }
+    [Parameter] public RenderFragment? Meta { get; set; }
+    [Parameter] public RenderFragment? Actions { get; set; }
+}

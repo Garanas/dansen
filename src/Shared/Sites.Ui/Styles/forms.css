@@ -1,0 +1,34 @@
+@layer components {
+  /* Forms */
+  .field { display: grid; gap: 6px; align-content: start; }
+  .field > span { font-size: 12px; font-weight: 600; color: var(--th-ink-faint); }
+  .field.compact { gap: 3px; }
+  .input { width: 100%; min-height: 44px; border-radius: 12px; border: 1px solid var(--th-edge); background: var(--th-raised); padding: 8px 12px; font: 16px var(--font-sans); color: var(--th-ink); }
+  .compact .input, .input.num { min-height: 36px; padding: 4px 8px; font-size: 14px; border-radius: 9px; }
+  textarea.input { resize: vertical; line-height: 1.5; }
+  .input:focus { border-color: var(--th-primary); outline: none; }
+  .input.mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 14px; }
+  .check { display: flex; align-items: center; gap: 8px; min-height: 36px; font-size: 14px; color: var(--th-ink-muted); cursor: pointer; }
+  .check.small { min-height: 28px; font-size: 13px; }
+  .check input, input[type=radio] { width: 16px; height: 16px; accent-color: var(--th-primary); }
+  .self-end { align-self: end; }
+  input[type=range] { width: 100%; accent-color: var(--th-primary); }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+  .form-grid .wide { grid-column: 1 / -1; }
+  .login { max-width: 420px; }
+  fieldset { border: 0; padding: 0; margin: 0; }
+  legend { font-size: 12px; font-weight: 600; color: var(--th-ink-faint); margin-bottom: 4px; }
+  .input.num { width: 76px; min-height: 36px; padding: 4px 8px; font-size: 14px; }
+  .photo-thumb { width: 72px; height: 72px; object-fit: cover; border-radius: 12px; border: 1px solid var(--th-edge); }
+  .file-pick { position: relative; overflow: hidden; cursor: pointer; }
+  .file-pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+  .field > small { font-size: var(--fs-small); }
+  .field > span > i { font-weight: 400; font-style: normal; }
+  .field.wrong .input { border-color: var(--th-danger); }
+  .search-field { position: relative; }
+  .search-field > .icon { position: absolute; left: 14px; top: 50%; translate: 0 -50%; color: var(--th-ink-faint); pointer-events: none; }
+  .search-field .input { padding-inline: 42px 40px; border-radius: var(--r-pill); }
+  .search-field .input::-webkit-search-cancel-button { display: none; }
+  .search-field .x { position: absolute; right: 6px; top: 50%; translate: 0 -50%; border-radius: 50%; }
+}

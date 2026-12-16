@@ -1,0 +1,10 @@
+/* Dansen's accent: red. The only colours a site chooses; Huisstijl shows this same file, and its tests check
+   the contrast of every pair. */
+[data-site=dansen] {
+  --th-primary: #c2362f; --th-primary-strong: #a82c26; --th-on-primary: #ffffff;
+  --th-soft: #f6e9e4; --th-soft-ink: #a82c26;
+}
+[data-mode=dark][data-site=dansen], [data-mode=dark] [data-site=dansen] {
+  --th-primary: #ef7468; --th-primary-strong: #f48d83; --th-on-primary: #2a0d0a;
+  --th-soft: #3a2420; --th-soft-ink: #f6a49b;
+}

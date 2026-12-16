@@ -1,0 +1,25 @@
+@inject IJSRuntime JS
+
+@* The parts of one thing, each with its own address, so a tab can be shared and the back button works. *@
+<nav class="tabs" aria-label="@Label" @ref="row">
+    @foreach (TabItem item in Items)
+    {
+        <a class="tab @(item == Current ? "on" : "")" href="@item.Href" aria-current="@(item == Current ? "page" : null)">
+            @item.Title
+            @if (item.Count is not null)
+            {
+                <span class="tab-count">@item.Count</span>
+            }
+        </a>
+    }
+</nav>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter, EditorRequired] public IReadOnlyList<TabItem> Items { get; set; } = [];
+    [Parameter] public TabItem? Current { get; set; }
+
+    private ElementReference row;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender) => await JS.InvokeVoidAsync("sitesUi.reveal", row);
+}

@@ -1,0 +1,20 @@
+@* Searches while you type; the cross empties it. *@
+<div class="search-field" role="search">
+    <Icon Name="zoek" />
+    <input class="input" type="search" aria-label="@Label" placeholder="@Placeholder" value="@Value" @oninput="Typed" />
+    @if (!string.IsNullOrEmpty(Value))
+    {
+        <button type="button" class="x" aria-label="Wis zoekopdracht" @onclick="Clear">×</button>
+    }
+</div>
+
+@code {
+    [Parameter] public string Label { get; set; } = "Zoeken";
+    [Parameter] public string? Placeholder { get; set; }
+    [Parameter] public string Value { get; set; } = "";
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+
+    private Task Typed(ChangeEventArgs e) => ValueChanged.InvokeAsync((string?)e.Value ?? "");
+
+    private Task Clear() => ValueChanged.InvokeAsync("");
+}

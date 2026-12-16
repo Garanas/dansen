@@ -1,0 +1,11 @@
+<OverviewPage Title="Foto's" Lead="Klik op een foto om hem groot te zien.">
+    <Gallery Photos="Photos" />
+</OverviewPage>
+
+@code {
+    private static readonly GalleryPhoto[] Photos =
+    [
+        new("img/heuvels.svg", "Heuvels in avondlicht", "Een bijschrift bij de heuvels"), new("img/kom.svg", "Een kom soep"), new("img/gitaar.svg", "Het klankgat van een gitaar"), new("img/zee.svg", "De zee bij zonsopkomst"),
+        new("img/blad.svg", "Bladeren"), new("img/zee.svg", "Nog eens de zee"), new("img/heuvels.svg", "Nog eens de heuvels"), new("img/gitaar.svg", "Snaren"),
+    ];
+}

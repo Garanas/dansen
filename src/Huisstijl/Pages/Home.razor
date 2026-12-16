@@ -1,0 +1,23 @@
+@page "/"
+
+<PageTitle>Huisstijl</PageTitle>
+<EntryPage Eyebrow="jipwijnia.nl" Title="Eén stijl voor alle sites" Lead="Alles wat de sites delen: kleuren, letters, onderdelen en schermen. Kies rechtsboven een site om alles in zijn kleur te zien.">
+    <ChildContent>
+        <LinkCard Href="stijl" Title="Stijl" Meta="De afspraken" Go="Bekijk de stijl">
+            <Picture><span style="font: 800 84px/1 var(--font-display); color: var(--th-primary)">Aa</span></Picture>
+            <ChildContent>Kleuren, letters, ruimte, breedtes en hoe we schrijven.</ChildContent>
+        </LinkCard>
+        <LinkCard Href="elementen" Title="Elementen" Meta="@($"{ElementGroup.All.Sum(g => g.Elements.Count)} elementen")" Go="Bekijk de elementen">
+            <Picture><span class="row"><span class="btn-primary">Bewaar</span><span class="btn-secondary">Annuleren</span><span class="badge accent">Nieuw</span></span></Picture>
+            <ChildContent>Knoppen, velden, kaarten en meldingen, met de code erbij.</ChildContent>
+        </LinkCard>
+        <LinkCard Href="schermen" Title="Schermen" Meta="@($"{Screen.All.Count} ontwerpen")" Go="Kies een scherm">
+            <Picture><svg class="wire" viewBox="0 0 160 100" aria-hidden="true">@((MarkupString)Screen.All.First(s => s.Id == "artikel").Wire)</svg></Picture>
+            <ChildContent>Begin bij wat je wilt laten zien, en vind de indeling die erbij past.</ChildContent>
+        </LinkCard>
+        <LinkCard Href="sites" Title="Sites" Meta="@($"{SiteInfo.All.Count} kleuren")" Go="Vergelijk de sites">
+            <Picture><span class="row" style="gap: 18px">@foreach (SiteInfo site in SiteInfo.All) {<span data-site="@site.Id" style="display: grid; transform: scale(1.5); margin: 8px"><SiteMark Site="site" /></span>}</span></Picture>
+            <ChildContent>Wat per site anders mag zijn: de accentkleur, het logo en eigen onderdelen.</ChildContent>
+        </LinkCard>
+    </ChildContent>
+</EntryPage>

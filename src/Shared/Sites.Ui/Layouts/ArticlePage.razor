@@ -1,0 +1,55 @@
+@* A story: title, perhaps a photo, and text in a line that reads well. Anything in it can break out (Breakout).
+   With chapters (Toc) the table of contents stays beside the text. *@
+<article class="page-design article-page">
+    <div class="canvas @(Toc.Count > 0 ? "starts-wide" : "")">
+        @Crumbs
+        <header class="page-head">
+            @if (Eyebrow is not null)
+            {
+                <p class="eyebrow">@Eyebrow</p>
+            }
+            <h1>@Title</h1>
+            @if (Lead is not null)
+            {
+                <p class="lead">@Lead</p>
+            }
+            @if (Meta is not null)
+            {
+                <div class="row page-meta">@Meta</div>
+            }
+        </header>
+        @if (Picture is not null)
+        {
+            <div class="at-wide">@Picture</div>
+        }
+    </div>
+    @if (Toc.Count > 0)
+    {
+        <div class="with-toc">
+            <Toc Items="Toc" />
+            <div class="canvas story">@ChildContent</div>
+        </div>
+    }
+    else
+    {
+        <div class="canvas story">@ChildContent</div>
+    }
+    @if (After is not null)
+    {
+        <div class="canvas">@After</div>
+    }
+</article>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string? Eyebrow { get; set; }
+    [Parameter] public string? Lead { get; set; }
+    [Parameter] public RenderFragment? Crumbs { get; set; }
+    /// <summary>The date, the place, a badge.</summary>
+    [Parameter] public RenderFragment? Meta { get; set; }
+    [Parameter] public RenderFragment? Picture { get; set; }
+    [Parameter] public IReadOnlyList<TocItem> Toc { get; set; } = [];
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    /// <summary>Below the story, such as a Pager.</summary>
+    [Parameter] public RenderFragment? After { get; set; }
+}

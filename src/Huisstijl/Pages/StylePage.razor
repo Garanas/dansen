@@ -1,0 +1,113 @@
+@page "/stijl"
+
+<PageTitle>Stijl · Huisstijl</PageTitle>
+<ArticlePage Title="Stijl" Lead="Licht en rustig: warme neutrale kleuren, één accent en veel ruimte. Hier staat wat overal gelijk is en wat een site zelf kiest." Toc="Chapters">
+    <Chapter Id="vast" Title="Vast en vrij" />
+    <Breakout>
+        <Comparison Label="Wat vast is en wat vrij is">
+            <Left>Overal gelijk</Left>
+            <Right>Per site anders</Right>
+            <ChildContent>
+                <ComparisonRow Subject="Kleur"><Left>Neutrale kleuren, en die voor fout, gelukt en waarschuwing</Left><Right>Vijf accentkleuren, licht en donker</Right></ComparisonRow>
+                <ComparisonRow Subject="Letters"><Left>Bricolage Grotesque en Inter, in vaste groottes</Left><Right>Niets</Right></ComparisonRow>
+                <ComparisonRow Subject="Vorm"><Left>Ruimte, hoeken, breedtes en schaduw</Left><Right>Logo en laadtekening</Right></ComparisonRow>
+                <ComparisonRow Subject="Onderdelen"><Left>Alles onder Elementen en Schermen</Left><Right>Wat alleen die site heeft, zoals de dansvloer</Right></ComparisonRow>
+            </ChildContent>
+        </Comparison>
+    </Breakout>
+
+    <Chapter Id="kleur" Title="Kleur" />
+    <p>Het accent is voor wat je kunt doen en waar je bent. Een fout is altijd rood, ook op een groene site.</p>
+    @foreach ((string title, (string Token, string Use)[] colors) in Palette)
+    {
+        <h3>@title</h3>
+        <Breakout>
+            <div class="swatches">
+                @foreach ((string token, string use) in colors)
+                {
+                    <div class="swatch"><i style="background: var(--th-@token)"></i><b>@use</b><code>--th-@token</code></div>
+                }
+            </div>
+        </Breakout>
+    }
+
+    <Chapter Id="letters" Title="Letters" />
+    <p>Koppen en cijfers in Bricolage Grotesque, al het andere in Inter. Staat jouw grootte er niet bij, neem dan de dichtstbijzijnde.</p>
+    <div>
+        @foreach ((string token, string use, bool display) in Sizes)
+        {
+            <div class="size-row"><code>--fs-@token</code><span style="font-size: var(--fs-@token); line-height: 1.2; @(display ? "font-family: var(--font-display); font-weight: 700" : "")">@use</span></div>
+        }
+    </div>
+
+    <Chapter Id="ruimte" Title="Ruimte en hoeken" />
+    <p>Wat bij elkaar hoort staat dicht bij elkaar; tussen onderwerpen zit minstens twee stappen meer.</p>
+    <div style="display: grid; gap: 8px">
+        @for (int i = 1; i <= 7; i++)
+        {
+            <div class="space-row"><code>--sp-@i</code><i style="width: var(--sp-@i)"></i></div>
+        }
+    </div>
+    <div class="row" style="gap: 16px">
+        @foreach ((string token, string use) in new[] { ("s", "Klein, in een kaart"), ("m", "Velden"), ("l", "Kaarten"), ("pill", "Knoppen") })
+        {
+            <div class="corner" style="border-radius: var(--r-@token)"><span>@use</span></div>
+        }
+    </div>
+
+    <Chapter Id="breedtes" Title="Breedtes" />
+    <p>Elke pagina gebruikt hetzelfde raster. Tekst staat smal; een <code>Breakout</code> maakt iets breder. Op <a href="stijl/breedtes">een aparte pagina</a> zie je ze op ware grootte.</p>
+    <Breakout>
+        <div class="data-box"><table class="data as-list">
+            <thead><tr><th>Breedte</th><th>Pixels</th><th>Waarvoor</th></tr></thead>
+            <tbody>
+                @foreach ((string name, string size, string px, string use) in Widths)
+                {
+                    <tr><th scope="row">@name <code>@size</code></th><td data-label="Pixels">@px</td><td data-label="Waarvoor">@use</td></tr>
+                }
+            </tbody>
+        </table></div>
+    </Breakout>
+
+    <Chapter Id="woorden" Title="Woorden" />
+    <ul>
+        <li>Schrijf zoals je praat, in korte zinnen, en zeg je en jij</li>
+        <li>Over jezelf in de ik-vorm: "Mijn lessen"</li>
+        <li>Een knop zegt wat er gebeurt: "Bewaar recept", niet "Verzenden"</li>
+        <li>Een fout zegt wat je eraan kunt doen, zonder schuld of uitroepteken</li>
+        <li>Alleen het eerste woord van een kop krijgt een hoofdletter</li>
+    </ul>
+
+    <Chapter Id="regels" Title="Voor iedereen" />
+    <ul>
+        <li>Tekst heeft een contrast van minstens 4,5 op 1, licht en donker</li>
+        <li>Kleur is nooit het enige verschil: er staat een woord of icoon bij</li>
+        <li>Wat je aanraakt is op een telefoon liefst 44 pixels hoog</li>
+        <li>Alles werkt met het toetsenbord, en je ziet waar je bent</li>
+        <li>Wie minder beweging wil, krijgt die ook niet</li>
+    </ul>
+</ArticlePage>
+
+@code {
+    private static readonly TocItem[] Chapters = [new("vast", "Vast en vrij"), new("kleur", "Kleur"), new("letters", "Letters"), new("ruimte", "Ruimte en hoeken"), new("breedtes", "Breedtes"), new("woorden", "Woorden"), new("regels", "Voor iedereen")];
+
+    private static readonly (string, (string, string)[])[] Palette =
+    [
+        ("Accent van de site", [("primary", "Knoppen en links"), ("primary-strong", "Als je erop staat"), ("on-primary", "Tekst op het accent"), ("soft", "Waar je bent"), ("soft-ink", "Tekst daarop")]),
+        ("Vlakken", [("base", "Pagina"), ("surface", "Kaart"), ("raised", "Veld"), ("band", "Band en voet"), ("edge", "Rand")]),
+        ("Tekst", [("ink", "Tekst"), ("ink-muted", "Gedempt"), ("ink-faint", "Stil")]),
+        ("Betekenis", [("danger", "Fout"), ("danger-soft", "Vlak bij fout"), ("ok", "Gelukt"), ("ok-soft", "Vlak bij gelukt"), ("warn", "Let op"), ("warn-soft", "Vlak bij let op")]),
+    ];
+
+    private static readonly (string, string, bool)[] Sizes =
+    [
+        ("hero", "Voorpagina", true), ("h1", "Titel van de pagina", true), ("h2", "Deel van de pagina", true), ("h3", "Kop in een kaart", true),
+        ("lead", "Inleiding en verhaal", false), ("body", "Gewone tekst", false), ("ui", "Knoppen en tabellen", false), ("small", "Datum en bijschrift", false), ("tiny", "Label en badge", false),
+    ];
+
+    private static readonly (string, string, string, string)[] Widths =
+    [
+        ("Tekst", "Text", "680", "Lopende tekst en formulieren"), ("Uitgelicht", "Pop", "880", "Een citaat of figuur"), ("Breed", "Wide", "1120", "Foto's, kaarten en vergelijkingen"),
+        ("Extra breed", "Huge", "1600", "Grote tabellen en zoeken met details"), ("Vol", "Full", "Alles", "Een foto of band van rand tot rand"),
+    ];
+}
