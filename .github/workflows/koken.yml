@@ -1,0 +1,103 @@
+# Koken's container image (src/Koken/Dockerfile), as docker.yml does it for Dansen: built, pushed to the GitHub
+# Container Registry as ghcr.io/garanas/koken ("latest" and "sha-<commit>") and rolled out on the VPS
+# (koken-deploy, see github.com/Garanas/jipwijnia-vps).
+#
+# Releasing is a deliberate step: only a push to the deploy/koken branch publishes an image
+# (`git push origin main:deploy/koken`). Pull requests to main only build it. rebuild.yml runs this on
+# deploy/koken every week, for the base images' security fixes.
+
+name: Koken image
+
+on:
+  push:
+    branches: [ "deploy/koken" ]
+  pull_request:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  # Fixed, not the repository name: the VPS pulls this image (compose.yaml in jipwijnia-vps).
+  IMAGE: ghcr.io/garanas/koken
+
+jobs:
+  # A pull request already runs the tests twice (test.yml itself and docker.yml).
+  test:
+    if: github.event_name != 'pull_request'
+    uses: ./.github/workflows/test.yml
+
+  image:
+    needs: test
+    if: ${{ !cancelled() && (needs.test.result == 'success' || github.event_name == 'pull_request') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GHCR
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Image tags and labels
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/deploy/koken' }}
+            type=sha,prefix=sha-
+            type=ref,event=pr
+
+      - name: Build and push
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: src/Koken/Dockerfile
+          push: ${{ github.event_name != 'pull_request' }}
+          # Always the newest base images for their tags: security fixes arrive that way (rebuild.yml).
+          pull: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          # A scope of its own: without one the two sites' images overwrite each other's cache.
+          cache-from: type=gha,scope=koken
+          cache-to: type=gha,scope=koken,mode=max
+
+  # Rolls the new image out on the VPS. The key in the "koken" environment may only run
+  # koken-deploy there (koken-deploy.sh in jipwijnia-vps): pull the image, restart the site.
+  # Needs, in the environment, the secrets DEPLOY_SSH_KEY, DEPLOY_HOST and DEPLOY_KNOWN_HOSTS
+  # (the VPS host key, so a server pretending to be the VPS is refused). See the jipwijnia-vps README.
+  deploy:
+    needs: image
+    # needs.image: a skipped or failed test must never end in a deploy.
+    if: ${{ !cancelled() && needs.image.result == 'success' && github.event_name != 'pull_request' && github.ref == 'refs/heads/deploy/koken' }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    environment:
+      name: koken
+      url: https://koken.jipwijnia.nl
+    concurrency:
+      group: koken
+      cancel-in-progress: false
+    steps:
+      - name: Deploy to the VPS
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          HOST: ${{ secrets.DEPLOY_HOST }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy
+          chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -T -i ~/.ssh/deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes "deploy@$HOST"
+
+      - name: Check the site
+        run: curl -fsS --retry 10 --retry-delay 3 --retry-all-errors -o /dev/null https://koken.jipwijnia.nl/healthz
