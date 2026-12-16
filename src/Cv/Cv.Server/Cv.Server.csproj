@@ -1,6 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <!-- The cv of jipwijnia.nl and its tools: Razor components rendered on the server, no WebAssembly and no database. -->
 
+  <!-- As in the container: the chiseled image has no ICU, so .NET runs without culture data there. Here too, so that
+       a culture such as nl-NL fails on this computer and in the tests, not only on the server. -->
+  <PropertyGroup>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
   <ItemGroup>
     <PackageReference Include="YamlDotNet" />
   </ItemGroup>
