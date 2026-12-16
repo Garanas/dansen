@@ -11,6 +11,7 @@ builder.Services.AddScoped(_ => new HttpClient { BaseAddress = new Uri(builder.H
 builder.Services.AddScoped<Browser>();
 builder.Services.AddScoped<ThemeService>();
 builder.Services.AddScoped<RecipeService>();
+builder.Services.AddScoped<ListService>();
 builder.Services.AddScoped<SessionService>();
 
 WebAssemblyHost host = builder.Build();

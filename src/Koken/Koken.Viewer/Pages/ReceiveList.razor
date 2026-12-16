@@ -1,0 +1,96 @@
+@page "/lijst/ontvangen"
+@implements IDisposable
+@inject ListService Lists
+@inject RecipeService Recipes
+@inject NavigationManager Nav
+
+@* A list someone shared, from behind the # of the address. Nothing happens to the own list until it is chosen. *@
+<PageTitle>Gedeelde boodschappenlijst · Koken</PageTitle>
+@if (shared is null)
+{
+    <Problem Title="Deze code kan ik niet lezen">Misschien is de link niet helemaal overgenomen. Vraag om een nieuwe code, of om de link.</Problem>
+}
+else
+{
+    <section class="page narrow">
+        <h1>Iemand deelt een boodschappenlijst</h1>
+        <div class="card">
+            <p><b>@Dutch.Capital(Dutch.Things(shared.Items().Count))</b>, geldig tot en met @Dutch.Day(shared.ValidUntil, ListService.Today)@(shared.IsExpired(ListService.Today) ? ". Die dag is al voorbij." : ".")</p>
+            @if (shared.Meals.Count > 0)
+            {
+                <p class="muted">Voor @Dutch.And([.. shared.Meals.Select(m => m.Title).Distinct()]).</p>
+            }
+            <ul class="preview">
+                @foreach (ShoppingItem item in shared.Items())
+                {
+                    <li><b>@item.Text</b> @item.Name</li>
+                }
+            </ul>
+        </div>
+        @if (Own)
+        {
+            <p class="muted">Je hebt zelf ook een lijst, met @Dutch.Things(Lists.List.Items().Count).</p>
+            <div class="row wrap">
+                <button type="button" class="btn primary" @onclick="() => TakeAsync(merge: true)">Bij mijn lijst voegen</button>
+                <button type="button" class="btn" @onclick="() => TakeAsync(merge: false)">Mijn lijst vervangen</button>
+            </div>
+        }
+        else
+        {
+            <button type="button" class="btn primary start" @onclick="() => TakeAsync(merge: false)">Op dit apparaat bewaren</button>
+        }
+    </section>
+}
+
+@code {
+    private ShoppingList? shared;
+
+    private bool Own => !Lists.List.IsEmpty && !Lists.IsExpired;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Nav.LocationChanged += Moved;
+        Read();
+        await Lists.LoadAsync();
+    }
+
+    /// <summary>Another code opened in the same tab only changes what is behind the #.</summary>
+    private void Moved(object? sender, LocationChangedEventArgs e)
+    {
+        Read();
+        StateHasChanged();
+    }
+
+    private void Read() => shared = Nav.Uri.Split('#', 2) is [_, var code] && ListCode.Read(code) is { IsEmpty: false } list ? list : null;
+
+    private async Task TakeAsync(bool merge)
+    {
+        ShoppingList taken = shared!;
+        if (taken.IsExpired(ListService.Today))
+        {
+            taken = taken with { ValidUntil = ListService.Today.AddDays(ShoppingList.Days) };
+        }
+
+        await Lists.AddAsync(own => merge ? own.Merge(taken) : taken);
+        // Fetched once, the recipes are there without reception too; nobody waits for it.
+        _ = KeepRecipesAsync(taken);
+        Nav.NavigateTo(Links.List, replace: true);
+    }
+
+    private async Task KeepRecipesAsync(ShoppingList list)
+    {
+        foreach (string slug in list.Meals.Select(m => m.Slug).Distinct())
+        {
+            try
+            {
+                await Recipes.RecipeAsync(slug);
+            }
+            catch (HttpRequestException)
+            {
+                return;
+            }
+        }
+    }
+
+    public void Dispose() => Nav.LocationChanged -= Moved;
+}

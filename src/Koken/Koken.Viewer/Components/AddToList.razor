@@ -1,0 +1,95 @@
+@implements IDisposable
+@inject ListService Lists
+@inject Browser Browser
+
+@* From a recipe onto the shopping list: for how many, for which day, and without what is already in the house
+   (what is ticked off on the recipe, and what goes in to taste). *@
+<button type="button" class="btn primary" @onclick="OpenAsync">Op de boodschappenlijst</button>
+@if (added)
+{
+    <p class="notice" role="status">Op de lijst gezet. <a class="link" href="@Links.List">Naar de boodschappen</a></p>
+}
+else if (Planned.Count > 0)
+{
+    <p class="muted small">Staat al op je lijst@(Planned.Any(m => m.Day is not null) ? $" voor {Dutch.And([.. Planned.Where(m => m.Day is not null).Select(m => Dutch.Day(m.Day!.Value, ListService.Today)).Distinct()])}" : "").</p>
+}
+<dialog id="op-de-lijst" class="panel" aria-labelledby="op-de-lijst-titel">
+    <div class="row between">
+        <h2 id="op-de-lijst-titel">@Recipe.Title</h2>
+        <button type="button" class="x" aria-label="Sluiten" @onclick="CloseAsync">×</button>
+    </div>
+    <div class="row between wrap">
+        <label class="field grow">
+            <span>Wanneer eten we dit?</span>
+            <select class="input" @bind="day">
+                <option value="">Nog geen dag</option>
+                @foreach (DateOnly d in Enumerable.Range(0, ShoppingList.Days + 1).Select(ListService.Today.AddDays))
+                {
+                    <option value="@d.ToString("yyyy-MM-dd")">@Dutch.Capital(Dutch.Day(d, ListService.Today))</option>
+                }
+            </select>
+        </label>
+        <div class="field">
+            <span>Personen</span>
+            <Stepper @bind-Value="people" />
+        </div>
+    </div>
+    <p class="muted small">Haal weg wat je al in huis hebt.</p>
+    <ul class="checks plain">
+        @foreach (RecipeLineDto line in Recipe.Lines)
+        {
+            double? amount = Amounts.Scale(line.Amount, people, Recipe.Servings);
+            <li @key="line.Id">
+                <label>
+                    <input type="checkbox" checked="@wanted.Contains(line.Id)" @onchange="() => Toggle(line.Id)" />
+                    <span><b>@Amounts.Text(amount, line.Unit)</b> @Amounts.Name(line.Ingredient.Name, line.Ingredient.Plural, amount, line.Unit)</span>
+                </label>
+            </li>
+        }
+    </ul>
+    <button type="button" class="btn primary" disabled="@(wanted.Count == 0)" @onclick="AddAsync">@(wanted.Count == 0 ? "Alles is al in huis" : $"Zet {Dutch.Things(wanted.Count)} op de lijst")</button>
+</dialog>
+
+@code {
+    [Parameter, EditorRequired] public RecipeDto Recipe { get; set; } = default!;
+    [Parameter] public int Servings { get; set; }
+    /// <summary>The ids of the lines that are laid out already.</summary>
+    [Parameter] public IReadOnlyCollection<int> InHouse { get; set; } = [];
+
+    private string day = "";
+    private int people = 1;
+    private HashSet<int> wanted = [];
+    private bool added;
+
+    private List<ListMeal> Planned => Lists.IsExpired ? [] : [.. Lists.List.Meals.Where(m => m.RecipeId == Recipe.Id)];
+
+    protected override void OnInitialized() => Lists.Changed += StateHasChanged;
+
+    private async Task OpenAsync()
+    {
+        (people, added) = (Servings, false);
+        wanted = [.. Recipe.Lines.Where(l => l.Amount is not null && !InHouse.Contains(l.Id)).Select(l => l.Id)];
+        await Browser.OpenDialogAsync("op-de-lijst");
+    }
+
+    private async Task CloseAsync() => await Browser.CloseDialogAsync("op-de-lijst");
+
+    private void Toggle(int line)
+    {
+        if (!wanted.Remove(line))
+        {
+            wanted.Add(line);
+        }
+    }
+
+    private async Task AddAsync()
+    {
+        DateOnly? when = DateOnly.TryParse(day, out DateOnly chosen) ? chosen : null;
+        ListMeal meal = ListMeal.From(Recipe, people, when, Recipe.Lines.Where(l => wanted.Contains(l.Id)));
+        await Lists.AddAsync(list => list.Add(meal));
+        added = true;
+        await CloseAsync();
+    }
+
+    public void Dispose() => Lists.Changed -= StateHasChanged;
+}

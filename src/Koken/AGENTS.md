@@ -8,7 +8,7 @@ The recipes site, koken.jipwijnia.nl. The root `AGENTS.md` describes the reposit
 
 | Path | What |
 |---|---|
-| `Koken.Recipes` | `Api/`: the DTOs, `ApiRoutes` and `ApiJson` both sides use. Beside it the fixed choices and limits (`Choices.cs`) and all arithmetic: `Amounts` (scaling, "1½", "1,2 kg"), `Total` (adding up), `ItemText` (reading "2 l melk"), `RecipeSearch`. Runs in the browser **and** on the server; trimmable. |
+| `Koken.Recipes` | `Api/`: the DTOs, `ApiRoutes` and `ApiJson` both sides use. Beside it the fixed choices and limits (`Choices.cs`) and all arithmetic: `Amounts` (scaling, "1½", "1,2 kg"), `Total` (adding up), `ItemText` (reading "2 l melk"), `RecipeSearch`, `ShoppingList` and `ListCode` (a list in a link or QR code). Runs in the browser **and** on the server; trimmable. |
 | `Koken.Server` | The API, EF Core + SQLite (`koken.db`) in `Data/`, migrations in `Data/Migrations/`. Sign-in, photos, headers and the daily copy come from `Sites.Server`; `KokenSite.cs` is what differs. |
 | `Koken.Viewer` | The Blazor WebAssembly app: `Pages/` (search, a recipe, Beheer), `Components/`, `Services/` (`RecipeService` reads and keeps the lists, `SessionService` signs in and changes, `Browser` is all JavaScript). `Styles/app.css` is the source of `wwwroot/css/app.css`; commit both. |
 | `tests/Koken/` | The arithmetic and the form, the server in memory, and the app in Chromium (`Koken.E2E.Tests`, the size of a phone). |
@@ -30,6 +30,16 @@ The recipes site, koken.jipwijnia.nl. The root `AGENTS.md` describes the reposit
 - **The ticks** (`Ticks`, `koken.afgevinkt.v1`) last a day after the last change, so not until midnight.
 - **A page of the app is also a case in `KokenPages`**: its title, description and JSON-LD, or it is a 404.
 - **Own class names** may not be Tailwind utilities (`table`, `grid`): both rules then apply.
+- **The shopping list works without the server.** It copies the lines of a recipe (`ShoppingList`,
+  `koken.boodschappen.v1`); never make it look something up to show itself. Every change goes through
+  `ListService.ChangeAsync`, which starts from what is stored: two tabs share it. A change to its shape needs a new
+  key or has to read the old one, and `ListCode` has a version number of its own.
+- **A shared list comes from anyone.** `ListCode.Read` checks everything and limits what it unpacks. It travels behind
+  the `#`, so the server never sees it.
+- **The app is kept on the device** (`wwwroot/service-worker.published.js`), unlike Dansen's: pages open from the
+  copy, and a new version takes over on the visit after the one that fetched it. While developing the worker keeps
+  nothing. API answers come from the server first. Beheer passes `fresh: true` and never gets a kept copy: a form
+  filled from one would save old text. `OfflineTests` publishes the site and takes the network away.
 - **Nothing is loaded from another host.** The content security policy names none.
 - **Dutch UI**, English code, as in the rest of the repository.
 
