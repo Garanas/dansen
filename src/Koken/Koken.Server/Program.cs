@@ -39,6 +39,7 @@ using (IServiceScope scope = app.Services.CreateScope())
     }
 }
 
+app.UseOldAddress();
 app.UseSite();
 
 app.MapAuthEndpoints();

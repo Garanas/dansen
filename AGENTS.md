@@ -11,7 +11,7 @@ github.com/Garanas/jipwijnia-vps (Traefik, compose, the deploy key).
 This repository is becoming the home of all the personal sites of jipwijnia.nl (guitar is to
 follow). Each site has its own folders, `src/<Site>/` and `tests/<Site>/`, its own Dockerfile
 (built from the repository root) and its own image; `tools/`, the package versions and the solution are
-shared, and so is the server code in `src/Shared/` (below). Koken, the recipes site being built, has its own guide:
+shared, and so is the server code in `src/Shared/` (below). Koken, the recipes site ("Kokkerellen" to visitors), has its own guide:
 [`src/Koken/AGENTS.md`](src/Koken/AGENTS.md). So has the cv on jipwijnia.nl itself, with its tools:
 [`src/Cv/AGENTS.md`](src/Cv/AGENTS.md), and so does Huisstijl, the local app that shows the house style:
 [`src/Huisstijl/AGENTS.md`](src/Huisstijl/AGENTS.md). The rest is about Dansen.

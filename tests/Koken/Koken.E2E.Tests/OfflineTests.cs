@@ -34,7 +34,20 @@ public sealed class OfflineTests
             Assert.AreEqual(0, publish.ExitCode, await output);
         }
 
-        Start();
+        using (TcpListener free = new(IPAddress.Loopback, 0))
+        {
+            free.Start();
+            baseUrl = $"http://localhost:{((IPEndPoint)free.LocalEndpoint).Port}";
+        }
+
+        await StartAsync();
+    }
+
+    private static async Task StartAsync(params string[] settings)
+    {
+        server = Run(Path.Combine(Folder, "app"), ["Koken.Server.dll", "--environment", "Testing", "--urls", baseUrl,
+            "--Data:Path", Path.Combine(Folder, "data"), "--Data:SampleRecipes", "true", .. settings]);
+        server.BeginOutputReadLine();
         using HttpClient http = new();
         for (int i = 0; ; i++)
         {
@@ -50,19 +63,6 @@ public sealed class OfflineTests
         }
     }
 
-    private static void Start()
-    {
-        using (TcpListener free = new(IPAddress.Loopback, 0))
-        {
-            free.Start();
-            baseUrl = $"http://localhost:{((IPEndPoint)free.LocalEndpoint).Port}";
-        }
-
-        server = Run(Path.Combine(Folder, "app"), "Koken.Server.dll", "--environment", "Testing", "--urls", baseUrl,
-            "--Data:Path", Path.Combine(Folder, "data"), "--Data:SampleRecipes", "true");
-        server.BeginOutputReadLine();
-    }
-
     private static Process Run(string folder, params string[] arguments)
     {
         ProcessStartInfo start = new("dotnet", arguments) { WorkingDirectory = folder, RedirectStandardOutput = true, UseShellExecute = false };
@@ -75,16 +75,21 @@ public sealed class OfflineTests
         return Process.Start(start)!;
     }
 
-    [ClassCleanup]
-    public static void Stop()
+    private static void StopServer()
     {
         if (server is not null)
         {
             server.Kill();
             server.WaitForExit();
             server.Dispose();
+            server = null;
         }
+    }
 
+    [ClassCleanup]
+    public static void Stop()
+    {
+        StopServer();
         try
         {
             Directory.Delete(Folder, recursive: true);
@@ -140,12 +145,31 @@ public sealed class OfflineTests
         await page.ReloadAsync();
         await Expect(ShoppingTests.Thing(page, "brood")).ToBeVisibleAsync();
         await page.WaitForFunctionAsync("async () => !!(await navigator.serviceWorker.getRegistration()).waiting");
-        Assert.AreEqual("Koken", await ShortNameAsync(page));
+        Assert.AreEqual("Kokkerellen", await ShortNameAsync(page));
 
         await page.ReloadAsync();
         await page.WaitForFunctionAsync("async () => (await (await fetch('manifest.webmanifest')).json()).short_name === 'twee'");
         await Expect(ShoppingTests.Thing(page, "brood")).ToBeVisibleAsync();
         Assert.AreEqual(1, await page.EvaluateAsync<int>("caches.keys().then(keys => keys.filter(k => k.startsWith('koken-app-')).length)"));
+    }
+
+    [TestMethod]
+    public async Task APhoneThatKeptTheOldAddressGoesToTheNewOne()
+    {
+        string old = baseUrl.Replace("localhost", "oud.localhost");
+        IPage page = await Site.OpenAsync("lijst", old);
+        await KeptAsync(page);
+        StopServer();
+        await StartAsync("--Moved:From", "oud.localhost", "--Moved:To", baseUrl);
+
+        // The page still comes from the phone; then its worker is replaced, and what follows the # comes along.
+        await page.GotoAsync(old + "/lijst?van=oud#deel");
+        await page.WaitForURLAsync(baseUrl + "/lijst?van=oud#deel");
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("Boodschappen");
+        // From now on it is an ordinary redirect.
+        await page.GotoAsync(old + "/recepten/hummus");
+        await Expect(page).ToHaveURLAsync(baseUrl + "/recepten/hummus");
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("Hummus");
     }
 
     private static Task<string> ShortNameAsync(IPage page) => page.EvaluateAsync<string>("fetch('manifest.webmanifest').then(r => r.json()).then(m => m.short_name)");
@@ -155,7 +179,7 @@ public sealed class OfflineTests
     {
         string root = Path.Combine(Folder, "app", "wwwroot"), file = Path.Combine(root, "manifest.webmanifest"), list = Path.Combine(root, "service-worker-assets.js");
         string before = Hash(await File.ReadAllBytesAsync(file));
-        await File.WriteAllTextAsync(file, (await File.ReadAllTextAsync(file)).Replace("\"short_name\": \"Koken\"", $"\"short_name\": \"{name}\""));
+        await File.WriteAllTextAsync(file, (await File.ReadAllTextAsync(file)).Replace("\"short_name\": \"Kokkerellen\"", $"\"short_name\": \"{name}\""));
         string assets = await File.ReadAllTextAsync(list);
         StringAssert.Contains(assets.Replace("\\/", "/").Replace("\\u002B", "+"), before);
         assets = assets.Replace("\\/", "/").Replace("\\u002B", "+").Replace(before, Hash(await File.ReadAllBytesAsync(file)));

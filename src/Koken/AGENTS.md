@@ -1,6 +1,7 @@
 # Agent guide: Koken
 
-The recipes site, koken.jipwijnia.nl. The root `AGENTS.md` describes the repository, the shared code in
+The recipes site. Visitors know it as **Kokkerellen**, kokkerellen.jipwijnia.nl; in the code, the image, the database and the
+deploy it is Koken, and stays so: `Site.Name` names the sign-in cookie and the backups. The root `AGENTS.md` describes the repository, the shared code in
 `src/Shared/` and Dansen; this file is what holds for Koken. What is built in which order, and why:
 [`docs/Koken/plan.md`](../../docs/Koken/plan.md) and the design beside it.
 
@@ -49,6 +50,8 @@ The recipes site, koken.jipwijnia.nl. The root `AGENTS.md` describes the reposit
   copy, and a new version takes over on the visit after the one that fetched it. While developing the worker keeps
   nothing. API answers come from the server first. Beheer passes `fresh: true` and never gets a kept copy: a form
   filled from one would save old text. `OfflineTests` publishes the site and takes the network away.
+- **The old address, koken.jipwijnia.nl**, goes on to the new one in the app (`OldAddress.cs`, `Moved` in
+  appsettings.json), not in the proxy: a phone that kept the app only notices through a new service worker.
 - **Nothing is loaded from another host.** The content security policy names none.
 - **Dutch UI**, English code, as in the rest of the repository.
 

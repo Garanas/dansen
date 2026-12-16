@@ -6,7 +6,7 @@
 
 @* The shopping list. Everything on it is on the device; the server is only asked for the names to choose from and
    the photos, after the list is already there. *@
-<PageTitle>Boodschappen · Koken</PageTitle>
+<PageTitle>Boodschappen · Kokkerellen</PageTitle>
 @if (Lists.IsExpired && !Lists.List.IsEmpty)
 {
     <section class="page">
@@ -132,7 +132,7 @@ else
                     @* Not bound: writing the value back while someone types the day would undo the typing. *@
                     <input class="input date" type="date" min="@Iso(Today)" value="@shownUntil" @onchange="SetValidUntil" />
                 </label>
-                <p class="muted small">Deze lijst staat alleen op dit apparaat en werkt ook zonder bereik. Heb je een iPhone? Zet Koken dan op je beginscherm, anders kan Safari de lijst wissen als je zeven dagen niet langskomt.</p>
+                <p class="muted small">Deze lijst staat alleen op dit apparaat en werkt ook zonder bereik. Heb je een iPhone? Zet Kokkerellen dan op je beginscherm, anders kan Safari de lijst wissen als je zeven dagen niet langskomt.</p>
             </div>
         </div>
     </section>

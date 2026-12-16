@@ -8,7 +8,7 @@ Docker-image.
 |---|---|---|---|
 | [dansen.jipwijnia.nl](https://dansen.jipwijnia.nl) | Mijn dansdagboek: lessen, feesten en workshops, met salsa- en bachatapasjes tel voor tel | Live | [`src/Dansen`](src/Dansen/README.md) |
 | jipwijnia.nl | Mijn cv, de weg naar de andere sites, en tools voor ontwikkelaars met een speelse uitleg | Klaar, nog niet online | [`src/Cv`](src/Cv/README.md) |
-| koken.jipwijnia.nl | Mijn recepten, en een boodschappenlijst die ook zonder bereik werkt | In aanbouw | [`src/Koken`](src/Koken/AGENTS.md) |
+| kokkerellen.jipwijnia.nl | Mijn recepten, en een boodschappenlijst die ook zonder bereik werkt | In aanbouw | [`src/Koken`](src/Koken/AGENTS.md) |
 | gitaar.jipwijnia.nl | Gitaar leren spelen | Gepland | |
 
 De server waar ze op draaien (Traefik, Docker Compose, de deploy-sleutels) staat in
@@ -44,7 +44,7 @@ dotnet test                                                # alle tests van alle
 
 De eerste keer downloaden de browsertests Chromium.
 
-De CSS van Dansen en Koken bouw je opnieuw met de Tailwind CLI: eenmalig `tools/install-tailwind.ps1`, daarna doet de
+De CSS van Dansen en Kokkerellen bouw je opnieuw met de Tailwind CLI: eenmalig `tools/install-tailwind.ps1`, daarna doet de
 build van de app het zelf. Het gegenereerde `wwwroot/css/app.css` staat in git, zodat CI en Docker de
 CLI niet nodig hebben.
 

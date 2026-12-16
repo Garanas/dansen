@@ -82,7 +82,7 @@ jobs:
     permissions: {}
     environment:
       name: koken
-      url: https://koken.jipwijnia.nl
+      url: https://kokkerellen.jipwijnia.nl
     concurrency:
       group: koken
       cancel-in-progress: false
@@ -100,4 +100,4 @@ jobs:
           ssh -T -i ~/.ssh/deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes "deploy@$HOST"
 
       - name: Check the site
-        run: curl -fsS --retry 10 --retry-delay 3 --retry-all-errors -o /dev/null https://koken.jipwijnia.nl/healthz
+        run: curl -fsS --retry 10 --retry-delay 3 --retry-all-errors -o /dev/null https://kokkerellen.jipwijnia.nl/healthz

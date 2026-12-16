@@ -10,7 +10,7 @@
 }
 else if (!Sessions.Session.IsAdmin)
 {
-    <PageTitle>Beheer · Koken</PageTitle>
+    <PageTitle>Beheer · Kokkerellen</PageTitle>
     <section class="page narrow">
         <h1>Beheer</h1>
         @if (!Sessions.Session.LoginAvailable)
@@ -40,7 +40,7 @@ else if (!Sessions.Session.IsAdmin)
 }
 else
 {
-    <PageTitle>@Title · Beheer · Koken</PageTitle>
+    <PageTitle>@Title · Beheer · Kokkerellen</PageTitle>
     <nav class="admin-nav" aria-label="Beheer">
         <NavLink class="nav-link" href="@Links.Admin" Match="NavLinkMatch.All">Recepten</NavLink>
         <NavLink class="nav-link" href="@Links.AdminIngredients">Ingrediënten</NavLink>

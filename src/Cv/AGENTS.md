@@ -48,7 +48,7 @@ git push origin main:deploy/home            # release (cv.yml), only when the us
   main line below the last job it ran beside. On a phone the lines move closer together; nothing is hidden.
 - **Words:** the tools are "gereedschap" on the page ("dit gereedschap", "het" for it), never "tools". Code says `Tool`.
 - **The tower and the houses are decor**, not links. Amersfoort is a wink, not a subject.
-- **Koken's card** says "Komt binnenkort" until `Live` is set in `OwnSites.cs`.
+- **Kokkerellen's card** says "Komt binnenkort" until `Live` is set in `OwnSites.cs`.
 - **A form that posts** (a contact form, say) works with what is here: antiforgery is on. Then keep the Data Protection
   keys on a volume (`Program.cs` holds them in memory now), add a rate limit, and mind that the container's disk is
   read-only (jipwijnia-vps, `compose.yaml`).
