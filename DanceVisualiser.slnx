@@ -4,6 +4,11 @@
     <Project Path="src/Dansen/DanceVisualiser.Server/DanceVisualiser.Server.csproj" />
     <Project Path="src/Dansen/DanceVisualiser.Viewer/DanceVisualiser.Viewer.csproj" />
   </Folder>
+  <Folder Name="/src/Koken/">
+    <Project Path="src/Koken/Koken.Recipes/Koken.Recipes.csproj" />
+    <Project Path="src/Koken/Koken.Server/Koken.Server.csproj" />
+    <Project Path="src/Koken/Koken.Viewer/Koken.Viewer.csproj" />
+  </Folder>
   <Folder Name="/src/Shared/">
     <Project Path="src/Shared/Sites.Api/Sites.Api.csproj" />
     <Project Path="src/Shared/Sites.Server/Sites.Server.csproj" />
@@ -12,5 +17,9 @@
     <Project Path="tests/Dansen/DanceVisualiser.Choreography.Tests/DanceVisualiser.Choreography.Tests.csproj" />
     <Project Path="tests/Dansen/DanceVisualiser.E2E.Tests/DanceVisualiser.E2E.Tests.csproj" />
     <Project Path="tests/Dansen/DanceVisualiser.Server.Tests/DanceVisualiser.Server.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Koken/">
+    <Project Path="tests/Koken/Koken.Recipes.Tests/Koken.Recipes.Tests.csproj" />
+    <Project Path="tests/Koken/Koken.Server.Tests/Koken.Server.Tests.csproj" />
   </Folder>
 </Solution>

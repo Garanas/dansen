@@ -10,8 +10,8 @@ artifacts/
 .idea/
 **/Properties/launchSettings.json
 
-# Local database of the server (Data:Path in development)
-src/Dansen/DanceVisualiser.Server/dev-data/
+# Local databases of the servers (Data:Path in development)
+src/*/*/dev-data/
 
 # Tailwind standalone CLI (download via tools/install-tailwind.ps1)
 tools/tailwindcss

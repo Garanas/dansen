@@ -34,7 +34,7 @@ Het is geen lesmethode voor iedereen, maar een persoonlijk dansdagboek met de pa
 ## Opbouw
 
 Deze repository wordt de plek voor al mijn persoonlijke sites: elke site krijgt een eigen map in `src/` en
-`tests/`, en een eigen image. Dansen is de eerste.
+`tests/`, en een eigen image. Dansen is de eerste; Koken, met mijn recepten, is in aanbouw ([`src/Koken`](src/Koken/AGENTS.md)).
 
 | Project | Wat het doet |
 |---|---|
