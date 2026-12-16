@@ -107,7 +107,7 @@
                 @foreach ((string language, double weight) in Visit.Languages(AcceptLanguage))
                 {
                     <dt>@language</dt>
-                    <dd>gewicht @weight.ToString("0.###", System.Globalization.CultureInfo.GetCultureInfo("nl-NL"))</dd>
+                    <dd>gewicht @weight.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',')</dd>
                 }
             </dl>
         </text>),
