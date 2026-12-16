@@ -65,6 +65,21 @@ public sealed class ServerTests
     }
 
     [TestMethod]
+    public async Task Every_story_points_to_where_to_learn_more()
+    {
+        foreach (Tool tool in ToolCatalog.All)
+        {
+            string html = await client.GetStringAsync($"/gereedschap/{tool.Slug}");
+            Assert.Contains("Verder kijken en lezen", html, $"{tool.Slug} heeft geen bronnen.");
+            string[] links = [.. Regex.Matches(html, "<li><a class=\"card\" href=\"(https://[^\"]+)\" rel=\"noopener external\"").Select(match => match.Groups[1].Value)];
+            Assert.IsGreaterThanOrEqualTo(2, links.Length, $"{tool.Slug} heeft te weinig bronnen.");
+            Assert.HasCount(links.Length, links.Distinct(), $"{tool.Slug} noemt een bron twee keer.");
+        }
+
+        Assert.Contains("href=\"https://www.youtube.com/watch?v=w5ebcowAJD8\"", await client.GetStringAsync("/gereedschap/qr-code"));
+    }
+
+    [TestMethod]
     [DataRow("/bestaat-niet")]
     [DataRow("/gereedschap/bestaat-niet")]
     [DataRow("/niet-gevonden")]

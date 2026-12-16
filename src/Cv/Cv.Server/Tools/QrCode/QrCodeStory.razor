@@ -1,7 +1,15 @@
-<StoryFrame Slug="qr-code" Title="Een kruiswoordpuzzel voor je camera" Chapters="Chapters"
+<StoryFrame Slug="qr-code" Title="Een kruiswoordpuzzel voor je camera" Chapters="Chapters" Sources="Sources"
             Intro="Zwarte en witte vakjes, letters die je moet zoeken, en een paar vakjes die alleen meehelpen. Een QR-code lijkt meer op een kruiswoordpuzzel dan je denkt. Alleen lost je telefoon hem in een oogwenk op." />
 
 @code {
+    private static readonly Source[] Sources =
+    [
+        new("Video", "How do QR codes actually work?", "Veritasium", "https://www.youtube.com/watch?v=w5ebcowAJD8",
+            "Dezelfde puzzel, vakje voor vakje uitgelegd. In het Engels."),
+        new("Artikel", "QR-code", "Wikipedia", "https://nl.wikipedia.org/wiki/QR-code",
+            "Van Denso Wave tot de versies en de foutcorrectie, in het Nederlands."),
+    ];
+
     private static readonly (string Level, string Name, string Share, bool Enough)[] Levels =
         [("L", "Laag", "7%", false), ("M", "Normaal", "15%", true), ("Q", "Hoog", "25%", true), ("H", "Hoogst", "30%", true)];
 

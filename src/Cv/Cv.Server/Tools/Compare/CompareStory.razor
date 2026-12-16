@@ -1,7 +1,17 @@
-<StoryFrame Slug="vergelijken" Title="Zoek niet de verschillen" Chapters="Chapters"
+<StoryFrame Slug="vergelijken" Title="Zoek niet de verschillen" Chapters="Chapters" Sources="Sources"
             Intro="In de krant staan twee plaatjes naast elkaar, en jij zoekt de tien verschillen. Je ogen springen heen en weer. Een computer lost die puzzel op door precies het omgekeerde te doen." />
 
 @code {
+    private static readonly Source[] Sources =
+    [
+        new("Artikel", "The Myers diff algorithm: part 1", "James Coglan", "https://blog.jcoglan.com/2017/02/12/the-myers-diff-algorithm-part-1/",
+            "Het rekenwerk achter git diff, stap voor stap getekend. In het Engels."),
+        new("Artikel", "Diff", "Wikipedia", "https://en.wikipedia.org/wiki/Diff",
+            "De geschiedenis van diff en de vormen waarin het verschil wordt opgeschreven. In het Engels."),
+        new("Strip", "Git", "xkcd 1597", "https://xkcd.com/1597/",
+            "Niemand begrijpt het, maar iedereen gebruikt het. In het Engels."),
+    ];
+
     private static readonly Part[] Parts =
     [
         new("header", "Kop", "diff --git a/tekst.txt b/tekst.txt\n--- a/tekst.txt\n+++ b/tekst.txt", "Om welk bestand het gaat. De a en de b staan voor oud en nieuw; het zijn geen echte mappen.", "\n"),

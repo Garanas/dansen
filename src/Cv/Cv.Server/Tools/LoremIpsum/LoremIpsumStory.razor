@@ -1,8 +1,18 @@
 @using System.Text.RegularExpressions
-<StoryFrame Slug="lorem-ipsum" Title="Een paspop voor letters" Chapters="Chapters"
+<StoryFrame Slug="lorem-ipsum" Title="Een paspop voor letters" Chapters="Chapters" Sources="Sources"
             Intro="Een kleermaker hangt een jas eerst op een paspop. Die staat stil, heeft geen mening en leidt niet af. Je kijkt alleen naar de jas. Lorem ipsum is zo’n paspop, maar dan voor een pagina." />
 
 @code {
+    private static readonly Source[] Sources =
+    [
+        new("Video", "The Lorem Ipsum Mystery", "Rabbit Hole", "https://www.youtube.com/watch?v=kL1PDqzqhM4",
+            "Een speurtocht naar waar de tekst vandaan komt, tot bij Cicero. In het Engels."),
+        new("Artikel", "Lorem ipsum", "Wikipedia", "https://nl.wikipedia.org/wiki/Lorem_ipsum",
+            "Kort en bondig: waar de tekst vandaan komt en wat er aan veranderd is."),
+        new("Bron", "De finibus bonorum et malorum, boek I", "Cicero, op The Latin Library", "https://www.thelatinlibrary.com/cicero/fin1.shtml",
+            "Het origineel. Zoek op ‘dolorem ipsum’ en vind de echte zin. In het Latijn."),
+    ];
+
     private static readonly Part[] Parts =
     [
         new("before", "Bladzijde 34", "Neque porro quisquam est, qui do", "In een uitgave uit 1914 staat dit onderaan de bladzijde. Het laatste woord is afgebroken: do-."),

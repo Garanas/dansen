@@ -2,11 +2,23 @@
 @* Rendered once the visit is known: its name lookup may take a moment, and Blazor draws once before it ends. *@
 @if (visit is not null)
 {
-    <StoryFrame Slug="mijn-ip" Title="Een afzender op elke envelop" Chapters="Chapters"
+    <StoryFrame Slug="mijn-ip" Title="Een afzender op elke envelop" Chapters="Chapters" Sources="Sources"
                 Intro="Alles wat je op internet doet, gaat in kleine pakketjes, en op elk pakketje staat een afzender. Anders kan er geen antwoord terugkomen. Wat staat er op jouw envelop, en wat zegt dat over jou?" />
 }
 
 @code {
+    private static readonly Source[] Sources =
+    [
+        new("Artikel", "Wat zijn persoonsgegevens?", "Autoriteit Persoonsgegevens", "https://autoriteitpersoonsgegevens.nl/themas/basis-avg/privacy-en-persoonsgegevens/wat-zijn-persoonsgegevens",
+            "Ook een IP-adres kan een persoonsgegeven zijn."),
+        new("Video", "IP Addresses and the Internet", "Computerphile", "https://www.youtube.com/watch?v=L6bDA5FK6gs",
+            "Wat een IP-adres is, waarom ze op raakten, en IPv6. In het Engels."),
+        new("Artikel", "HTTP headers", "MDN", "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers",
+            "Elke kopregel die je browser meestuurt, opgezocht. In het Engels."),
+        new("Strip", "Map of the Internet", "xkcd 195", "https://xkcd.com/195/",
+            "Alle IPv4-adressen op één kaart. In het Engels."),
+    ];
+
     // An address from the block that is set aside for examples (2001:db8::/32), so it belongs to nobody.
     private static readonly Part[] Parts =
     [

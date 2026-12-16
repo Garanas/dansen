@@ -1,7 +1,19 @@
-<StoryFrame Slug="gegevens" Title="Eén boodschappenlijstje, drie handschriften" Chapters="Chapters"
+<StoryFrame Slug="gegevens" Title="Eén boodschappenlijstje, drie handschriften" Chapters="Chapters" Sources="Sources"
             Intro="Zes appels, twee pakken melk en een brood. De een tekent er een tabelletje voor, de ander plakt overal etiketten op en de derde krabbelt een briefje. Ze komen met dezelfde tas thuis." />
 
 @code {
+    private static readonly Source[] Sources =
+    [
+        new("Artikel", "The yaml document from hell", "Ruud van Asseldonk", "https://ruuda.nl/2023/the-yaml-document-from-hell",
+            "De valkuilen van YAML, met het land Noorwegen dat ‘false’ wordt. In het Engels."),
+        new("Specificatie", "RFC 4180: Common Format and MIME Type for Comma-Separated Values (CSV) Files", "IETF", "https://www.rfc-editor.org/rfc/rfc4180.html",
+            "Het dichtst bij een officiële regel voor CSV, met aanhalingstekens en regels binnen een veld. In het Engels."),
+        new("Specificatie", "YAML Ain’t Markup Language (YAML™) version 1.2", "yaml.org", "https://yaml.org/spec/1.2.2/",
+            "De volledige specificatie. In het Engels."),
+        new("Strip", "Standards", "xkcd 927", "https://xkcd.com/927/",
+            "Hoe er steeds één standaard bij komt. In het Engels."),
+    ];
+
     private static readonly Part[] Parts =
     [
         new("comment", "Opmerking", "# voor zaterdag", "Na een hekje schrijf je iets voor mensen. De computer slaat het over. In JSON en CSV bestaat dit niet, dus bij omzetten raak je het kwijt.", "\n"),

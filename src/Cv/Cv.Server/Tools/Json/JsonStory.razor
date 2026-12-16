@@ -1,7 +1,15 @@
-<StoryFrame Slug="json" Title="Verhuizen met etiketten" Chapters="Chapters"
+<StoryFrame Slug="json" Title="Verhuizen met etiketten" Chapters="Chapters" Sources="Sources"
             Intro="Wie verhuist, schrijft op elke doos wat erin zit. Anders sta je straks in de badkamer met een broodrooster. Programma’s verhuizen de hele dag spullen naar elkaar, en ook zij plakken er etiketten op." />
 
 @code {
+    private static readonly Source[] Sources =
+    [
+        new("Specificatie", "Inleiding tot JSON", "json.org", "https://www.json.org/json-nl.html",
+            "De hele taal op één pagina, in plaatjes en in het Nederlands."),
+        new("Specificatie", "RFC 8259: The JavaScript Object Notation (JSON) Data Interchange Format", "IETF", "https://www.rfc-editor.org/rfc/rfc8259.html",
+            "De officiële norm. In het Engels."),
+    ];
+
     private static readonly Part[] Parts =
     [
         new("box", "Doos", "{", "Een accolade opent een doos waarin elk ding een naam heeft. Onderaan gaat hij met } weer dicht. Programmeurs noemen dit een object.", "\n  "),

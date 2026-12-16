@@ -1,7 +1,19 @@
-<StoryFrame Slug="coderen" Title="Inpakken voor een kieskeurige brievenbus" Chapters="Chapters"
+<StoryFrame Slug="coderen" Title="Inpakken voor een kieskeurige brievenbus" Chapters="Chapters" Sources="Sources"
             Intro="Een theepot past niet door de brievenbus. Haal je hem uit elkaar en stop je elk stukje in een envelop, dan lukt het wel, en aan de andere kant zet iemand hem weer in elkaar. Zo werkt coderen: de inhoud blijft gelijk, alleen de vorm verandert." />
 
 @code {
+    private static readonly Source[] Sources =
+    [
+        new("Video", "Base 64: The Reason Files Become Bigger in Emails", "Computerphile", "https://www.youtube.com/watch?v=zV-fR7xA4Hc",
+            "Waarom e-mail Base64 nodig had, en waarom drie bytes vier tekens worden. In het Engels."),
+        new("Specificatie", "RFC 4648: The Base16, Base32, and Base64 Data Encodings", "IETF", "https://www.rfc-editor.org/rfc/rfc4648.html",
+            "De norm, met de URL-veilige variant erbij. In het Engels."),
+        new("Artikel", "Percent-encoding", "MDN", "https://developer.mozilla.org/en-US/docs/Glossary/Percent-encoding",
+            "Kort en helder over de procenttekens in een URL. In het Engels."),
+        new("Strip", "Exploits of a Mom", "xkcd 327", "https://xkcd.com/327/",
+            "Little Bobby Tables: wat er gebeurt als je tekst niet inpakt. In het Engels."),
+    ];
+
     private static readonly Part[] Parts =
     [
         new("address", "Adres", "https://voorbeeld.nl/zoek?q=", "Hier doen de leestekens hun gewone werk. Het vraagteken zegt: nu komt er een vraag."),

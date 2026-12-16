@@ -1,7 +1,17 @@
-<StoryFrame Slug="unix-tijd" Title="Eén stopwatch voor de hele wereld" Chapters="Chapters"
+<StoryFrame Slug="unix-tijd" Title="Eén stopwatch voor de hele wereld" Chapters="Chapters" Sources="Sources"
             Intro="Als jij op oudejaarsavond de eerste vuurpijl afsteekt, zitten ze in New York nog aan het avondeten en in Tokio al aan het ontbijt. Hoe spreek je dan iets af dat overal op hetzelfde moment gebeurt?" />
 
 @code {
+    private static readonly Source[] Sources =
+    [
+        new("Video", "The Problem with Time & Timezones", "Computerphile", "https://www.youtube.com/watch?v=-5wpm-gesOY",
+            "Tom Scott over waarom je nooit zelf met tijdzones moet rekenen. In het Engels."),
+        new("Artikel", "Year 2038 problem", "Wikipedia", "https://en.wikipedia.org/wiki/Year_2038_problem",
+            "Waarom een teller van 32 bits op 19 januari 2038 opraakt. In het Engels."),
+        new("Strip", "ISO 8601", "xkcd 1179", "https://xkcd.com/1179/",
+            "Er is maar één goede manier om een datum te schrijven. In het Engels."),
+    ];
+
     // The worked example everywhere: 16 December 2026, 09:00 UTC = 1797411600.
     private static readonly Part[] Parts =
     [

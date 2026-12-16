@@ -1,7 +1,15 @@
-<StoryFrame Slug="ico" Title="Eén pak, in alle maten" Chapters="Chapters"
+<StoryFrame Slug="ico" Title="Eén pak, in alle maten" Chapters="Chapters" Sources="Sources"
             Intro="In een kledingwinkel hangt hetzelfde pak in maat 46, 50 en 54. Je pakt de maat die past. Een .ico werkt net zo: één icoon, een rek vol maten, en een kaartje aan elk hangertje." />
 
 @code {
+    private static readonly Source[] Sources =
+    [
+        new("Artikel", "How to Favicon in 2026: Three files that fit most needs", "Evil Martians", "https://evilmartians.com/chronicles/how-to-favicon-in-2021-six-files-that-fit-most-needs",
+            "Welke bestanden je echt nodig hebt, en welke niet meer. In het Engels."),
+        new("Artikel", "Favicon", "Wikipedia", "https://en.wikipedia.org/wiki/Favicon",
+            "De geschiedenis, van Internet Explorer 5 tot het icoon op je beginscherm. In het Engels."),
+    ];
+
     private static readonly (int Size, string Who)[] Askers =
     [
         (16, "Een tabblad"), (32, "Een tabblad op een scherp scherm"), (24, "De taakbalk van Windows"), (48, "Het bureaublad"), (256, "Extra grote pictogrammen"),

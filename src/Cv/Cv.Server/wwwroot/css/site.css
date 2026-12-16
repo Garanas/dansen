@@ -1296,6 +1296,29 @@ noscript .callout {
 .chapter .card {
   font-size: 15px;
 }
+.sources {
+  grid-column: 2;
+  margin-top: 16px;
+}
+.sources h3 {
+  font-size: 20px;
+}
+.sources ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+.sources a {
+  display: grid;
+  gap: 4px;
+  height: 100%;
+  color: inherit;
+  text-decoration: none;
+}
+.sources b {
+  color: var(--th-primary);
+}
 .chapter a:not(.btn) {
   color: var(--th-primary);
   text-underline-offset: 3px;
@@ -1327,6 +1350,9 @@ noscript .callout {
   }
   .chapter-list {
     display: none;
+  }
+  .sources {
+    grid-column: 1;
   }
 }
 

@@ -1,7 +1,19 @@
-<StoryFrame Slug="uuid" Title="Een nummer zonder loket" Chapters="Chapters"
+<StoryFrame Slug="uuid" Title="Een nummer zonder loket" Chapters="Chapters" Sources="Sources"
             Intro="Bij de bakker trek je een nummertje, zodat niemand hetzelfde heeft. Maar wat als er geen apparaat hangt, en er wereldwijd miljoenen klanten tegelijk binnenkomen?" />
 
 @code {
+    private static readonly Source[] Sources =
+    [
+        new("Specificatie", "RFC 9562: Universally Unique IDentifiers (UUIDs)", "IETF", "https://www.rfc-editor.org/rfc/rfc9562.html",
+            "De norm van 2024, met versie 4 en versie 7. In het Engels."),
+        new("Artikel", "Universally unique identifier", "Wikipedia", "https://nl.wikipedia.org/wiki/Universally_unique_identifier",
+            "Een rustige inleiding over de soorten UUID’s."),
+        new("Artikel", "Verjaardagenparadox", "Wikipedia", "https://nl.wikipedia.org/wiki/Verjaardagenparadox",
+            "Dezelfde rekensom die zegt hoe klein de kans is dat twee UUID’s gelijk zijn."),
+        new("Strip", "Random Number", "xkcd 221", "https://xkcd.com/221/",
+            "Gekozen met een eerlijke dobbelsteen. In het Engels."),
+    ];
+
     private static readonly Part[] Parts =
     [
         new("start", "Begin", "3f9a1c5e-7b42", "Bij versie 4 is dit stuk puur toeval. Kies je hierboven versie 7, dan staat hier de tijd.", "-"),

@@ -1,4 +1,4 @@
-@* The explanation below a tool: a title, a promise, and numbered chapters with a list of them beside it. *@
+@* The explanation below a tool: a title, a promise, numbered chapters with a list of them beside it, and where to learn more. *@
 <section class="story" aria-labelledby="verhaal">
     <header>
         <h2 id="verhaal">@Title</h2>
@@ -19,6 +19,24 @@
             </section>
         }
     </div>
+    @if (Sources.Count > 0)
+    {
+        <aside class="sources" aria-labelledby="bronnen">
+            <h3 id="bronnen">Verder kijken en lezen</h3>
+            <ul>
+                @foreach (Source source in Sources)
+                {
+                    <li>
+                        <a class="card" href="@source.Url" rel="noopener external">
+                            <span class="small faint">@source.Kind · @source.By</span>
+                            <b>@source.Title</b>
+                            <span class="muted small">@source.Note</span>
+                        </a>
+                    </li>
+                }
+            </ul>
+        </aside>
+    }
 </section>
 
 @code {
@@ -26,4 +44,6 @@
     [Parameter, EditorRequired] public string Title { get; set; } = "";
     [Parameter, EditorRequired] public string Intro { get; set; } = "";
     [Parameter, EditorRequired] public IReadOnlyList<Chapter> Chapters { get; set; } = [];
+    /// <summary>Other people's videos and articles on the subject, shown after the chapters.</summary>
+    [Parameter] public IReadOnlyList<Source> Sources { get; set; } = [];
 }
