@@ -1,12 +1,12 @@
-using System.Text;
 using DanceVisualiser.Choreography.Api;
 using DanceVisualiser.Choreography.Model;
 using DanceVisualiser.Server.Data;
 using Microsoft.EntityFrameworkCore;
+using Sites.Server;
 
 namespace DanceVisualiser.Server.Api;
 
-/// <summary>The diary (moments), the places on the map, the profile and the photos: anyone may read, only the
+/// <summary>The diary (moments), the places on the map and the profile: anyone may read, only the
 /// administrator may change them.</summary>
 internal static class DiaryEndpoints
 {
@@ -28,37 +28,6 @@ internal static class DiaryEndpoints
 
         app.MapGet(ApiRoutes.Profile.Base, async (DanceDb db, CancellationToken ct) =>
             Results.Ok((await db.Profiles.AsNoTracking().OrderBy(p => p.Id).FirstOrDefaultAsync(ct))?.ToDto() ?? ProfileDto.Empty));
-
-        // A photo's name is random and never reused, so the browser may keep it for good.
-        app.MapGet(ApiRoutes.Photos.ByName, (string name, PhotoStore photos, HttpContext context) =>
-        {
-            if (photos.Find(name) is not string path)
-            {
-                return Results.NotFound();
-            }
-
-            context.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
-            return Results.File(path, PhotoStore.ContentType(name));
-        });
-
-        // Older photos have no small version: then the photo itself, kept only a day so a small version
-        // made later is still picked up.
-        app.MapGet(ApiRoutes.Photos.SmallByName, (string name, PhotoStore photos, HttpContext context) =>
-        {
-            if (photos.FindSmall(name) is string small)
-            {
-                context.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
-                return Results.File(small, PhotoStore.ContentType(small));
-            }
-
-            if (photos.Find(name) is not string path)
-            {
-                return Results.NotFound();
-            }
-
-            context.Response.Headers.CacheControl = "public, max-age=86400";
-            return Results.File(path, PhotoStore.ContentType(name));
-        });
 
         RouteGroupBuilder admin = app.MapGroup("").RequireAuthorization();
 
@@ -203,39 +172,6 @@ internal static class DiaryEndpoints
             await ForgetPhoto(oldPhoto, db, photos, ct);
             return Results.Ok(profile.ToDto());
         });
-
-        // The body is the image itself (image/jpeg, image/png or image/webp), not a form: a JSON-only API
-        // keeps its SameSite and preflight protection, and no form parsing is needed.
-        admin.MapPost(ApiRoutes.Photos.Base, async (HttpRequest request, PhotoStore photos, CancellationToken ct) =>
-        {
-            if (request.ContentType is not ("image/jpeg" or "image/png" or "image/webp"))
-            {
-                return LessonEndpoints.Refuse("Stuur de foto als JPEG, PNG of WebP.", "photo");
-            }
-
-            (string? name, string? problem) = await photos.SaveAsync(request.Body, ct);
-            return name is null
-                ? LessonEndpoints.Refuse(problem!, "photo")
-                : Results.Created(ApiRoutes.Photos.For(name), new PhotoDto(name));
-        });
-
-        admin.MapPost(ApiRoutes.Photos.SmallByName, async (string name, HttpRequest request, PhotoStore photos, CancellationToken ct) =>
-        {
-            if (photos.Find(name) is null)
-            {
-                return Results.NotFound();
-            }
-
-            if (request.ContentType is not ("image/jpeg" or "image/png" or "image/webp"))
-            {
-                return LessonEndpoints.Refuse("Stuur de foto als JPEG, PNG of WebP.", "photo");
-            }
-
-            string? problem = await photos.SaveSmallAsync(name, request.Body, ct);
-            return problem is null
-                ? Results.Created(ApiRoutes.Photos.SmallFor(name), new PhotoDto(name))
-                : LessonEndpoints.Refuse(problem, "photo");
-        });
     }
 
     private static void Apply(Moment moment, MomentInput input)
@@ -277,7 +213,7 @@ internal static class DiaryEndpoints
     /// <summary>"2026-12-05-mijn-eerste-salsafeest", with -2, -3 … when taken.</summary>
     private static async Task<string> UniqueSlug(DanceDb db, DateOnly date, string title, CancellationToken ct)
     {
-        string words = Slugify(title);
+        string words = Slug.From(title);
         string slug = $"{date:yyyy-MM-dd}{(words.Length == 0 ? "" : "-" + words)}";
         string candidate = slug;
         for (int n = 2; await db.Moments.AnyAsync(m => m.Slug == candidate, ct); n++)
@@ -286,39 +222,6 @@ internal static class DiaryEndpoints
         }
 
         return candidate;
-    }
-
-    /// <summary>Lower case letters and digits joined by hyphens; Dutch accents dropped (é → e), without
-    /// Unicode normalization, which an invariant-globalization container may lack.</summary>
-    internal static string Slugify(string title)
-    {
-        StringBuilder slug = new();
-        foreach (char c in title.Trim().ToLowerInvariant())
-        {
-            char plain = c switch
-            {
-                'à' or 'á' or 'â' or 'ä' or 'ã' or 'å' => 'a',
-                'è' or 'é' or 'ê' or 'ë' => 'e',
-                'ì' or 'í' or 'î' or 'ï' => 'i',
-                'ò' or 'ó' or 'ô' or 'ö' or 'õ' => 'o',
-                'ù' or 'ú' or 'û' or 'ü' => 'u',
-                'ç' => 'c',
-                'ñ' => 'n',
-                'ÿ' => 'y',
-                _ => c,
-            };
-            if (plain is >= 'a' and <= 'z' or >= '0' and <= '9')
-            {
-                slug.Append(plain);
-            }
-            else if (slug.Length > 0 && slug[^1] != '-')
-            {
-                slug.Append('-');
-            }
-        }
-
-        string result = slug.ToString().Trim('-');
-        return result.Length <= 60 ? result : result[..60].TrimEnd('-');
     }
 
     private static string? NoneIfEmpty(string? text) => string.IsNullOrEmpty(text) ? null : text;

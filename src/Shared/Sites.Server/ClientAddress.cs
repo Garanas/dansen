@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Sockets;
 
-namespace DanceVisualiser.Server;
+namespace Sites.Server;
 
 /// <summary>Who is knocking, for the sign-in rate limit.</summary>
 public static class ClientAddress

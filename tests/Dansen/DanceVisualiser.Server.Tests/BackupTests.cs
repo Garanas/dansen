@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
+using Sites.Server;
 
 namespace DanceVisualiser.Server.Tests;
 
@@ -47,9 +48,9 @@ public sealed class BackupTests
         await db.SaveChangesAsync();
 
         string folder = Path.Combine(dataPath, "backups");
-        string? made = await DatabaseBackup.MakeAsync(db, folder, new DateOnly(2026, 12, 6), CancellationToken.None);
+        string? made = await DatabaseBackup.MakeAsync(db, folder, "dansen", new DateOnly(2026, 12, 6), CancellationToken.None);
         Assert.AreEqual(Path.Combine(folder, "dansen-2026-12-06.db"), made);
-        Assert.IsNull(await DatabaseBackup.MakeAsync(db, folder, new DateOnly(2026, 12, 6), CancellationToken.None), "one copy a day");
+        Assert.IsNull(await DatabaseBackup.MakeAsync(db, folder, "dansen", new DateOnly(2026, 12, 6), CancellationToken.None), "one copy a day");
 
         using SqliteConnection copy = new($"Data Source={made};Mode=ReadOnly;Pooling=False");
         copy.Open();
@@ -67,7 +68,7 @@ public sealed class BackupTests
 
         for (int day = 1; day <= DatabaseBackup.Keep + 3; day++)
         {
-            await DatabaseBackup.MakeAsync(db, folder, new DateOnly(2026, 11, day), CancellationToken.None);
+            await DatabaseBackup.MakeAsync(db, folder, "dansen", new DateOnly(2026, 11, day), CancellationToken.None);
         }
 
         string[] kept = [.. Directory.GetFiles(folder).Select(Path.GetFileName).Order(StringComparer.Ordinal)!];

@@ -1,5 +1,6 @@
 using DanceVisualiser.Choreography.Api;
 using Microsoft.EntityFrameworkCore;
+using Sites.Server;
 
 namespace DanceVisualiser.Server.Data;
 
@@ -287,5 +288,5 @@ public sealed class Profile
 /// a search engine or a feed reader never, not in a list, a feed, the sitemap or at its own address.</summary>
 public static class Visibility
 {
-    public static bool SeesDrafts(this HttpContext context) => context.User.IsInRole(DanceVisualiser.Server.Api.AuthEndpoints.AdminRole);
+    public static bool SeesDrafts(this HttpContext context) => context.User.IsInRole(AuthEndpoints.AdminRole);
 }

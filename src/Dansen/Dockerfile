@@ -10,12 +10,15 @@ WORKDIR /src
 
 # Restore first, from the project files only, so the layer is reused while only code changes.
 COPY global.json Directory.Packages.props Directory.Build.props ./
+COPY src/Shared/Sites.Api/Sites.Api.csproj src/Shared/Sites.Api/
+COPY src/Shared/Sites.Server/Sites.Server.csproj src/Shared/Sites.Server/
 COPY src/Dansen/DanceVisualiser.Choreography/DanceVisualiser.Choreography.csproj src/Dansen/DanceVisualiser.Choreography/
 COPY src/Dansen/DanceVisualiser.Viewer/DanceVisualiser.Viewer.csproj src/Dansen/DanceVisualiser.Viewer/
 COPY src/Dansen/DanceVisualiser.Server/DanceVisualiser.Server.csproj src/Dansen/DanceVisualiser.Server/
 RUN dotnet restore src/Dansen/DanceVisualiser.Server/DanceVisualiser.Server.csproj
 
 # The committed wwwroot/css/app.css is used: the Tailwind CLI is not in the build context.
+COPY src/Shared/ src/Shared/
 COPY src/Dansen/DanceVisualiser.Choreography/ src/Dansen/DanceVisualiser.Choreography/
 COPY src/Dansen/DanceVisualiser.Viewer/ src/Dansen/DanceVisualiser.Viewer/
 COPY src/Dansen/DanceVisualiser.Server/ src/Dansen/DanceVisualiser.Server/

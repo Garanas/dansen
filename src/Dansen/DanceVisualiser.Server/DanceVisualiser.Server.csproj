@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\DanceVisualiser.Viewer\DanceVisualiser.Viewer.csproj" />
+    <ProjectReference Include="..\..\Shared\Sites.Server\Sites.Server.csproj" />
     <ProjectReference Include="..\DanceVisualiser.Choreography\DanceVisualiser.Choreography.csproj" />
   </ItemGroup>
 

@@ -2,6 +2,7 @@ using DanceVisualiser.Choreography.Api;
 using DanceVisualiser.Choreography.Model;
 using DanceVisualiser.Server.Data;
 using Microsoft.EntityFrameworkCore;
+using Sites.Server;
 
 namespace DanceVisualiser.Server.Api;
 

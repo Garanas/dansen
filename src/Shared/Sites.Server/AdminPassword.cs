@@ -1,19 +1,16 @@
 using System.Security.Cryptography;
 using System.Text;
 
-namespace DanceVisualiser.Server;
+namespace Sites.Server;
 
 /// <summary>The administrator's password, stored as a PBKDF2 hash in the setting Admin:PasswordHash
 /// (on the VPS: ADMIN__PASSWORDHASH in /opt/vault/.env). Make one with
-/// <c>dotnet run --project src/Dansen/DanceVisualiser.Server -- hash-password</c>.</summary>
+/// <c>dotnet run --project src/&lt;Site&gt;/&lt;Server&gt; -- hash-password</c>.</summary>
 /// <remarks>Format: <c>pbkdf2-sha256$&lt;iterations&gt;$&lt;salt, base64&gt;$&lt;hash, base64&gt;</c>.</remarks>
 public static class AdminPassword
 {
     private const string Scheme = "pbkdf2-sha256";
     private const int Iterations = 210_000;
-
-    /// <summary>The documented password of Development (appsettings.Development.json); refused elsewhere.</summary>
-    public const string DevelopmentPassword = "oefenen-thuis";
 
     public static string Hash(string password)
     {

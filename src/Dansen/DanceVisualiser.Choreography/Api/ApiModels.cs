@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using DanceVisualiser.Choreography.Engine;
 using DanceVisualiser.Choreography.Model;
+using Sites.Api;
 
 namespace DanceVisualiser.Choreography.Api;
 
@@ -124,16 +125,6 @@ public sealed record ProfileDto(string Name, string Headline, string Intro, IRea
     [JsonIgnore]
     public bool IsEmpty => Name.Length == 0 && Headline.Length == 0 && Intro.Length == 0;
 }
-
-/// <summary>An uploaded photo: its name, served at api/photos/{name}.</summary>
-public sealed record PhotoDto(string Name);
-
-public sealed record LoginInput(string Password);
-
-public sealed record SessionDto(bool IsAdmin, bool LoginAvailable);
-
-/// <summary>A refused edit: the field and what is wrong, in Dutch.</summary>
-public sealed record ProblemDto(string Message, IReadOnlyDictionary<string, string>? Fields = null);
 
 /// <summary>A piece of a timeline for the canvas (wwwroot/js/stage.js): what was added since the previous piece.</summary>
 public sealed record TimelineChunk(

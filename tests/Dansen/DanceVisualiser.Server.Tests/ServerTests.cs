@@ -5,6 +5,8 @@ using DanceVisualiser.Server;
 using DanceVisualiser.Server.Api;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Sites.Api;
+using Sites.Server;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -435,7 +437,7 @@ public sealed class ServerTests
 
     [TestMethod]
     public void SlugsAreLowerCaseWordsWithoutAccents() =>
-        Assert.AreEqual("een-cafe-s-avonds-en-n-draai", DanceVisualiser.Server.Api.DiaryEndpoints.Slugify("  Eén café 's avonds, en ñ draai! "));
+        Assert.AreEqual("een-cafe-s-avonds-en-n-draai", Slug.From("  Eén café 's avonds, en ñ draai! "));
 
     private static ByteArrayContent Image(byte[] bytes, string type)
     {
