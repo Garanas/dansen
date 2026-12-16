@@ -1,0 +1,23 @@
+@* Filling something in. One column, the buttons stay in view at the bottom. Group the fields in cards. *@
+<form class="page-design canvas" @onsubmit="OnSubmit" @onsubmit:preventDefault novalidate>
+    @Crumbs
+    <header class="page-head">
+        <h1>@Title</h1>
+        @if (Lead is not null)
+        {
+            <p class="lead">@Lead</p>
+        }
+    </header>
+    @ChildContent
+    <div class="form-actions">@Actions</div>
+</form>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string? Lead { get; set; }
+    [Parameter] public RenderFragment? Crumbs { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    /// <summary>The main button first.</summary>
+    [Parameter, EditorRequired] public RenderFragment? Actions { get; set; }
+    [Parameter] public EventCallback OnSubmit { get; set; }
+}

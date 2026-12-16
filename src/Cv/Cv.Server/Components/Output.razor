@@ -1,0 +1,14 @@
+@* A result of a tool, with a button that copies it. Scripts fill the element with this id. *@
+<div class="stack output-block">
+    <div class="row between">
+        <span class="label">@Label</span>
+        <button class="btn compact" type="button" data-copy="@Id" aria-label="Kopieer: @Label">Kopieer</button>
+    </div>
+    <output class="output" id="@Id">@ChildContent</output>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

@@ -1,0 +1,9 @@
+/* A proposal for the guitar site: ochre. Moves to the site's own Styles/accent.css when that site exists. */
+[data-site=gitaar] {
+  --th-primary: #8f5f12; --th-primary-strong: #744c0c; --th-on-primary: #ffffff;
+  --th-soft: #f7ead2; --th-soft-ink: #744c0c;
+}
+[data-mode=dark][data-site=gitaar], [data-mode=dark] [data-site=gitaar] {
+  --th-primary: #e0ad5a; --th-primary-strong: #ebc17c; --th-on-primary: #271a04;
+  --th-soft: #3a2e17; --th-soft-ink: #efcd92;
+}

@@ -1,0 +1,115 @@
+<StoryFrame Slug="jwt" Title="Een polsbandje met een stempel" Chapters="Chapters"
+            Intro="Bij de ingang van een festival laat je één keer je kaartje zien. Daarna draag je een bandje, en is een blik op je pols genoeg. Een JWT is zo’n bandje, maar dan voor websites." />
+
+@code {
+    private static readonly Part[] Parts =
+    [
+        new("header", "Kop", "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9", "Uitgepakt staat er {\"alg\":\"HS256\",\"typ\":\"JWT\"}. De kop vertelt met welk soort stempel het bandje is gemaakt.", "."),
+        new("payload", "Inhoud", "eyJzdWIiOiI0MiIsIm5hYW0iOiJKaXAiLCJyb2wiOiJiZXpvZWtlciJ9", "Uitgepakt staat er {\"sub\":\"42\",\"naam\":\"Jip\",\"rol\":\"bezoeker\"}. Elk gegeven heet een claim: iets wat het bandje over jou beweert.", "."),
+        new("signature", "Handtekening", "20o0ynHV-9VfEO7L9CVEennl3rqbS4ooG7TmMNJ6Fg8", "De stempel. Die is uitgerekend uit de kop, de inhoud en een geheime sleutel. Lezen kun je hem niet, narekenen wel, als je de sleutel hebt."),
+    ];
+
+    private static readonly Chapter[] Chapters =
+    [
+        new("ingang", "Eén keer in de rij", @<text>
+            <p>
+                Een website is vergeetachtig. Elke klik is een nieuw bezoek, en bij elk bezoek moet je weer laten zien wie je
+                bent. Je wachtwoord steeds opnieuw typen wil niemand. Er zijn twee bekende oplossingen.
+            </p>
+            <div class="compare">
+                <div class="card">
+                    <h4>De gastenlijst</h4>
+                    <p>Je krijgt een nummer. Bij elke deur zoekt iemand dat nummer op in een lijst. Dat heet een sessie.</p>
+                </div>
+                <div class="card">
+                    <h4>Het bandje</h4>
+                    <p>Alles wat de deur moet weten staat op je pols, met een stempel erbij. Niemand hoeft iets op te zoeken.</p>
+                </div>
+            </div>
+            <p>
+                Een <strong>JWT</strong>, voluit JSON Web Token, is het bandje. Je browser of app laat het bij elk verzoek
+                zien. Handig als er veel deuren zijn die niet allemaal bij dezelfde lijst kunnen.
+            </p>
+        </text>),
+        new("drie-delen", "Wat er op je bandje staat", @<text>
+            <p>Dit is de token uit de tool hierboven. Hij heeft drie delen, met punten ertussen. <strong>Kies een onderdeel.</strong></p>
+            <Anatomy Label="Een JWT in drie onderdelen" Parts="Parts" />
+            <p>
+                De kop en de inhoud zien er geheim uit, maar ze zijn alleen <a href="/tools/coderen">ingepakt in Base64url</a>.
+                Daarom beginnen ze zo vaak met <code>eyJ</code>: dat is <code>{"</code> met een letter erachter, in die verpakking. Wie je bandje ziet,
+                kan het lezen.
+            </p>
+        </text>),
+        new("stempel", "Knoei er eens mee", @<text>
+            <p>
+                Als iedereen het kan lezen, kan iedereen het dan ook veranderen? Ja. Maar dan klopt de stempel niet meer. Geef
+                Jip maar eens een andere rol.
+            </p>
+            <div class="card">
+                <div class="wristband">
+                    <span><small>naam</small><b>Jip</b></span>
+                    <span><small>rol</small><b id="band-role">bezoeker</b></span>
+                    <span class="stamp"><small>stempel</small><b id="band-stamp">g3EIsUVM</b></span>
+                </div>
+                <label class="field">
+                    <span>Rol op het bandje</span>
+                    <select class="input" id="role" autocomplete="off">
+                        <option>bezoeker</option>
+                        <option>artiest</option>
+                        <option>beheerder</option>
+                    </select>
+                </label>
+                <dl class="facts-list">
+                    <dt>Op het bandje</dt><dd id="stamp-on">g3EIsUVM9wkTt4Pee-3-jzk-OaZ0P2QQLdfRhsfYpfY</dd>
+                    <dt>De deur rekent uit</dt><dd id="stamp-due">g3EIsUVM9wkTt4Pee-3-jzk-OaZ0P2QQLdfRhsfYpfY</dd>
+                </dl>
+                <p class="verdict ok" id="door" aria-live="polite">De stempels zijn gelijk. Loop maar door, bezoeker.</p>
+                <div class="forge">
+                    <label class="field">
+                        <span>Stempel zelf, met deze sleutel</span>
+                        <input class="input mono" id="guess" value="geheim" autocomplete="off" autocapitalize="off" spellcheck="false" />
+                    </label>
+                    <button class="btn primary" type="button" id="forge">Zet een stempel</button>
+                </div>
+            </div>
+            <p>
+                Dit is geen toneel: je browser rekent echt met <strong>HMAC-SHA256</strong>. In de kop van een token heet dat <code>HS256</code>.
+                Eén letter anders geeft een totaal andere stempel. Je kunt er zelf een zetten, maar zonder de juiste sleutel
+                komt er iets anders uit dan bij de deur.
+            </p>
+            <p>
+                De sleutel van dit verzonnen festival is <code class="festival-key">tent-14-blauw</code>. Vul hem in en zet opnieuw een stempel.
+                Wie de sleutel heeft, mag zichzelf alles noemen. Daarom blijft hij op de server, en is een echte sleutel
+                voor HS256 minstens 32 willekeurige bytes lang.
+            </p>
+        </text>),
+        new("houdbaar", "Een bandje knip je niet op afstand door", @<text>
+            <p>
+                Verlies je je bandje, dan kan de vinder ermee naar binnen. De deur kijkt alleen naar de stempel, en die klopt.
+                Daarom staat er een eindtijd op: <code>exp</code>. Hoe lang zou jij hem geldig laten?
+            </p>
+            <div class="card">
+                <label class="field">
+                    <span>Zo lang is een bandje geldig</span>
+                    <input type="range" id="lifetime" min="0" max="6" step="1" value="1" aria-describedby="lifetime-name" />
+                </label>
+                <p><b class="big" id="lifetime-name">15 minuten</b></p>
+                <div class="compare">
+                    <div><h4>De vinder</h4><p id="lifetime-finder">kan er hoogstens 15 minuten mee rondlopen.</p></div>
+                    <div><h4>Jij</h4><p id="lifetime-owner">hebt op een werkdag van acht uur 32 bandjes nodig.</p></div>
+                </div>
+            </div>
+            <p>
+                Dat wisselen hoef je niet zelf te doen. Veel apps bewaren een tweede token, de <em>refresh token</em>, en halen
+                daarmee ongemerkt een nieuw bandje. Die tweede kan de server wel op een lijst zetten en intrekken.
+                <span id="own-lifetime"></span>
+            </p>
+            <p class="callout">
+                Zet nooit een geheim in een token, en houd hem kort geldig. Controleer op je server altijd de stempel én de
+                eindtijd, en bepaal daar zelf welk soort stempel mag: geloof de kop niet op zijn woord. Plak ook geen echte
+                token van je werk in een willekeurige website. Hier blijft hij in je browser, maar dat kun je aan een pagina
+                niet zien.
+            </p>
+        </text>),
+    ];
+}

@@ -1,0 +1,14 @@
+@* The heading of one chapter of a long article; Id is what the table of contents links to. Its text follows it. *@
+<header class="chapter" id="@Id">
+    @if (Number is not null)
+    {
+        <span>@Number</span>
+    }
+    <h2>@Title</h2>
+</header>
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string? Number { get; set; }
+}

@@ -1,0 +1,19 @@
+@* A message in the page. It stays until it no longer holds; nothing here disappears by itself. *@
+<div class="notice @Kind.ToString().ToLowerInvariant()" role="@(Kind == NoticeKind.Danger ? "alert" : "status")">
+    <Icon Name="@(Kind switch { NoticeKind.Ok => "vink", NoticeKind.Info => "info", _ => "let-op" })" />
+    <div>
+        @if (Title is not null)
+        {
+            <b>@Title</b>
+        }
+        @ChildContent
+    </div>
+    @Action
+</div>
+
+@code {
+    [Parameter] public NoticeKind Kind { get; set; }
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? Action { get; set; }
+}

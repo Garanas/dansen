@@ -1,0 +1,40 @@
+<ArticlePage Eyebrow="Uitleg" Title="Zo lees je een akkoordenschema" Lead="Zes lijnen, een paar bolletjes en wat cijfers. Na deze pagina kun je elk schema lezen." Toc="Contents">
+    <Picture>
+        <dl class="stats"><div><dt>snaren</dt><dd>6</dd></div><div><dt>vingers</dt><dd>4</dd></div><div><dt>tekens om te kennen</dt><dd>3</dd></div></dl>
+    </Picture>
+    <ChildContent>
+        <Chapter Id="snaren" Number="1" Title="De lijnen zijn snaren" />
+        <p>Houd de gitaar rechtop voor je, met de hals omhoog. Dat is wat je ziet. De linkerlijn is de dikste snaar, de lage E.</p>
+        <p>De dwarslijnen zijn de frets: de metalen staafjes op de hals. De bovenste, dikke lijn is de topkam.</p>
+        <p class="callout">Links op papier is de <b>dikste</b> snaar.</p>
+
+        <Chapter Id="vingers" Number="2" Title="De bolletjes zijn vingers" />
+        <p>Een bolletje staat tussen twee frets. Daar druk je de snaar in, net achter de fret. Het cijfer zegt met welke vinger.</p>
+        <Breakout>
+            <div class="data-box"><table class="data as-list">
+                <thead><tr><th>Cijfer</th><th>Vinger</th><th>Vaak voor</th></tr></thead>
+                <tbody>
+                    <tr><th scope="row">1</th><td data-label="Vinger">Wijsvinger</td><td data-label="Vaak voor">De eerste fret, en barrégrepen</td></tr>
+                    <tr><th scope="row">2</th><td data-label="Vinger">Middelvinger</td><td data-label="Vaak voor">De tweede fret</td></tr>
+                    <tr><th scope="row">3</th><td data-label="Vinger">Ringvinger</td><td data-label="Vaak voor">De derde fret</td></tr>
+                    <tr><th scope="row">4</th><td data-label="Vinger">Pink</td><td data-label="Vaak voor">Wat de rest niet haalt</td></tr>
+                </tbody>
+            </table></div>
+        </Breakout>
+
+        <Chapter Id="boven" Number="3" Title="Kruisjes en rondjes" />
+        <p>Boven de topkam staat wat je met de andere snaren doet. Een rondje klinkt mee zonder vinger, een kruisje sla je niet aan.</p>
+        <ol class="how-to">
+            <li><b>Zet je vingers neer</b><p class="muted">Eerst de laagste snaar.</p></li>
+            <li><b>Sla de snaren één voor één aan</b><p class="muted">Zo hoor je welke nog dof klinkt.</p></li>
+            <li><b>Laat los en probeer opnieuw</b><p class="muted">Het loslaten is de helft van de oefening.</p></li>
+        </ol>
+
+        <Chapter Id="verder" Number="4" Title="En nu verder" />
+        <p>Begin met Em: twee vingers, zes snaren. Daarna zijn G en D de logische volgende stap.</p>
+    </ChildContent>
+</ArticlePage>
+
+@code {
+    private static readonly TocItem[] Contents = [new("snaren", "De lijnen zijn snaren"), new("vingers", "De bolletjes zijn vingers"), new("boven", "Kruisjes en rondjes"), new("verder", "En nu verder")];
+}

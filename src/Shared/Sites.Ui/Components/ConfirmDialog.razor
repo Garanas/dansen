@@ -1,0 +1,37 @@
+@* Asks before something that cannot be undone: if (await confirm.AskAsync()) … The button says what happens. *@
+<DialogBox @ref="box" Title="@Title" OnClose="() => Answer(false)">
+    <ChildContent><p class="muted">@ChildContent</p></ChildContent>
+    <Actions>
+        <button type="button" class="btn-secondary" @onclick="() => box.CloseAsync()">Annuleren</button>
+        <button type="button" class="btn-danger" @onclick="ConfirmAsync">@Confirm</button>
+    </Actions>
+</DialogBox>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public string Confirm { get; set; } = "";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private DialogBox box = default!;
+    private TaskCompletionSource<bool>? answer;
+
+    public async Task<bool> AskAsync()
+    {
+        Answer(false);
+        TaskCompletionSource<bool> asked = answer = new();
+        await box.OpenAsync();
+        return await asked.Task;
+    }
+
+    private async Task ConfirmAsync()
+    {
+        Answer(true);
+        await box.CloseAsync();
+    }
+
+    private void Answer(bool yes)
+    {
+        answer?.TrySetResult(yes);
+        answer = null;
+    }
+}

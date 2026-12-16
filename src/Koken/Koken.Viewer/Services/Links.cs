@@ -9,6 +9,15 @@ public static class Links
     public const string AdminIngredients = "beheer/ingredienten";
     public const string NewRecipe = "beheer/recepten/nieuw";
 
+    public const string List = "lijst";
+    public const string ShareList = "lijst/delen";
+
+    /// <summary>Where a shared list is received; the list itself (<see cref="Koken.Recipes.ListCode"/>) follows the #.</summary>
+    public const string ReceiveList = "lijst/ontvangen";
+
+    /// <summary>A recipe opened from the shopping list: it shows the way back.</summary>
+    public static string RecipeFromList(string slug) => $"{Recipe(slug)}?van=lijst";
+
     public static string Recipe(string slug) => $"recepten/{Uri.EscapeDataString(slug)}";
 
     public static string EditRecipe(int id) => $"beheer/recepten/{id}";

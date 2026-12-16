@@ -1,0 +1,27 @@
+<div class="stack">
+    <label class="field">
+        <span>Tekst</span>
+        <textarea class="input mono" id="text" rows="4" spellcheck="false">test</textarea>
+    </label>
+    <label class="field"><span>Of een bestand</span><input class="input" type="file" id="file" /></label>
+    <div id="file-chosen" hidden><button class="btn compact" type="button" id="drop-file">Bestand weghalen</button></div>
+    <label class="field">
+        <span>Methode</span>
+        <select class="input" id="method">
+            <option value="SHA-256">SHA-256</option>
+            <option value="SHA-384">SHA-384</option>
+            <option value="SHA-512">SHA-512</option>
+            <option value="SHA-1">SHA-1, verouderd</option>
+        </select>
+    </label>
+</div>
+<div class="stack">
+    <Output Id="hash" Label="Hash" />
+    <p class="small muted" id="source"></p>
+    <p class="error" id="hash-error" role="alert" hidden></p>
+    <label class="field">
+        <span>Vergelijk met</span>
+        <input class="input mono" id="expected" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Plak hier de hash die het moet zijn" />
+    </label>
+    <p class="small" id="verdict" role="status"></p>
+</div>

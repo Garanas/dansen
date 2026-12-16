@@ -1,0 +1,55 @@
+@page "/lijst/delen"
+@using Net.Codecrete.QrCodeGenerator
+@inject ListService Lists
+@inject NavigationManager Nav
+
+@* The whole list in one code: no server, no account. The other phone gets a copy. *@
+<PageTitle>Lijst delen · Koken</PageTitle>
+<section class="page narrow">
+    <a class="btn small start" href="@Links.List">← Terug naar de boodschappen</a>
+    <h1>Lijst delen</h1>
+    @if (link is null)
+    {
+        <p class="lead">Je lijst is leeg. Zet er eerst iets op.</p>
+    }
+    else
+    {
+        @if (path is null)
+        {
+            <p class="notice">Deze lijst is te lang voor een QR-code. In de link past hij wel.</p>
+        }
+        else
+        {
+            <p class="lead">Richt de camera van de andere telefoon op deze code.</p>
+            <svg class="qr" viewBox="0 0 @size @size" role="img" aria-label="QR-code met je boodschappenlijst" shape-rendering="crispEdges">
+                <rect width="100%" height="100%" fill="#fff" />
+                <path d="@path" fill="#000" />
+            </svg>
+        }
+        <ShareButton Title="Boodschappenlijst" Url="@link" Label="Link delen" />
+        <p class="muted small">De ander krijgt een kopie, met wat al in de kar ligt. Wat jullie daarna afvinken, zie je niet bij elkaar. De lijst gaat niet langs de server.</p>
+    }
+</section>
+
+@code {
+    private const int Border = 4;
+
+    private string? link, path;
+    private int size;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Lists.LoadAsync();
+        if (Lists.List.IsEmpty || Lists.IsExpired)
+        {
+            return;
+        }
+
+        link = $"{Nav.BaseUri}{Links.ReceiveList}#{ListCode.Write(Lists.List)}";
+        if (link.Length <= ListCode.MaxQr)
+        {
+            QrCode code = QrCode.EncodeText(link, QrCode.Ecc.Low);
+            (path, size) = (code.ToGraphicsPath(Border), code.Size + 2 * Border);
+        }
+    }
+}

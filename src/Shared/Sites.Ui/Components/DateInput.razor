@@ -1,0 +1,43 @@
+@using System.Globalization
+
+@* A date field that leaves the browser alone while someone types in it. Typing "05" over the day of
+   21-11-2026 first makes the day "0": the browser reports an empty value, and any value written into the
+   field at that moment (@bind writes null) clears month and year too. Here the rendered value only changes
+   when a new value comes from outside (a lesson opened for editing), never because of what was typed, so
+   Blazor finds nothing to write while someone types. *@
+<input class="input" type="date" value="@shown" @onchange="ChangedAsync" @attributes="Attributes" />
+
+@code {
+    [Parameter] public DateOnly? Value { get; set; }
+
+    [Parameter] public EventCallback<DateOnly?> ValueChanged { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private string shown = "";
+    private DateOnly? reported;
+    private bool started;
+
+    protected override void OnParametersSet()
+    {
+        // A value that differs from what the field itself reported comes from outside: show it.
+        if (!started || Value != reported)
+        {
+            started = true;
+            reported = Value;
+            shown = Format(Value);
+        }
+    }
+
+    private async Task ChangedAsync(ChangeEventArgs e)
+    {
+        // The browser gives yyyy-MM-dd, or "" while the date is incomplete. `shown` stays as it was: the next
+        // render then has the same value as the last, and Blazor leaves the field alone.
+        reported = DateOnly.TryParseExact(e.Value as string, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly date)
+            ? date
+            : null;
+        await ValueChanged.InvokeAsync(reported);
+    }
+
+    private static string Format(DateOnly? date) => date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "";
+}

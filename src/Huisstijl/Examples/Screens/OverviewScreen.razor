@@ -1,0 +1,67 @@
+<OverviewPage Title="Recepten" Lead="Zoek op wat je in huis hebt." Size="@(view == "tijdlijn" ? Breadth.Text : Breadth.Wide)">
+    <Filters>
+        <SearchField Label="Zoek een recept" Placeholder="Bijvoorbeeld tomaat" @bind-Value="text" />
+        <Choices Label="Soort" Options="Kinds" @bind-Values="kinds" />
+        <div style="margin-left: auto"><Segmented Label="Weergave" Options="Views" @bind-Value="view" /></div>
+    </Filters>
+    <ChildContent>
+        @if (Found.Count == 0)
+        {
+            <EmptyState Title="Niets gevonden">
+                <ChildContent>Probeer een ander woord, of kies minder soorten.</ChildContent>
+                <Action><button type="button" class="btn-secondary" @onclick="Reset">Wis alles</button></Action>
+            </EmptyState>
+        }
+        else if (view == "kaarten")
+        {
+            <div class="card-grid">
+                @foreach (Dish d in Found)
+                {
+                    <LinkCard @key="d" Href="voorbeeld/werkvlak" Title="@d.Name" Meta="@($"{d.Kind} · {d.Minutes} min")"><Picture><img src="@d.Image" alt="" /></Picture><ChildContent>@d.About</ChildContent></LinkCard>
+                }
+            </div>
+        }
+        else if (view == "rijen")
+        {
+            <ul class="rows">
+                @foreach (Dish d in Found)
+                {
+                    <li @key="d"><img src="@d.Image" alt="" /><a class="row-link row-text" href="voorbeeld/werkvlak"><b>@d.Name</b><span class="faint small">@d.About</span></a><span class="badge">@d.Minutes min</span></li>
+                }
+            </ul>
+        }
+        else
+        {
+            <ol class="timeline">
+                @foreach (Dish d in Found)
+                {
+                    <li @key="d"><LinkCard Href="voorbeeld/werkvlak" Title="@d.Name" Meta="@d.Added">@d.About</LinkCard></li>
+                }
+            </ol>
+        }
+    </ChildContent>
+</OverviewPage>
+
+@code {
+    private sealed record Dish(string Name, string Kind, int Minutes, string About, string Image, string Added);
+
+    private static readonly Choice<string>[] Views = [new("kaarten", "Kaarten"), new("rijen", "Rijen"), new("tijdlijn", "Tijdlijn")];
+    private static readonly Choice<string>[] Kinds = [new("Soep", "Soep"), new("Hoofdgerecht", "Hoofdgerecht"), new("Toetje", "Toetje")];
+    private static readonly Dish[] Dishes =
+    [
+        new("Tomatensoep", "Soep", 45, "Met geroosterde paprika.", "img/kom.svg", "16 december"),
+        new("Boerenkool", "Hoofdgerecht", 40, "Met mosterd en spekjes.", "img/blad.svg", "12 december"),
+        new("Appeltaart", "Toetje", 90, "Met een bodem die knapperig blijft.", "img/heuvels.svg", "9 december"),
+        new("Vissoep", "Soep", 60, "Met venkel en saffraan.", "img/zee.svg", "3 december"),
+        new("Risotto", "Hoofdgerecht", 35, "Roeren, en niet weglopen.", "img/kom.svg", "28 november"),
+        new("Pannacotta", "Toetje", 20, "Een avond vooruit te maken.", "img/zee.svg", "21 november"),
+    ];
+
+    private string text = "";
+    private string view = "kaarten";
+    private IReadOnlyList<string> kinds = [];
+
+    private List<Dish> Found => [.. Dishes.Where(d => (kinds.Count == 0 || kinds.Contains(d.Kind)) && (d.Name + d.About).Contains(text, StringComparison.OrdinalIgnoreCase))];
+
+    private void Reset() => (text, kinds) = ("", []);
+}

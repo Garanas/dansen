@@ -1,0 +1,32 @@
+<svg viewBox="-22 -286 170 170" aria-hidden="true">
+<g transform="translate(0 0)">
+<g>
+<path d="M0 -186C2 -202 20 -198 24 -222C27 -244 36 -248 44 -248Q62 -270 81 -248C89 -248 98 -244 101 -222C105 -198 123 -202 125 -186V0H0z" fill="var(--dansen)"/>
+<path d="M103 -186H125V0H103z" fill="#000" opacity=".16"/>
+<path d="M0 -186C2 -202 20 -198 24 -222C27 -244 36 -248 44 -248Q62 -270 81 -248C89 -248 98 -244 101 -222C105 -198 123 -202 125 -186" fill="none" stroke="var(--trim)" stroke-width="5" stroke-linejoin="round"/>
+<rect x="52" y="-228" width="21" height="28" fill="var(--trim)"/>
+<rect x="55" y="-225" width="15" height="22" fill="var(--lit)"/>
+<path d="M62.5 -225v22M55 -216.8h15" stroke="var(--trim)" stroke-width="2"/>
+<rect x="13" y="-162" width="27" height="40" fill="var(--trim)"/>
+<rect x="16" y="-159" width="21" height="34" fill="var(--lit)"/>
+<path d="M26.5 -159v34M16 -146h21" stroke="var(--trim)" stroke-width="2"/>
+<rect x="49" y="-162" width="27" height="40" fill="var(--trim)"/>
+<rect x="52" y="-159" width="21" height="34" fill="#26303d"/>
+<path d="M62.5 -159v34M52 -146h21" stroke="var(--trim)" stroke-width="2"/>
+<rect x="85" y="-162" width="27" height="40" fill="var(--trim)"/>
+<rect x="88" y="-159" width="21" height="34" fill="var(--lit)"/>
+<path d="M98.5 -159v34M88 -146h21" stroke="var(--trim)" stroke-width="2"/>
+<rect x="10" y="-70" width="68" height="58" fill="var(--trim)"/>
+<rect x="14" y="-66" width="60" height="50" fill="var(--lit)"/>
+<svg x="22" y="-63" width="44" height="44" style="color:var(--dansen)">
+<use href="#feet"/>
+</svg>
+<rect x="86" y="-60" width="29" height="60" fill="var(--trim)"/>
+<rect x="89" y="-57" width="23" height="57" fill="#26303d"/>
+<circle cx="108" cy="-27" r="1.8" fill="var(--lit)"/>
+<rect x="82" y="-5" width="37" height="5" fill="var(--quay)"/>
+<path d="M10 -86H78L84 -70H4z" fill="var(--trim)"/>
+<path d="M20 -86h10l-1 16H17zM40 -86h9l1 16H39zM59 -86h9l5 16H61z" fill="#000" opacity=".22"/>
+</g>
+</g>
+</svg>

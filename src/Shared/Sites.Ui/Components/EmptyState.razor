@@ -1,0 +1,12 @@
+@* Nothing here yet, or nothing found: what belongs here, and how to get it. *@
+<div class="empty-state">
+    <b>@Title</b>
+    <p>@ChildContent</p>
+    @Action
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? Action { get; set; }
+}

@@ -1,7 +1,7 @@
 # Once a week, builds and deploys what is on each site's deploy branch again. The code does not change, but
 # the .NET base images (mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled) get security fixes under
 # the same tag, and those only reach the sites with a new image. Runs each site's image workflow
-# (docker.yml for Dansen, koken.yml) on its branch, tests and health check included.
+# (docker.yml for Dansen, koken.yml, cv.yml for jipwijnia.nl) on its branch, tests and health check included.
 
 name: Weekly rebuild
 
@@ -18,12 +18,13 @@ jobs:
   rebuild:
     runs-on: ubuntu-latest
     strategy:
-      # One site that fails does not keep the fixes from the other.
+      # One site that fails does not keep the fixes from the others.
       fail-fast: false
       matrix:
         include:
           - { workflow: docker.yml, branch: deploy/production }
           - { workflow: koken.yml, branch: deploy/koken }
+          - { workflow: cv.yml, branch: deploy/cv }
     steps:
       - name: Run ${{ matrix.workflow }} on ${{ matrix.branch }}
         env:

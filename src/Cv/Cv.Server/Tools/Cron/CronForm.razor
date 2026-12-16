@@ -1,0 +1,77 @@
+<div class="stack">
+    <label class="field">
+        <span>Cronregel</span>
+        <input class="input mono cron-input" id="line" value="0 3 * * 1" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="line-help line-error" />
+    </label>
+    <p class="small faint" id="line-help">Minuut, uur, dag van de maand, maand, dag van de week. Of een naam als @@daily.</p>
+    <p class="error" id="line-error" role="alert"></p>
+    <label class="field">
+        <span>Tijdzone</span>
+        <select class="input" id="zone">
+            <option value="own">Mijn eigen tijd</option>
+            <option value="utc">UTC, zoals GitHub Actions</option>
+        </select>
+    </label>
+    <fieldset class="cron-builder" id="builder">
+        <legend>Of stel hem samen</legend>
+        <div class="fields">
+            <label class="field">
+                <span>Hoe vaak</span>
+                <select class="input" id="often">
+                    <option value="">Kies…</option>
+                    <option value="minutes">Elke zoveel minuten</option>
+                    <option value="hour">Elk uur</option>
+                    <option value="day">Elke dag</option>
+                    <option value="workday">Elke werkdag</option>
+                    <option value="week" selected>Elke week</option>
+                    <option value="month">Elke maand</option>
+                </select>
+            </label>
+            <label class="field" data-for="minutes" hidden>
+                <span>Om de</span>
+                <select class="input" id="each">
+                    @foreach (int minutes in new[] { 1, 2, 5, 10, 15, 20, 30 })
+                    {
+                        <option value="@minutes" selected="@(minutes == 15)">@minutes @(minutes == 1 ? "minuut" : "minuten")</option>
+                    }
+                </select>
+            </label>
+            <label class="field" data-for="hour" hidden><span>Op minuut</span><input class="input" id="past" type="number" min="0" max="59" value="0" /></label>
+            <label class="field" data-for="week">
+                <span>Op</span>
+                <select class="input" id="on-weekday">
+                    <option value="1">maandag</option>
+                    <option value="2">dinsdag</option>
+                    <option value="3">woensdag</option>
+                    <option value="4">donderdag</option>
+                    <option value="5">vrijdag</option>
+                    <option value="6">zaterdag</option>
+                    <option value="0">zondag</option>
+                </select>
+            </label>
+            <label class="field" data-for="month" hidden><span>Op dag</span><input class="input" id="on-day" type="number" min="1" max="31" value="1" /></label>
+            <label class="field" data-for="day workday week month"><span>Om</span><input class="input" id="at" type="time" value="03:00" /></label>
+        </div>
+    </fieldset>
+</div>
+<div class="stack" id="cron-result">
+    <div class="stack output-block">
+        <div class="row between">
+            <span class="label">In gewone taal</span>
+            <button class="btn compact" type="button" data-copy="sentence" aria-label="Kopieer de zin">Kopieer</button>
+        </div>
+        <output class="cron-sentence" id="sentence" for="line">Elke maandag om 03:00.</output>
+    </div>
+    <ul class="cron-notes" id="notes" aria-label="Goed om te weten" hidden></ul>
+    <div class="stack" id="cron-schedule">
+        <dl class="cron-fields" id="field-meanings" aria-label="Wat elk veld betekent"></dl>
+        <div class="stack" id="times-block">
+            <table class="departures">
+                <caption>Eerstvolgende keren</caption>
+                <thead><tr><th scope="col">Dag</th><th scope="col">Tijd</th><th scope="col">Wanneer</th></tr></thead>
+                <tbody id="times"></tbody>
+            </table>
+            <p class="small faint" id="times-zone"></p>
+        </div>
+    </div>
+</div>

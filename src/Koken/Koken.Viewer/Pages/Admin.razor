@@ -40,7 +40,7 @@
     {
         try
         {
-            recipes = await Recipes.RecipesAsync();
+            recipes = await Recipes.RecipesAsync(fresh: true);
         }
         catch (HttpRequestException)
         {

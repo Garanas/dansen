@@ -1,0 +1,28 @@
+@* The way into a part of the site: what it is, and a large LinkCard per thing in it. *@
+<div class="page-design canvas">
+    @Crumbs
+    <header class="page-head at-wide entry-head">
+        <div>
+            @if (Eyebrow is not null)
+            {
+                <p class="eyebrow">@Eyebrow</p>
+            }
+            <h1>@Title</h1>
+            @if (Lead is not null)
+            {
+                <p class="lead">@Lead</p>
+            }
+        </div>
+    </header>
+    <div class="at-wide entry-cards">@ChildContent</div>
+    @After
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string? Eyebrow { get; set; }
+    [Parameter] public string? Lead { get; set; }
+    [Parameter] public RenderFragment? Crumbs { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? After { get; set; }
+}

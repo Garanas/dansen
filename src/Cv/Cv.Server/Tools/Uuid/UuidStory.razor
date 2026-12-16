@@ -1,0 +1,68 @@
+<StoryFrame Slug="uuid" Title="Een nummer zonder loket" Chapters="Chapters"
+            Intro="Bij de bakker trek je een nummertje, zodat niemand hetzelfde heeft. Maar wat als er geen apparaat hangt, en er wereldwijd miljoenen klanten tegelijk binnenkomen?" />
+
+@code {
+    private static readonly Part[] Parts =
+    [
+        new("start", "Begin", "3f9a1c5e-7b42", "Bij versie 4 is dit stuk puur toeval. Kies je hierboven versie 7, dan staat hier de tijd.", "-"),
+        new("version", "Versie", "4", "Dit ene cijfer vertelt welk recept is gebruikt. Kijk maar eens naar een GUID in je eigen database: grote kans dat hier een 4 staat."),
+        new("middle", "Toeval", "d1a", "Drie tekens uit de toevalsgenerator van je browser.", "-"),
+        new("variant", "Variant", "9", "Altijd een 8, 9, a of b. Daaraan herken je dat het nummer de gewone afspraken volgt."),
+        new("end", "Meer toeval", "c03-5e8f12a6b27d", "Vijftien tekens, waarvan elk zestien mogelijkheden heeft. Hier zit de meeste kracht."),
+    ];
+
+    private static readonly Chapter[] Chapters =
+    [
+        new("geen-loket", "Iedereen trekt zijn eigen nummer", @<text>
+            <p>
+                Een database die zelf telt, is als dat apparaat bij de bakker: 1, 2, 3. Dat werkt prima, zolang iedereen
+                in dezelfde rij staat. Een telefoon zonder bereik kan geen nummertje trekken.
+            </p>
+            <p>
+                Een <strong>UUID</strong> pakt het anders aan. Je verzint zelf een nummer, maar wel een zo
+                belachelijk lang nummer dat niemand anders op hetzelfde komt. Niemand hoeft iets te vragen.
+                Microsoft noemt het een GUID; het is hetzelfde.
+            </p>
+        </text>),
+        new("uit-elkaar", "Haal er een uit elkaar", @<text>
+            <p>Dit is het eerste nummer dat je net hierboven hebt gemaakt. <strong>Kies een onderdeel</strong> en zie wat het doet.</p>
+            <Anatomy Label="Een UUID in vijf onderdelen" Parts="Parts" />
+            <p>
+                Het zijn 32 tekens, en elk teken is een cijfer of een letter van a tot en met f. De streepjes
+                zijn er alleen voor je ogen.
+            </p>
+        </text>),
+        new("dubbel", "En als er toch twee gelijk zijn?", @<text>
+            <p>Dat kan. Hoe groot is de kans? Schuif, en maak er steeds meer.</p>
+            <div class="card">
+                <label class="field">
+                    <span>Aantal UUID’s van versie 4</span>
+                    <input type="range" id="amount" min="3" max="20" step="1" value="9" />
+                </label>
+                <p><b class="big" id="amount-name">1 miljard</b></p>
+                <div class="chance" aria-hidden="true"><i id="chance-bar"></i></div>
+                <p id="chance-text" aria-live="polite">De kans dat er twee gelijk zijn is kleiner dan 1 op een miljard miljard.</p>
+            </div>
+            <p>
+                Pas bij 2,7 triljoen nummers is het kop of munt of er een dubbele bij zit. Maak je er een miljard per
+                <em>seconde</em>, dan ben je daar ruim 85 jaar mee bezig.
+            </p>
+        </text>),
+        new("boekenplank", "Waarom er een versie 7 is", @<text>
+            <p>
+                Een database zet sleutels op volgorde, als boeken op een plank. Een willekeurig nummer komt ergens
+                <strong>middenin</strong>, en dan moet de rest opschuiven. Versie 7 begint met de tijd, dus een nieuw
+                nummer komt altijd <strong>achteraan</strong>.
+            </p>
+            <div class="card">
+                <div><h4>Versie 4</h4><div class="shelf" id="shelf-4" aria-hidden="true"></div><p class="small faint" id="moved-4"></p></div>
+                <div><h4>Versie 7</h4><div class="shelf" id="shelf-7" aria-hidden="true"></div><p class="small faint" id="moved-7"></p></div>
+                <div><button class="btn primary" type="button" id="add-book">Zet er een boek bij</button></div>
+            </div>
+            <p class="callout">
+                Kies versie 7 voor sleutels in een database. Kies versie 4 als niemand aan het nummer mag zien wanneer
+                het is gemaakt: bij versie 7 kan iedereen de tijd teruglezen.
+            </p>
+        </text>),
+    ];
+}

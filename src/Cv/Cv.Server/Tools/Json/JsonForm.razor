@@ -1,0 +1,35 @@
+<div class="stack">
+    <label class="field">
+        <span>JSON</span>
+        <textarea class="input mono" id="source" rows="10" spellcheck="false" autocomplete="off" autocapitalize="off">@Example</textarea>
+    </label>
+    <div class="fields">
+        <label class="field">
+            <span>Inspringen</span>
+            <select class="input" id="indent">
+                <option value="2">2 spaties</option>
+                <option value="4">4 spaties</option>
+                <option value="tab">Tab</option>
+                <option value="compact">Compact, op één regel</option>
+            </select>
+        </label>
+        <label class="check json-sort"><input type="checkbox" id="sort" />Namen op alfabet</label>
+    </div>
+</div>
+<div class="stack">
+    <div class="json-verdict" aria-live="polite">
+        <p class="ok" id="valid" hidden>Geldige JSON</p>
+        <p class="error" id="error" hidden></p>
+    </div>
+    <div class="stack" id="mistake" hidden>
+        <p class="output" id="mistake-line"></p>
+        <div><button class="btn compact" type="button" id="go-to-mistake">Ga naar de fout</button></div>
+    </div>
+    <div id="formatted"><Output Id="result" Label="Resultaat" /></div>
+    <ul class="json-warnings small muted" id="warnings"></ul>
+</div>
+
+@code {
+    private const string Example =
+        """{"van":"Utrecht","naar":"Groningen","dozen":[{"kamer":"keuken","breekbaar":true},{"kamer":"zolder","breekbaar":false}],"prijs":412.50}""";
+}

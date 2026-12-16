@@ -1,0 +1,134 @@
+<StoryFrame Slug="coderen" Title="Inpakken voor een kieskeurige brievenbus" Chapters="Chapters"
+            Intro="Een theepot past niet door de brievenbus. Haal je hem uit elkaar en stop je elk stukje in een envelop, dan lukt het wel, en aan de andere kant zet iemand hem weer in elkaar. Zo werkt coderen: de inhoud blijft gelijk, alleen de vorm verandert." />
+
+@code {
+    private static readonly Part[] Parts =
+    [
+        new("address", "Adres", "https://voorbeeld.nl/zoek?q=", "Hier doen de leestekens hun gewone werk. Het vraagteken zegt: nu komt er een vraag."),
+        new("plain", "Gewoon", "taart", "Letters, cijfers en de tekens - . _ ~ mogen altijd zo mee. Die hebben geen label nodig."),
+        new("space", "Spatie", "%20", "In een webadres mag geen spatie staan. De spatie is teken nummer 32, en dat schrijf je in hexadecimaal als 20."),
+        new("ampersand", "En-teken", "%26", "Een losse & betekent: hier begint het volgende antwoord. Zonder label zoekt de site alleen naar taart.", "%20caf"),
+        new("accent", "é", "%C3%A9", "Een é is in UTF-8 twee bytes, dus krijgt hij ook twee labels."),
+    ];
+
+    private static readonly Chapter[] Chapters =
+    [
+        new("gleuf", "Elke brievenbus heeft zijn eigen gleuf", @<text>
+            <p>
+                Computers bewaren alles als bytes: getallen van 0 tot en met 255. Maar niet elke plek neemt elk getal aan.
+                De een leest een byte als een opdracht, de ander maakt er een vraagteken van. Daarom pak je het eerst in.
+            </p>
+            <div class="compare">
+                <div class="card">
+                    <h4>E-mail</h4>
+                    <p>Gemaakt voor gewone letters. Een foto past daar niet tussen.</p>
+                    <p class="slot"><code>foto.jpg</code><span>wordt</span><code>/9j/4AAQ…</code></p>
+                    <p class="small">Met <strong>Base64</strong></p>
+                </div>
+                <div class="card">
+                    <h4>Webadres</h4>
+                    <p>Een spatie mag niet, en een &amp; heeft er al een taak.</p>
+                    <p class="slot"><code>a &amp; b</code><span>wordt</span><code>a%20%26%20b</code></p>
+                    <p class="small">Met <strong>URL-codering</strong></p>
+                </div>
+                <div class="card">
+                    <h4>Webpagina</h4>
+                    <p>Een &lt; is het begin van een opdracht, geen teken om te laten zien.</p>
+                    <p class="slot"><code>1 &lt; 2</code><span>wordt</span><code>1 &amp;lt; 2</code></p>
+                    <p class="small">Met <strong>HTML-codering</strong></p>
+                </div>
+            </div>
+            <p>
+                Base64 gebruikt maar 64 tekens: A tot en met Z, a tot en met z, 0 tot en met 9, en dan nog + en /.
+                Die komen bijna overal heelhuids doorheen.
+            </p>
+        </text>),
+        new("knippen", "Drie bytes worden vier letters", @<text>
+            <p>
+                Een byte is een rijtje van acht nullen en enen. Om 64 tekens te nummeren heb je er maar zes nodig. Dus legt
+                Base64 drie bytes achter elkaar, 24 bits, en knipt die opnieuw: niet in drie keer acht, maar in
+                <strong>vier keer zes</strong>.
+            </p>
+            <div class="card">
+                <label class="field">
+                    <span>Typ drie tekens</span>
+                    <input class="input mono" id="three" value="Jip" autocomplete="off" autocapitalize="off" spellcheck="false" />
+                </label>
+                <div class="row" role="group" aria-label="Voorbeelden">
+                    <button class="btn compact" type="button" data-three="Jip">Jip</button>
+                    <button class="btn compact" type="button" data-three="één">één</button>
+                    <button class="btn compact" type="button" data-three="€5">€5</button>
+                </div>
+                <div class="stack" id="packs"><Repack Text="Jip" /></div>
+                <p id="packs-text" aria-live="polite">3 tekens zijn hier 3 bytes, en dat worden 4 letters: Smlw.</p>
+            </div>
+            <p>
+                Elke kleur is een byte. De middelste twee letters krijgen een stukje van twee bytes tegelijk. Daarom lijkt de
+                uitkomst nergens meer op. Een letter met een accent telt meestal voor twee bytes, een euroteken voor drie
+                en een emoji vaak voor vier. Probeer het maar.
+            </p>
+        </text>),
+        new("opvulling", "Het = is opvulpapier", @<text>
+            <p>
+                Base64 verzendt alleen volle dozen van vier letters. Komen je bytes niet uit op een veelvoud van drie, dan
+                blijft er ruimte over. Daar gaat een <code>=</code> in. Het betekent dus: hier zat niets.
+            </p>
+            <div class="card">
+                <label class="field">
+                    <span>Aantal bytes om in te pakken</span>
+                    <input type="range" id="bytes" min="1" max="12" step="1" value="4" />
+                </label>
+                <div>
+                    <h4>Erin</h4>
+                    <div class="tiles" id="tiles-in" aria-hidden="true">
+                        @foreach (char letter in "Stat")
+                        {
+                            <i>@letter</i>
+                        }
+                    </div>
+                </div>
+                <div>
+                    <h4>Eruit</h4>
+                    <div class="tiles" id="tiles-out" aria-hidden="true">
+                        @foreach (char letter in "U3RhdA==")
+                        {
+                            <i class="@(letter == '=' ? "filler" : null)">@letter</i>
+                        }
+                    </div>
+                </div>
+                <p id="tiles-text" aria-live="polite">4 bytes worden 8 tekens, waarvan 2 keer opvulling.</p>
+            </div>
+            <p>
+                Van drie naar vier is <strong>een derde erbij</strong>. Een foto van 3 MB gaat dus als ruim 4 MB de mail in.
+                <span id="own-size"></span>
+            </p>
+        </text>),
+        new("kofferlabel", "Een label aan je koffer", @<text>
+            <p>
+                Een webadres pakt niet alles in. Alleen de lastige tekens krijgen een label: een procentteken met het
+                nummer van de byte erachter. Dit adres zoekt naar <em>taart &amp; café</em>. <strong>Kies een onderdeel.</strong>
+            </p>
+            <Anatomy Label="Een webadres met gecodeerde tekens" Parts="Parts" />
+            <p>
+                In formulieren betekent een + soms ook een spatie. Wil je een echte plus versturen, schrijf dan
+                <code>%2B</code>. Vergeet je dat, dan raken telefoonnummers als +31 hun plus kwijt.
+            </p>
+        </text>),
+        new("geen-slot", "Dit is een doos, geen slot", @<text>
+            <p>
+                Gecodeerde tekst ziet er geheim uit. Dat is hij niet. Er hoort geen sleutel bij, dus iedereen kan de doos
+                openmaken. Dit stuurt een browser bijvoorbeeld mee als je ergens op een heel oude manier inlogt:
+            </p>
+            <div class="card">
+                <p class="output" id="box">Authorization: Basic amlwOmdlaGVpbQ==</p>
+                <div><button class="btn primary" type="button" id="open-box" hidden>Maak open zonder sleutel</button></div>
+                <p id="box-text" aria-live="polite">Uitgepakt staat er <code>jip:geheim</code>. Naam en wachtwoord, gewoon leesbaar.</p>
+            </div>
+            <p class="callout">
+                Codeer om iets heel over te brengen, nooit om het te verbergen. Moet het geheim blijven, dan heb je
+                versleuteling nodig, met een sleutel. En gaat Base64 in een webadres of bestandsnaam, kies dan Base64url: die
+                gebruikt - en _ in plaats van + en /, en laat de = weg. Dat is het vinkje <strong>URL-veilig</strong> hierboven.
+            </p>
+        </text>),
+    ];
+}

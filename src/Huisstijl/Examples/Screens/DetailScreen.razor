@@ -1,0 +1,27 @@
+<DetailPage Eyebrow="Soep" Title="Tomatensoep" Lead="Met geroosterde paprika." Parts="Parts" Current="Parts[1]">
+    <Crumbs><Breadcrumbs Items="@([new("Recepten", "voorbeeld/overzicht"), new("Tomatensoep")])" /></Crumbs>
+    <Picture><img src="img/kom.svg" alt="Een kom tomatensoep" /></Picture>
+    <Facts><ul class="facts"><li>45 minuten</li><li>4 personen</li><li>Vegetarisch</li></ul></Facts>
+    <Actions><ShareButton Title="Tomatensoep" /></Actions>
+    <ChildContent>
+        <Breakout>
+            <SideBySide Ratio="Split.FirstWide" Top="true">
+                <First>
+                    <h2 class="section-title" style="margin: 0">Waar dit recept vandaan komt</h2>
+                    <p>Het begon als een manier om te rijpe tomaten op te maken. De paprika kwam er later bij, en bleef.</p>
+                    <p>Roosteren kost een halfuur extra, maar je proeft het. Heb je haast, dan kan paprika uit een pot ook.</p>
+                </First>
+                <Second>
+                    <section class="card">
+                        <h3>In het kort</h3>
+                        <dl class="pairs"><dt>Soort</dt><dd>Soep</dd><dt>Seizoen</dt><dd>Nazomer</dd><dt>Invriezen</dt><dd>Kan goed</dd></dl>
+                    </section>
+                </Second>
+            </SideBySide>
+        </Breakout>
+    </ChildContent>
+</DetailPage>
+
+@code {
+    private static readonly TabItem[] Parts = [new("Recept", "voorbeeld/werkvlak"), new("Verhaal", "voorbeeld/detail"), new("Foto's", "voorbeeld/galerij", "6"), new("Variaties", "voorbeeld/vergelijking", "2")];
+}

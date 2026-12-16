@@ -1,0 +1,162 @@
+<StoryFrame Slug="gegevens" Title="Eén boodschappenlijstje, drie handschriften" Chapters="Chapters"
+            Intro="Zes appels, twee pakken melk en een brood. De een tekent er een tabelletje voor, de ander plakt overal etiketten op en de derde krabbelt een briefje. Ze komen met dezelfde tas thuis." />
+
+@code {
+    private static readonly Part[] Parts =
+    [
+        new("comment", "Opmerking", "# voor zaterdag", "Na een hekje schrijf je iets voor mensen. De computer slaat het over. In JSON en CSV bestaat dit niet, dus bij omzetten raak je het kwijt.", "\n"),
+        new("dash", "Streepje", "-", "Elk streepje begint een nieuw ding in de lijst, net als op een briefje.", " "),
+        new("name", "Naam", "product:", "Wat iets is, met een dubbele punt erachter. De spatie daarna is verplicht.", " "),
+        new("value", "Waarde", "appels", "Aanhalingstekens zijn meestal niet nodig. Dat schrijft lekker, en is ook precies waar het soms misgaat. Zie hoofdstuk 3.", "\n"),
+        new("indent", "Inspringen", "  ", "Deze twee spaties zeggen: ik hoor nog bij de appels. Waar JSON haakjes zet, gebruikt YAML wit. Een tab mag niet.", "aantal: 6"),
+    ];
+
+    private static readonly Chapter[] Chapters =
+    [
+        new("drie-handschriften", "Zeg het op drie manieren", @<text>
+            <p>
+                <strong>Verander de melk</strong> en kijk wat er op de drie briefjes gebeurt. Er staat steeds hetzelfde. Alleen
+                de manier van opschrijven verschilt.
+            </p>
+            <div class="card">
+                <div class="fields">
+                    <label class="field"><span>Product</span><input class="input" id="story-product" value="melk" maxlength="24" autocomplete="off" /></label>
+                    <label class="field"><span>Aantal</span><input class="input" type="number" id="story-amount" min="0" max="999" value="2" /></label>
+                </div>
+                <div class="data-notes-three">
+                    <figure>
+                        <figcaption><h4>CSV, een tabel</h4><span class="small faint" id="length-csv">38 tekens</span></figcaption>
+                        <pre class="data-paper" id="paper-csv">product,aantal
+appels,6
+<mark>melk,2</mark>
+brood,1</pre>
+                    </figure>
+                    <figure>
+                        <figcaption><h4>JSON, dozen met etiketten</h4><span class="small faint" id="length-json">149 tekens</span></figcaption>
+                        <pre class="data-paper" id="paper-json">@("[\n  {\n    \"product\": \"appels\",\n    \"aantal\": 6\n  },\n")<mark>@("  {\n    \"product\": \"melk\",\n    \"aantal\": 2\n  },")</mark>@("\n  {\n    \"product\": \"brood\",\n    \"aantal\": 1\n  }\n]")</pre>
+                    </figure>
+                    <figure>
+                        <figcaption><h4>YAML, een briefje</h4><span class="small faint" id="length-yaml">86 tekens</span></figcaption>
+                        <pre class="data-paper" id="paper-yaml">- product: appels
+  aantal: 6
+<mark>- product: melk
+  aantal: 2</mark>
+- product: brood
+  aantal: 1</pre>
+                    </figure>
+                </div>
+            </div>
+            <p>
+                In de tabel staat <code>product</code> maar één keer, bovenaan. De andere twee herhalen het bij elk ding. Dat kost
+                ruimte, maar je kunt er wel iets uit plukken zonder te tellen in welke kolom je zit. En zet eens een komma in
+                de productnaam: dan moet de CSV er ineens aanhalingstekens omheen zetten.
+            </p>
+        </text>),
+        new("briefje", "Het briefje van dichtbij", @<text>
+            <p>
+                Een tabel ken je al, en JSON heeft <a href="/tools/json">zijn eigen uitleg</a>. Blijft over: het briefje.
+                <strong>Kies een onderdeel</strong> en zie wat het doet.
+            </p>
+            <Anatomy Label="Een boodschap in YAML" Parts="Parts" />
+            <p>
+                Je komt YAML vooral tegen waar mensen iets instellen: bij GitHub Actions, Docker Compose en Kubernetes.
+                Het grappige is dat JSON ook in YAML past. Plak je JSON in een YAML-bestand, dan leest een YAML-programma dat
+                bijna altijd gewoon. Andersom niet.
+            </p>
+        </text>),
+        new("noorwegen", "Waar Noorwegen verdween", @<text>
+            <p>
+                Je maakt een lijst met landcodes: NL, BE, NO. De computer leest: Nederland, België, <em>nee</em>. Op een
+                briefje zonder aanhalingstekens moet hij raden wat je bedoelt, en in de oude spelregels betekent
+                <code>NO</code> gewoon ‘nee’. <strong>Kies wat je opschrijft</strong> en zie wat er aankomt.
+            </p>
+            <div class="card">
+                <div class="row" id="surprises" role="group" aria-label="Wat je opschrijft">
+                    <button class="btn compact" type="button" data-surprise="NO" aria-pressed="true">land: NO</button>
+                    <button class="btn compact" type="button" data-surprise="22:30" aria-pressed="false">begint: 22:30</button>
+                    <button class="btn compact" type="button" data-surprise="1.10" aria-pressed="false">versie: 1.10</button>
+                    <button class="btn compact" type="button" data-surprise="0201234567" aria-pressed="false">telefoon: 0201234567</button>
+                </div>
+                <label class="check"><input type="checkbox" id="surprise-quotes" />Met aanhalingstekens eromheen</label>
+                <dl class="data-readings" aria-live="polite">
+                    <div><dt>Jij schrijft</dt><dd id="surprise-written">land: NO</dd></div>
+                    <div><dt>YAML 1.1 leest</dt><dd><b id="reading-old">false</b> <span id="reading-old-kind">ja of nee</span></dd></div>
+                    <div><dt>YAML 1.2 leest</dt><dd><b id="reading-new">"NO"</b> <span id="reading-new-kind">tekst</span></dd></div>
+                </dl>
+                <p class="muted" id="surprise-why">In YAML 1.1 betekenen no, off en false allemaal ‘nee’. In 1.2 doet alleen false dat nog.</p>
+            </div>
+            <p>
+                YAML 1.2 haalde in 2009 de meeste van die verrassingen weg. Alleen lezen lang niet alle programma’s die versie:
+                PyYAML, de bekendste lezer voor Python, houdt het bij 1.1. De tool hierboven leest 1.2. En maakt hij
+                YAML, dan zet hij aanhalingstekens om alles wat een van de twee verkeerd kan begrijpen.
+            </p>
+        </text>),
+        new("doos-in-een-vakje", "Een doos past niet in een vakje", @<text>
+            <p>
+                Een tabel heeft rijen en kolommen, en in elk vakje past één ding. Maar een bestelling is geen tabel. Er zit een
+                adres in, en een lijst met producten:
+            </p>
+            <pre class="data-paper">@("{ \"klant\": \"Noor\",\n  \"adres\": { \"stad\": \"Utrecht\" },\n  \"producten\": [\n    { \"product\": \"appels\", \"aantal\": 6 },\n    { \"product\": \"melk\", \"aantal\": 2 } ] }")</pre>
+            <p>Wil je dit toch in een tabel, dan moet er iets wijken. <strong>Kies een oplossing.</strong></p>
+            <div class="card">
+                <div class="row" id="ways" role="group" aria-label="Oplossing" hidden>
+                    <button class="btn compact" type="button" data-way="columns" aria-pressed="true">Meer kolommen</button>
+                    <button class="btn compact" type="button" data-way="rows" aria-pressed="false">Meer rijen</button>
+                    <button class="btn compact" type="button" data-way="cell" aria-pressed="false">Alles in één cel</button>
+                    <button class="btn compact" type="button" data-way="tables" aria-pressed="false">Twee tabellen</button>
+                </div>
+                <div class="stack" aria-live="polite">
+                    <section class="stack" data-way-shown="columns">
+                        <h4>Meer kolommen</h4>
+                        <div class="data-scroll" tabindex="0" role="region" aria-label="Tabel met meer kolommen">
+                            <table>
+                                <thead><tr><th>klant</th><th>adres.stad</th><th>product.1</th><th>aantal.1</th><th>product.2</th><th>aantal.2</th></tr></thead>
+                                <tbody><tr><td>Noor</td><td>Utrecht</td><td>appels</td><td>6</td><td>melk</td><td>2</td></tr></tbody>
+                            </table>
+                        </div>
+                        <p class="muted">Voor het adres werkt dit prima. Voor de producten niet: wie dertig dingen bestelt, krijgt zestig kolommen, en bij alle andere klanten blijven die leeg.</p>
+                    </section>
+                    <section class="stack" data-way-shown="rows">
+                        <h4>Meer rijen</h4>
+                        <div class="data-scroll" tabindex="0" role="region" aria-label="Tabel met meer rijen">
+                            <table>
+                                <thead><tr><th>klant</th><th>adres.stad</th><th>product</th><th>aantal</th></tr></thead>
+                                <tbody><tr><td>Noor</td><td>Utrecht</td><td>appels</td><td>6</td></tr><tr><td>Noor</td><td>Utrecht</td><td>melk</td><td>2</td></tr></tbody>
+                            </table>
+                        </div>
+                        <p class="muted">Fijn om mee te rekenen in Excel. Maar Noor staat er nu twee keer. Tel je de rijen, dan lijken het twee bestellingen.</p>
+                    </section>
+                    <section class="stack" data-way-shown="cell">
+                        <h4>Alles in één cel</h4>
+                        <div class="data-scroll" tabindex="0" role="region" aria-label="Tabel met JSON in een cel">
+                            <table>
+                                <thead><tr><th>klant</th><th>adres.stad</th><th>producten</th></tr></thead>
+                                <tbody><tr><td>Noor</td><td>Utrecht</td><td>@("[{\"product\":\"appels\",\"aantal\":6},{\"product\":\"melk\",\"aantal\":2}]")</td></tr></tbody>
+                            </table>
+                        </div>
+                        <p class="muted">Er gaat niets verloren, maar Excel kan er weinig mee. Deze tool kiest dit voor lijsten, omdat hij niet mag gokken wat jij wilt tellen.</p>
+                    </section>
+                    <section class="stack" data-way-shown="tables">
+                        <h4>Twee tabellen</h4>
+                        <div class="data-scroll" tabindex="0" role="region" aria-label="Twee tabellen die naar elkaar verwijzen">
+                            <table>
+                                <thead><tr><th>bestelling</th><th>klant</th><th>stad</th></tr></thead>
+                                <tbody><tr><td>1</td><td>Noor</td><td>Utrecht</td></tr></tbody>
+                            </table>
+                            <table>
+                                <thead><tr><th>bestelling</th><th>product</th><th>aantal</th></tr></thead>
+                                <tbody><tr><td>1</td><td>appels</td><td>6</td></tr><tr><td>1</td><td>melk</td><td>2</td></tr></tbody>
+                            </table>
+                        </div>
+                        <p class="muted">Zo doet een database het: alles staat er één keer, en een nummer wijst terug. Netjes, maar het zijn wel twee bestanden die bij elkaar moeten blijven.</p>
+                    </section>
+                </div>
+            </div>
+            <p class="callout">
+                Kies CSV voor een rechte lijst die in Excel of een database moet. Kies JSON als programma’s met elkaar praten.
+                Kies YAML voor instellingen die mensen schrijven en lezen, en zet daarin aanhalingstekens om alles wat op ja, nee,
+                een tijd of een nummer lijkt maar het niet is.
+            </p>
+        </text>),
+    ];
+}

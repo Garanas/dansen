@@ -1,0 +1,46 @@
+<AdminPage Title="Recepten" Lead="Het nieuwste staat bovenaan." Parts="Parts" Current="Parts[0]">
+    <Actions><a class="btn-primary" href="voorbeeld/formulier"><Icon Name="plus" />Nieuw recept</a></Actions>
+    <ChildContent>
+        <div class="data-box">
+            <table class="data as-list">
+                <thead><tr><th>Titel</th><th>Soort</th><th>Gewijzigd</th><th><span class="sr-only">Acties</span></th></tr></thead>
+                <tbody>
+                    @foreach (Dish d in dishes)
+                    {
+                        <tr @key="d">
+                            <th scope="row">@d.Name</th>
+                            <td data-label="Soort">@d.Kind</td>
+                            <td data-label="Gewijzigd">@d.Changed</td>
+                            <td>
+                                <div class="row">
+                                    <a class="btn-secondary small" href="voorbeeld/formulier" aria-label="@($"Wijzig {d.Name}")">Wijzig</a>
+                                    <button type="button" class="btn-secondary small danger" aria-label="@($"Verwijder {d.Name}")" @onclick="() => DeleteAsync(d)">Verwijder</button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <ConfirmDialog @ref="confirm" Title="@($"{asked?.Name} verwijderen?")" Confirm="Verwijder recept">Dit kun je niet ongedaan maken.</ConfirmDialog>
+    </ChildContent>
+</AdminPage>
+
+@code {
+    private sealed record Dish(string Name, string Kind, string Changed);
+
+    private static readonly TabItem[] Parts = [new("Recepten", "voorbeeld/beheer"), new("Ingrediënten", "voorbeeld/beheer#ingredienten"), new("Over mij", "voorbeeld/beheer#over-mij")];
+
+    private readonly List<Dish> dishes = [new("Tomatensoep", "Soep", "16 december"), new("Boerenkool", "Hoofdgerecht", "12 december"), new("Appeltaart", "Toetje", "9 december")];
+    private ConfirmDialog confirm = default!;
+    private Dish? asked;
+
+    private async Task DeleteAsync(Dish dish)
+    {
+        asked = dish;
+        if (await confirm.AskAsync())
+        {
+            dishes.Remove(dish);
+        }
+    }
+}

@@ -1,0 +1,15 @@
+@* Beheer: a tab per part, the list of what there is, and one button to add to it. *@
+<div class="page-design canvas">
+    <div class="at-wide"><Tabs Label="Beheer" Items="Parts" Current="Current" /></div>
+    <PageHead Title="@Title" Lead="@Lead" Actions="Actions" />
+    <div class="at-wide">@ChildContent</div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string? Lead { get; set; }
+    [Parameter, EditorRequired] public IReadOnlyList<TabItem> Parts { get; set; } = [];
+    [Parameter] public TabItem? Current { get; set; }
+    [Parameter] public RenderFragment? Actions { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

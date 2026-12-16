@@ -1,0 +1,104 @@
+/* What only the CSV, JSON and YAML tool needs, below site.css. */
+#source {
+  white-space: pre;
+  overflow: auto;
+}
+.data-options {
+  display: grid;
+  gap: 4px;
+  padding: 12px 16px;
+  border: 1px solid var(--th-edge);
+  border-radius: 12px;
+}
+.data-options legend {
+  padding-inline: 4px;
+}
+.data-options .check {
+  justify-self: start;
+}
+.data-error {
+  overflow-wrap: anywhere;
+}
+.data-notes {
+  display: grid;
+  gap: 8px;
+}
+.data-notes li {
+  padding-left: 12px;
+  border-left: 3px solid var(--gold);
+  overflow-wrap: anywhere;
+}
+
+/* The same list on three pieces of paper. */
+.data-notes-three {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 14px;
+}
+.data-notes-three figure {
+  display: grid;
+  gap: 8px;
+  grid-template-rows: auto 1fr;
+}
+.data-paper {
+  padding: 12px 14px;
+  overflow-x: auto;
+  border: 1px solid var(--th-edge);
+  border-radius: 12px;
+  background: var(--th-base);
+  font: 13px/1.65 var(--mono);
+}
+.data-paper mark {
+  border-radius: 4px;
+  background: var(--part-2);
+  color: var(--part-2-ink);
+}
+
+/* What comes out of YAML. */
+.data-readings {
+  display: grid;
+  gap: 8px;
+}
+.data-readings > div {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  gap: 4px 14px;
+  align-items: baseline;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--th-raised);
+}
+.data-readings dt {
+  color: var(--th-ink-faint);
+  font-size: 13px;
+  font-weight: 600;
+}
+.data-readings dd {
+  font-family: var(--mono);
+  overflow-wrap: anywhere;
+}
+.data-readings span {
+  margin-left: 8px;
+  color: var(--th-ink-muted);
+  font: 13px var(--text);
+}
+
+.data-scroll {
+  display: grid;
+  gap: 14px;
+  overflow-x: auto;
+}
+.data-scroll table {
+  justify-self: start;
+  border-collapse: collapse;
+  font: 13px/1.5 var(--mono);
+  white-space: nowrap;
+}
+.data-scroll :is(th, td) {
+  padding: 7px 12px;
+  border: 1px solid var(--th-edge);
+  text-align: left;
+}
+.data-scroll th {
+  background: var(--th-raised);
+}

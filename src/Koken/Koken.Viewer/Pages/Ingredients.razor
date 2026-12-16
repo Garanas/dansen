@@ -123,9 +123,9 @@
     {
         try
         {
-            uses = (await Recipes.RecipesAsync()).SelectMany(r => r.Ingredients).CountBy(i => i.Id).ToDictionary();
-            units = [.. (await Recipes.UnitsAsync()).Select(u => new UnitRow(u).Show(u))];
-            ingredients = [.. (await Recipes.IngredientsAsync()).Select(i => new IngredientRow(i).Show(i))];
+            uses = (await Recipes.RecipesAsync(fresh: true)).SelectMany(r => r.Ingredients).CountBy(i => i.Id).ToDictionary();
+            units = [.. (await Recipes.UnitsAsync(fresh: true)).Select(u => new UnitRow(u).Show(u))];
+            ingredients = [.. (await Recipes.IngredientsAsync(fresh: true)).Select(i => new IngredientRow(i).Show(i))];
         }
         catch (HttpRequestException)
         {

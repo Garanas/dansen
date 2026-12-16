@@ -77,7 +77,7 @@ public sealed class PageTests
     public async Task OnlyPagesThatExistAreFoundAndListed()
     {
         StringAssert.Contains(await Page("/"), "\"@type\":\"WebSite\"");
-        foreach (string path in new[] { "/beheer", "/beheer/ingredienten", "/beheer/recepten/nieuw" })
+        foreach (string path in new[] { "/lijst", "/lijst/delen", "/lijst/ontvangen", "/beheer", "/beheer/ingredienten", "/beheer/recepten/nieuw" })
         {
             StringAssert.Contains(await Page(path), "noindex");
         }

@@ -1,0 +1,199 @@
+/* What only the cron tool needs, below site.css. */
+.cron-input.input {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+#line-error:empty {
+  display: none;
+}
+.cron-builder {
+  padding-top: 14px;
+  border-top: 1px solid var(--th-edge);
+}
+.cron-builder legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 10px;
+}
+.cron-builder .fields {
+  clear: both;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
+}
+.cron-sentence {
+  font: 700 clamp(20px, 2.4vw, 26px) / 1.25 var(--display);
+  overflow-wrap: anywhere;
+}
+.cron-notes {
+  display: grid;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--th-soft);
+  color: var(--th-soft-ink);
+  font-size: 14px;
+}
+.cron-notes li {
+  overflow-wrap: anywhere;
+}
+.cron-notes li + li {
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+}
+.cron-fields {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  gap: 4px 16px;
+  align-items: baseline;
+  font-size: 14px;
+}
+.cron-fields dt {
+  color: var(--th-ink-faint);
+  font-weight: 600;
+}
+.cron-fields dt + dd {
+  max-width: 14ch;
+  font: 600 14px var(--mono);
+  overflow-wrap: anywhere;
+}
+
+/* The next times, as the blue board on a platform: the same in light and dark. */
+.departures {
+  width: 100%;
+  overflow: hidden;
+  border-collapse: collapse;
+  border-radius: 12px;
+  background: var(--train-blue);
+  color: #fff;
+  font-size: 14px;
+}
+.departures caption {
+  padding-bottom: 8px;
+  color: var(--th-ink-faint);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+}
+.departures th {
+  padding: 8px 12px;
+  color: var(--yellow);
+  font-size: 13px;
+  text-align: left;
+}
+.departures td {
+  padding: 7px 12px;
+  border-top: 1px solid var(--train-blue-edge);
+  vertical-align: baseline;
+}
+.departures td:nth-child(2) {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.departures .missing td:nth-child(2) {
+  text-decoration: line-through;
+}
+.departures .missing {
+  font-style: italic;
+}
+
+/* The clerk: a clock and five windows. */
+.station-clock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 16px;
+}
+.station-clock code {
+  margin-left: auto;
+}
+.ticket-windows {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+.ticket-windows li {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 10px 6px;
+  border: 2px solid var(--th-edge);
+  border-radius: 12px 12px 4px 4px;
+  color: var(--th-ink-muted);
+  text-align: center;
+}
+.ticket-windows .sign {
+  font: 800 24px/1.1 var(--display);
+  color: var(--th-ink);
+  font-variant-numeric: tabular-nums;
+}
+.ticket-windows .answer {
+  min-width: 52px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--th-raised);
+  font-weight: 700;
+}
+.ticket-windows [data-answer="ja"] {
+  border-color: var(--th-ok);
+}
+.ticket-windows [data-answer="ja"] .answer {
+  background: var(--part-3);
+  color: var(--part-3-ink);
+}
+@media (max-width: 600px) {
+  .ticket-windows {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ticket-windows li {
+    grid-template-columns: 4.6em 3.2em minmax(0, 1fr) auto;
+    justify-items: start;
+    align-items: center;
+    padding: 6px 10px;
+    border-radius: 10px;
+    text-align: left;
+  }
+}
+
+/* A month in which the line runs on some days. */
+.trap-month {
+  width: 100%;
+  max-width: 420px;
+  border-collapse: separate;
+  border-spacing: 3px;
+  table-layout: fixed;
+  text-align: center;
+}
+.trap-month caption {
+  padding-bottom: 4px;
+  font-weight: 600;
+  text-align: left;
+}
+.trap-month th {
+  color: var(--th-ink-faint);
+  font-size: 13px;
+}
+.trap-month td {
+  height: 34px;
+  border-radius: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.trap-month [data-day] {
+  background: var(--th-raised);
+  color: var(--th-ink-muted);
+}
+.trap-month .goes {
+  outline: 2px solid var(--th-primary);
+  outline-offset: -2px;
+  background: var(--th-soft);
+  color: var(--th-soft-ink);
+  font-weight: 800;
+}
+/* Only for whoever listens; others see the frame. */
+.goes-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

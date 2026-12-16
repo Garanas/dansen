@@ -1,0 +1,116 @@
+<StoryFrame Slug="unix-tijd" Title="Eén stopwatch voor de hele wereld" Chapters="Chapters"
+            Intro="Als jij op oudejaarsavond de eerste vuurpijl afsteekt, zitten ze in New York nog aan het avondeten en in Tokio al aan het ontbijt. Hoe spreek je dan iets af dat overal op hetzelfde moment gebeurt?" />
+
+@code {
+    // The worked example everywhere: 16 December 2026, 09:00 UTC = 1797411600.
+    private static readonly Part[] Parts =
+    [
+        new("days", "Dagen", "20.803 dagen", "Zoveel hele dagen zijn er voorbij sinds 1 januari 1970. Elke dag telt voor 86.400 seconden, dus dit is 1.797.379.200.", " + "),
+        new("hours", "Uren", "9 uur", "Elk uur telt voor 3.600 seconden, dus dit is 32.400.", " + "),
+        new("minutes", "Minuten", "0 min", "Elke minuut telt voor 60 seconden, dus dit is 0.", " + "),
+        new("rest", "Seconden", "0 sec", "Wat er dan nog over is. Tel alles op en je hebt weer 1.797.411.600."),
+    ];
+
+    private static readonly Chapter[] Chapters =
+    [
+        new("ingedrukt", "Ingedrukt in 1970", @<text>
+            <p>
+                “Hoe laat is het?” heeft op elk moment tientallen goede antwoorden. “Hoe lang loopt de stopwatch al?” heeft
+                er maar één. Dat is het hele idee van <strong>Unix-tijd</strong>: doe alsof er op 1 januari 1970, om middernacht
+                in UTC, een stopwatch is ingedrukt. Sindsdien telt hij seconden, en iedereen leest hetzelfde getal af.
+            </p>
+            <div class="card">
+                <p><b class="big" id="watch">1.797.411.600</b></p>
+                <p id="watch-note" aria-live="polite">Zo stond hij op 16 december 2026, om tien uur ’s ochtends in Nederland.</p>
+                <div><button class="btn primary" type="button" id="watch-button">Start</button></div>
+            </div>
+            <p>
+                UTC is de tijd waar alle tijdzones van zijn afgeleid. In Nederland was het bij de start dus al één uur ’s nachts.
+                Er is niets bijzonders gebeurd op dat moment. De makers van het besturingssysteem Unix zochten een rond begin, en dit
+                was lekker dichtbij.
+            </p>
+        </text>),
+        new("drie-klokken", "Drie klokken, één getal", @<text>
+            <p>
+                Hieronder zie je het moment uit de tool hierboven, op drie plekken tegelijk. <strong>Schuif</strong> met
+                de tijd. De klokken blijven het oneens, maar over het getal is er nooit ruzie.
+            </p>
+            <div class="card">
+                <div class="world-clocks">
+                    <WorldClock City="Amersfoort" Zone="Europe/Amsterdam" Hour="10" Day="wo 16 december" />
+                    <WorldClock City="New York" Zone="America/New_York" Hour="4" Day="wo 16 december" />
+                    <WorldClock City="Tokio" Zone="Asia/Tokyo" Hour="18" Day="wo 16 december" />
+                </div>
+                <p class="one-number"><span class="label">Unix-tijd, overal</span><b class="big" id="shared-stamp">1.797.411.600</b></p>
+                <label class="field">
+                    <span id="shift-name">Schuif een halve dag heen of terug</span>
+                    <input type="range" id="shift" min="-12" max="12" step="1" value="0" />
+                </label>
+            </div>
+            <p>
+                Daarom zegt een computer liever een getal dan een tijd. Twee getallen kun je vergelijken en van elkaar aftrekken,
+                zonder eerst te vragen waar iemand woont en of het daar zomertijd is.
+            </p>
+        </text>),
+        new("dagen-tellen", "Een datum is een optelsom", @<text>
+            <p>Haal je het getal uit elkaar, dan zitten er gewoon dagen, uren en minuten in. <strong>Kies een moment</strong> en dan een onderdeel.</p>
+            <div class="row" role="group" aria-label="Kies een moment" id="landmarks">
+                <button class="btn compact" type="button" data-landmark="own" aria-pressed="true">Jouw moment</button>
+                <button class="btn compact" type="button" data-landmark="1000000000" aria-pressed="false">Eén miljard</button>
+                <button class="btn compact" type="button" data-landmark="-14182940" aria-pressed="false">De maanlanding</button>
+            </div>
+            <Anatomy Label="Een tijdstempel als dagen, uren, minuten en seconden" Parts="Parts" />
+            <p id="landmark-text" aria-live="polite">Samen is dat 1.797.411.600: woensdag 16 december 2026 om 09:00:00 UTC.</p>
+            <p>
+                Wat je naast de dagen overhoudt, is precies de klok in UTC. Ook vóór 1970 werkt het: dan staat de teller
+                <strong>onder nul</strong>. De maanlanding was op −14.182.940, ruim 164 dagen voor de start.
+            </p>
+            <p>
+                Er is één leugentje om bestwil. De aarde draait niet helemaal gelijkmatig, en daarom kreeg de wereldklok tussen
+                1972 en 2017 in totaal 27 keer een <strong>schrikkelseconde</strong>. Unix-tijd doet alsof die er niet waren. Anders zou een
+                dag niet altijd 86.400 seconden hebben, en was het uit met deze simpele som.
+            </p>
+        </text>),
+        new("teller-vol", "In 2038 is de teller vol", @<text>
+            <p>
+                Een oude auto met zes cijfers op de kilometerteller springt na 999.999 terug naar 0. Veel oude programma’s hebben
+                ook zo’n teller: 32 schakelaartjes, waarvan het eerste zegt of het getal onder nul is. Op 19 januari 2038, om 03:14:07 UTC, is hij vol.
+            </p>
+            <div class="card">
+                <p><b class="big" id="meter">2.147.483.645</b></p>
+                <div class="bits" id="bits" role="img" aria-label="De teller in 32 bits"><i class="sign">0</i>@for (int i = 1; i < 32; i++)
+                    {<i>@(i is 30 ? 0 : 1)</i>}</div>
+                <p id="meter-text" aria-live="polite">dinsdag 19 januari 2038 om 03:14:05 UTC. Nog twee seconden te gaan.</p>
+                <div class="row">
+                    <button class="btn primary" type="button" id="meter-next">Eén seconde verder</button>
+                    <button class="btn" type="button" id="meter-reset">Opnieuw</button>
+                </div>
+            </div>
+            <p>
+                Na de laatste seconde klapt het eerste schakelaartje om. De teller staat dan diep onder nul, en het programma denkt dat
+                het <strong>13 december 1901</strong> is. De oplossing is een teller met 64 schakelaartjes. Die is pas over
+                292 miljard jaar vol.
+            </p>
+        </text>),
+        new("januari-1970", "Het raadsel van 21 januari 1970", @<text>
+            <p>
+                Niet elke stopwatch telt even fijn. Veel programma’s tellen hele seconden, maar JavaScript en Java tellen
+                <strong>milliseconden</strong>: duizend keer zo veel. Dat gaat geregeld mis. Kijk maar wat er gebeurt als je
+                het getal van hierboven met de verkeerde bril leest.
+            </p>
+            <div class="compare">
+                <div class="card"><h4>Als seconden</h4><p class="mono" id="plain-stamp">1797411600</p><p id="read-right">16 december 2026</p></div>
+                <div class="card"><h4>Als milliseconden</h4><p class="mono" id="plain-stamp-again">1797411600</p><p id="read-wrong">21 januari 1970</p></div>
+            </div>
+            <p>
+                Zie je in een programma ineens een datum in januari 1970? Dan weet je nu wat er is gebeurd. Tellen helpt: een tijdstempel
+                van nu heeft in seconden tien cijfers, en in milliseconden dertien.
+            </p>
+            <div class="callout">
+                Bewaar een moment in UTC, en maak er pas een plaatselijke tijd van als iemand het te zien krijgt. Zet in de naam of het
+                seconden of milliseconden zijn. Alleen voor een afspraak in de toekomst bewaar je ook de plaatselijke tijd en de tijdzone: een land kan de
+                regels voor zomertijd nog veranderen.
+            </div>
+        </text>),
+    ];
+}

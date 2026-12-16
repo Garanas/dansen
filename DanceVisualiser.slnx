@@ -1,8 +1,14 @@
 <Solution>
+  <Folder Name="/src/Cv/">
+    <Project Path="src/Cv/Cv.Server/Cv.Server.csproj" />
+  </Folder>
   <Folder Name="/src/Dansen/">
     <Project Path="src/Dansen/DanceVisualiser.Choreography/DanceVisualiser.Choreography.csproj" />
     <Project Path="src/Dansen/DanceVisualiser.Server/DanceVisualiser.Server.csproj" />
     <Project Path="src/Dansen/DanceVisualiser.Viewer/DanceVisualiser.Viewer.csproj" />
+  </Folder>
+  <Folder Name="/src/Huisstijl/">
+    <Project Path="src/Huisstijl/Huisstijl.csproj" />
   </Folder>
   <Folder Name="/src/Koken/">
     <Project Path="src/Koken/Koken.Recipes/Koken.Recipes.csproj" />
@@ -10,13 +16,21 @@
     <Project Path="src/Koken/Koken.Viewer/Koken.Viewer.csproj" />
   </Folder>
   <Folder Name="/src/Shared/">
+    <Project Path="src/Shared/Sites.Ui/Sites.Ui.csproj" />
     <Project Path="src/Shared/Sites.Api/Sites.Api.csproj" />
     <Project Path="src/Shared/Sites.Server/Sites.Server.csproj" />
+  </Folder>
+  <Folder Name="/tests/Cv/">
+    <Project Path="tests/Cv/Cv.E2E.Tests/Cv.E2E.Tests.csproj" />
+    <Project Path="tests/Cv/Cv.Server.Tests/Cv.Server.Tests.csproj" />
   </Folder>
   <Folder Name="/tests/Dansen/">
     <Project Path="tests/Dansen/DanceVisualiser.Choreography.Tests/DanceVisualiser.Choreography.Tests.csproj" />
     <Project Path="tests/Dansen/DanceVisualiser.E2E.Tests/DanceVisualiser.E2E.Tests.csproj" />
     <Project Path="tests/Dansen/DanceVisualiser.Server.Tests/DanceVisualiser.Server.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Huisstijl/">
+    <Project Path="tests/Huisstijl/Huisstijl.Tests/Huisstijl.Tests.csproj" />
   </Folder>
   <Folder Name="/tests/Koken/">
     <Project Path="tests/Koken/Koken.E2E.Tests/Koken.E2E.Tests.csproj" />

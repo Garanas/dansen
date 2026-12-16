@@ -1,0 +1,10 @@
+<ul class="scroll-row" aria-label="Tips" tabindex="0">
+    @foreach (string tip in Tips)
+    {
+        <li><div class="card"><span class="eyebrow">Tip</span><p>@tip</p></div></li>
+    }
+</ul>
+
+@code {
+    private static readonly string[] Tips = ["Zet alles klaar voor je begint.", "Een scherp mes is veiliger dan een bot mes.", "Laat vlees rusten na het bakken.", "Was rijst tot het water helder is.", "Bewaar tomaten buiten de koelkast."];
+}

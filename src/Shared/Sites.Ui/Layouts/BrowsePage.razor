@@ -1,0 +1,31 @@
+@* Searching a large collection: filters at the left, the results, and the chosen one beside them on a wide screen.
+   On a phone the filters fold away and the chosen one comes before the results. *@
+<div class="page-design canvas">
+    <PageHead Title="@Title" Lead="@Lead" Actions="Actions" />
+    <div class="at-@(Details is null ? "wide" : "huge") browse @(Details is null ? "" : "with-details")">
+        <div class="browse-filters">
+            <div class="browse-filters-side">@Filters</div>
+            <details class="fold">
+                <summary><span><Icon Name="filter" /> Filters@(ActiveFilters > 0 ? $" ({ActiveFilters})" : "")</span></summary>
+                <div class="browse-filters-in">@Filters</div>
+            </details>
+        </div>
+        <section class="browse-results" aria-label="Resultaten" aria-live="polite">@ChildContent</section>
+        @if (Details is not null)
+        {
+            <aside class="browse-details" aria-label="Details">@Details</aside>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string? Lead { get; set; }
+    [Parameter] public RenderFragment? Actions { get; set; }
+    [Parameter, EditorRequired] public RenderFragment? Filters { get; set; }
+    /// <summary>How many filters are on, for the folded filters on a phone.</summary>
+    [Parameter] public int ActiveFilters { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    /// <summary>The chosen result; null when nothing is chosen.</summary>
+    [Parameter] public RenderFragment? Details { get; set; }
+}

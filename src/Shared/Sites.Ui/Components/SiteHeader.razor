@@ -1,0 +1,25 @@
+@inject IJSRuntime JS
+
+@* One row on every screen: logo, menu, light or dark. On a phone the logo shows only its mark; a menu that still
+   does not fit scrolls sideways. *@
+<header class="site-header">
+    <div class="container header-bar">
+        <a class="logo" href="" aria-label="@Name">@Mark<span>@Name</span></a>
+        <nav class="main-nav" aria-label="Hoofdmenu" @ref="nav">@ChildContent</nav>
+        <div class="header-end">@End<ModeToggle /></div>
+    </div>
+</header>
+
+@code {
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+    /// <summary>The site's drawing: an svg with the class logo-mark.</summary>
+    [Parameter] public RenderFragment? Mark { get; set; }
+    /// <summary>The menu: NavLinks with the class nav-link.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    /// <summary>Before the light/dark button, such as a call to action.</summary>
+    [Parameter] public RenderFragment? End { get; set; }
+
+    private ElementReference nav;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender) => await JS.InvokeVoidAsync("sitesUi.reveal", nav);
+}

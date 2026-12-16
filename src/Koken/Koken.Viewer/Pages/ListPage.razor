@@ -1,0 +1,211 @@
+@page "/lijst"
+@implements IDisposable
+@inject ListService Lists
+@inject RecipeService Recipes
+@inject Browser Browser
+
+@* The shopping list. Everything on it is on the device; the server is only asked for the names to choose from and
+   the photos, after the list is already there. *@
+<PageTitle>Boodschappen · Koken</PageTitle>
+@if (Lists.IsExpired && !Lists.List.IsEmpty)
+{
+    <section class="page">
+        <h1>Boodschappen</h1>
+        <div class="card narrow">
+            <h2>Deze lijst was geldig tot en met @Dutch.Day(Lists.List.ValidUntil, Today)</h2>
+            <p class="muted">Er @(items.Count == 1 ? "staat" : "staan") nog @Dutch.Things(items.Count) op. Nog nodig?</p>
+            <div class="row wrap">
+                <button type="button" class="btn primary" @onclick="() => Lists.ChangeAsync(l => l with { ValidUntil = Today.AddDays(ShoppingList.Days) })">Nog een week bewaren</button>
+                <button type="button" class="btn" @onclick="() => Lists.ChangeAsync(_ => ShoppingList.New(Today))">Nieuwe lijst</button>
+            </div>
+        </div>
+    </section>
+}
+else
+{
+    <section class="page">
+        <div class="row between">
+            <h1>Boodschappen</h1>
+            @if (items.Count > 0)
+            {
+                <a class="btn small" href="@Links.ShareList">Delen</a>
+            }
+        </div>
+        <div class="list-columns">
+            <div class="stack">
+                <form class="row" @onsubmit="AddAsync">
+                    <input id="erbij" class="input" list="namen" autocomplete="off" enterkeyhint="done" maxlength="@Limits.Name" aria-label="Iets toevoegen" placeholder="2 l melk, batterijen…" @bind="typed" />
+                    <button type="submit" class="btn primary">Voeg toe</button>
+                </form>
+                <datalist id="namen">
+                    @foreach (IngredientDto ingredient in ingredients)
+                    {
+                        <option value="@ingredient.Plural"></option>
+                    }
+                </datalist>
+                @if (items.Count == 0)
+                {
+                    <div class="card">
+                        <b>Je lijst is leeg</b>
+                        <p class="muted">Kies een recept, of typ hierboven wat je nodig hebt.</p>
+                        <a class="btn start" href="">Recepten bekijken</a>
+                    </div>
+                }
+                else
+                {
+                    int done = items.Count(i => i.InCart);
+                    <div class="stack tight">
+                        <div class="row between">
+                            <span class="muted small" aria-live="polite">@done van @items.Count in de kar</span>
+                            @if (done > 0)
+                            {
+                                <button type="button" class="btn small" @onclick="() => Lists.ChangeAsync(l => l.ClearTicks())">Alles weer open</button>
+                            }
+                        </div>
+                        <div class="progress" aria-hidden="true"><i style="width:@(done * 100 / items.Count)%"></i></div>
+                    </div>
+                    @foreach (IGrouping<string, ShoppingItem> aisle in items.GroupBy(i => i.Aisle))
+                    {
+                        <section @key="aisle.Key">
+                            <h2 class="aisle">@aisle.Key</h2>
+                            <ul class="checks">
+                                @foreach (ShoppingItem item in aisle)
+                                {
+                                    <li @key="item.Key" class="item">
+                                        <label>
+                                            <input type="checkbox" checked="@item.InCart" @onchange="() => Lists.ChangeAsync(l => l.Tick(item, !item.InCart))" />
+                                            <span><span class="name"><b>@item.Text</b> @item.Name</span></span>
+                                        </label>
+                                        @if (item.HasExtra)
+                                        {
+                                            <button type="button" class="x" aria-label="@($"{item.Name} (zelf toegevoegd) weghalen")" @onclick="() => Lists.ChangeAsync(l => l.RemoveExtras(item.Key))">×</button>
+                                        }
+                                        @if (item.From.Count > 0)
+                                        {
+                                            <div class="from">
+                                                @foreach (ItemSource source in item.From)
+                                                {
+                                                    <span><a href="@Links.RecipeFromList(source.Meal.Slug)">@source.Meal.Title</a> @source.Text</span>
+                                                }
+                                                @if (item.HasExtra)
+                                                {
+                                                    <span>zelf toegevoegd @item.ExtraText</span>
+                                                }
+                                            </div>
+                                        }
+                                    </li>
+                                }
+                            </ul>
+                        </section>
+                    }
+                }
+            </div>
+            <div class="stack">
+                @if (Lists.List.Meals.Count > 0)
+                {
+                    <section class="card">
+                        <h2>Wat we eten</h2>
+                        <ul class="meals">
+                            @foreach (ListMeal meal in Lists.List.Meals.OrderBy(m => m.Day ?? DateOnly.MaxValue))
+                            {
+                                <li @key="meal.Id">
+                                    <Picture Photo="@photos.GetValueOrDefault(meal.RecipeId)" Small="true" Class="thumb" />
+                                    <a class="title" href="@Links.RecipeFromList(meal.Slug)">@meal.Title</a>
+                                    <button type="button" class="x" aria-label="@meal.Title van de lijst halen" @onclick="() => Lists.ChangeAsync(l => l.RemoveMeal(meal.Id))">×</button>
+                                    <div class="row between wrap">
+                                        <select class="input day" aria-label="Dag voor @meal.Title" value="@Iso(meal.Day)" @onchange="e => SetDay(meal, e)">
+                                            <option value="">Nog geen dag</option>
+                                            @foreach (DateOnly d in DaysFor(meal))
+                                            {
+                                                <option value="@Iso(d)">@Dutch.Capital(Dutch.Day(d, Today))</option>
+                                            }
+                                        </select>
+                                        <Stepper Value="@meal.Servings" ValueChanged="n => Lists.ChangeAsync(l => l.SetServings(meal.Id, n))" />
+                                    </div>
+                                </li>
+                            }
+                        </ul>
+                    </section>
+                }
+                <label class="field">
+                    <span>Geldig tot en met @Dutch.Day(Lists.List.ValidUntil, Today)</span>
+                    @* Not bound: writing the value back while someone types the day would undo the typing. *@
+                    <input class="input date" type="date" min="@Iso(Today)" value="@shownUntil" @onchange="SetValidUntil" />
+                </label>
+                <p class="muted small">Deze lijst staat alleen op dit apparaat en werkt ook zonder bereik. Heb je een iPhone? Zet Koken dan op je beginscherm, anders kan Safari de lijst wissen als je zeven dagen niet langskomt.</p>
+            </div>
+        </div>
+    </section>
+}
+
+@code {
+    private IReadOnlyList<ShoppingItem> items = [];
+    private IReadOnlyList<IngredientDto> ingredients = [];
+    private IReadOnlyList<UnitDto> units = [];
+    private Dictionary<int, string?> photos = [];
+    private string typed = "", shownUntil = "";
+
+    private static DateOnly Today => ListService.Today;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Lists.Changed += Update;
+        await Lists.LoadAsync();
+        shownUntil = Iso(Lists.List.ValidUntil);
+        Update();
+        try
+        {
+            // Started together: each may take a few seconds with bad reception.
+            Task<IReadOnlyList<IngredientDto>> names = Recipes.IngredientsAsync();
+            Task<IReadOnlyList<UnitDto>> measures = Recipes.UnitsAsync();
+            Task<IReadOnlyList<RecipeSummaryDto>> recipes = Recipes.RecipesAsync();
+            (ingredients, units) = (await names, await measures);
+            photos = (await recipes).ToDictionary(r => r.Id, r => r.Photo);
+        }
+        catch (HttpRequestException)
+        {
+            // Without them what is typed is simply a name.
+        }
+    }
+
+    private void Update()
+    {
+        items = Lists.List.Items();
+        StateHasChanged();
+    }
+
+    private async Task AddAsync()
+    {
+        if (typed.Trim().Length > 0)
+        {
+            ListLine extra = ListLine.From(ItemText.Read(typed, ingredients, units));
+            typed = "";
+            await Lists.AddAsync(l => l.Add(extra));
+        }
+
+        await Browser.FocusAsync("erbij");
+    }
+
+    private Task SetDay(ListMeal meal, ChangeEventArgs e) =>
+        Lists.ChangeAsync(l => l.SetDay(meal.Id, DateOnly.TryParse(e.Value as string, out DateOnly day) ? day : null));
+
+    private async Task SetValidUntil(ChangeEventArgs e)
+    {
+        // Half a date ("0002-12-23") or one that is over is not meant.
+        if (DateOnly.TryParse(e.Value as string, out DateOnly day) && day >= Today && day < Today.AddYears(1))
+        {
+            await Lists.ChangeAsync(l => l with { ValidUntil = day });
+        }
+    }
+
+    /// <summary>A week ahead, and the day it has now.</summary>
+    private static IEnumerable<DateOnly> DaysFor(ListMeal meal)
+    {
+        IEnumerable<DateOnly> week = Enumerable.Range(0, ShoppingList.Days + 1).Select(Today.AddDays);
+        return meal.Day is DateOnly day ? week.Append(day).Distinct().Order() : week;
+    }
+
+    private static string Iso(DateOnly? day) => day?.ToString("yyyy-MM-dd") ?? "";
+
+    public void Dispose() => Lists.Changed -= Update;
+}

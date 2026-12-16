@@ -1,0 +1,20 @@
+@* Who the site is, up to three columns of links (a div with an h2 and a ul each), and the legal line. *@
+<footer class="site-footer">
+    <div class="container footer-grid">
+        <div>
+            <a class="logo small" href="">@Mark<span>@Name</span></a>
+            <p class="muted">@Tagline</p>
+        </div>
+        @ChildContent
+    </div>
+    <div class="container legal"><span>© @DateTime.Now.Year @Name</span>@Legal</div>
+</footer>
+
+@code {
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+    [Parameter] public string Tagline { get; set; } = "";
+    [Parameter] public RenderFragment? Mark { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    /// <summary>At the right of the last line, such as the version.</summary>
+    [Parameter] public RenderFragment? Legal { get; set; }
+}

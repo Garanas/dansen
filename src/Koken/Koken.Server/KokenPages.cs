@@ -37,6 +37,10 @@ internal static class KokenPages
                 RecipeDto recipe = found.ToDto();
                 string about = PageHead.Short(recipe.Intro.Length > 0 ? recipe.Intro : $"Met {string.Join(", ", recipe.Lines.Select(l => l.Ingredient.Plural).Distinct())}.");
                 return new PageHead($"{recipe.Title} · Koken", about, recipe.Photo, Article: true, Data: (json, site) => Write(json, site, recipe, about));
+            case ["lijst"] or ["lijst", "delen"]:
+                return new PageHead("Boodschappen · Koken", "Je boodschappenlijst, op je eigen telefoon en ook zonder bereik.", Index: false);
+            case ["lijst", "ontvangen"]:
+                return new PageHead("Gedeelde boodschappenlijst · Koken", "Open de link om de lijst op je eigen telefoon te zetten.", Index: false);
             case ["beheer"] or ["beheer", "ingredienten"] or ["beheer", "recepten", _]:
                 return new PageHead("Beheer · Koken", Description, Index: false);
             default:

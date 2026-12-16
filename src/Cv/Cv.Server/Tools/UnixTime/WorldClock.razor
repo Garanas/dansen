@@ -1,0 +1,20 @@
+@* A clock on the wall of a city. js/tools/unix-tijd.js moves the hands; the parameters are the worked example. *@
+<div class="world-clock" data-zone="@Zone">
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+        <circle class="face" cx="50" cy="50" r="46" />
+        @for (int hour = 0; hour < 12; hour++)
+        {
+            <path class="mark" d="M50 9v6" transform="rotate(@(hour * 30) 50 50)" />
+        }
+        <path class="hand hour" d="M50 54V28" transform="rotate(@(Hour % 12 * 30) 50 50)" />
+        <path class="hand minute" d="M50 56V16" transform="rotate(0 50 50)" />
+    </svg>
+    <p><b>@City</b><span data-clock-time>@Hour.ToString("00"):00</span><span class="small faint" data-clock-day>@Day</span></p>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string City { get; set; } = "";
+    [Parameter, EditorRequired] public string Zone { get; set; } = "";
+    [Parameter, EditorRequired] public int Hour { get; set; }
+    [Parameter, EditorRequired] public string Day { get; set; } = "";
+}

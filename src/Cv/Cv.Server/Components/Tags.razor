@@ -1,0 +1,8 @@
+@if (Items.Count > 0)
+{
+    <ul class="tags">@foreach (string tag in Items) { <li>@tag</li> }</ul>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<string> Items { get; set; } = [];
+}

@@ -1,0 +1,125 @@
+<StoryFrame Slug="qr-code" Title="Een kruiswoordpuzzel voor je camera" Chapters="Chapters"
+            Intro="Zwarte en witte vakjes, letters die je moet zoeken, en een paar vakjes die alleen meehelpen. Een QR-code lijkt meer op een kruiswoordpuzzel dan je denkt. Alleen lost je telefoon hem in een oogwenk op." />
+
+@code {
+    private static readonly (string Level, string Name, string Share, bool Enough)[] Levels =
+        [("L", "Laag", "7%", false), ("M", "Normaal", "15%", true), ("Q", "Hoog", "25%", true), ("H", "Hoogst", "30%", true)];
+
+    // "h" in ones and zeros, and whether the square on paper is dark: the pattern over the code turns some over.
+    private static readonly (char Bit, bool Dark)[] Bits =
+        [('0', true), ('1', true), ('1', true), ('0', false), ('1', true), ('0', true), ('0', true), ('0', false)];
+
+    private static string SquareClass((char Bit, bool Dark) square) =>
+        $"{(square.Dark ? "dark" : "")} {(square.Dark != (square.Bit == '1') ? "flipped" : "")}".Trim();
+
+    private static readonly Chapter[] Chapters =
+    [
+        new("puzzel", "De tekst zit in de vakjes", @<text>
+            <p>
+                In 1994 zocht het Japanse bedrijf Denso Wave een betere streepjescode voor auto-onderdelen. Een
+                streepjescode lees je in één richting, dus er past maar weinig in. Maak er een vierkant vol vakjes van,
+                en je kunt twee kanten op. Het bord van het spel go hielp mee aan het idee.
+            </p>
+            <p>
+                Net als bij een kruiswoordpuzzel staat het antwoord <strong>in de puzzel zelf</strong>. Je camera
+                hoeft niets op te zoeken: in de vakjes staat letterlijk de tekst die je hierboven hebt ingevuld.
+            </p>
+        </text>),
+        new("onderdelen", "Niet elk vakje is een letter", @<text>
+            <p>
+                Dit is jouw code van hierboven. Voordat je telefoon kan lezen, moet hij weten waar de puzzel ligt, hoe
+                hij gedraaid is en hoe groot hij is. <strong>Kies een onderdeel</strong> en zie wat het doet.
+            </p>
+            <QrCodeAnatomy />
+        </text>),
+        new("zoek-letters", "Zoek je eigen letters", @<text>
+            <p>
+                Een computer kent geen letters, alleen nummers. En een nummer kun je schrijven met acht nullen en enen:
+                acht vakjes. <strong>Schuif</strong> door je tekst en zie waar elke letter zich verstopt.
+            </p>
+            <div class="card qr-split">
+                <svg class="qr-paper" id="letters" viewBox="-4 -4 33 33" role="img" aria-label="De QR-code, met de vakjes van het gekozen teken in kleur">
+                    <path class="rest" d="@QrCodeExample.Dark" />
+                    <g data-tint="1"><path class="area" d="@QrCodeExample.LetterArea" /><path class="dark" d="@QrCodeExample.LetterDark" /></g>
+                </svg>
+                <div class="stack">
+                    <label class="field">
+                        <span>Welk teken van je tekst?</span>
+                        <input type="range" id="which" min="0" max="19" value="0" />
+                    </label>
+                    <p><b class="big" id="letter">h</b></p>
+                    <p id="letter-text" aria-live="polite">Dit is nummer 104. In nullen en enen: 01101000.</p>
+                    <div class="qr-bits" id="bits" aria-hidden="true">@foreach (var square in Bits)
+                        {<i class="@SquareClass(square)">@square.Bit</i>}</div>
+                    <p class="small faint">Een 1 hoort zwart te zijn en een 0 wit. Vakjes met een streep eronder zijn omgedraaid.</p>
+                </div>
+            </div>
+            <p>
+                Omgedraaid? Ja, met opzet. Over de inhoud gaat een vast patroon dat een deel van de vakjes van kleur laat
+                wisselen. Zonder dat patroon kunnen er grote egale vlekken ontstaan, en daar raakt een camera de tel
+                kwijt. De maker probeert acht patronen en houdt het rustigste. Op het etiket staat welk het werd.
+            </p>
+        </text>),
+        new("vlek", "Mors er eens op", @<text>
+            <p>
+                Is een hoekje van je kruiswoordpuzzel nat geworden, dan vul je de rest aan: de andere woorden verraden
+                wat er stond. Een QR-code doet dat met rekenwerk. Achter de tekst staan <strong>reservebytes</strong>,
+                en een byte is precies zo’n groepje van acht vakjes. Voor elke byte die kapot mag, gaan er twee reservebytes mee.
+            </p>
+            <p><strong>Klik op de code</strong> om de vlek te verplaatsen, en probeer een andere foutcorrectie.</p>
+            <div class="card qr-split">
+                <svg class="qr-paper" id="stained" viewBox="-4 -4 33 33" role="img" aria-label="De QR-code met een koffievlek erop">
+                    <path class="dark" d="@QrCodeExample.Dark" />
+                    <circle cx="12.5" cy="12.5" r="2.5" />
+                </svg>
+                <div class="stack">
+                    <label class="field">
+                        <span>Grootte van de vlek</span>
+                        <input type="range" id="stain-size" min="4" max="60" step="2" value="20" />
+                    </label>
+                    <div class="row" role="group" aria-label="Plaats van de vlek">
+                        <button class="btn compact" type="button" data-place="middle">Midden</button>
+                        <button class="btn compact" type="button" data-place="low">Rechtsonder</button>
+                        <button class="btn compact" type="button" data-place="corner">Op een hoek</button>
+                    </div>
+                    <div class="qr-levels" role="group" aria-label="Foutcorrectie">
+                        @foreach (var level in Levels)
+                        {
+                            <button type="button" data-level="@level.Level" aria-pressed="@(level.Level == "M" ? "true" : "false")">
+                                <b>@level.Name</b> <small>ongeveer @level.Share</small>
+                                <span class="@(level.Enough ? "ok" : "lost")">@(level.Enough ? "genoeg reserve" : "te weinig reserve")</span>
+                            </button>
+                        }
+                    </div>
+                </div>
+                <p class="qr-verdict" id="stain-text" aria-live="polite">De vlek raakt 6 van de 44 bytes. De reserve herstelt er hoogstens 8. De rekensom komt uit: de tekst is terug te halen.</p>
+            </div>
+            <p>
+                Een logo in het midden is niets anders dan een nette vlek. Dit is de som op papier: een kromme foto of
+                slecht licht snoept ook van de reserve, dus houd altijd wat over. Voor wie wil doorzoeken: de methode heet
+                Reed-Solomon en redde ook al krassen op cd’s.
+            </p>
+        </text>),
+        new("ophangen", "Voor je hem ophangt", @<text>
+            <p>
+                Hoe meer tekst, hoe meer vakjes, en hoe fijner de puzzel. Met normale foutcorrectie past een link van 20
+                tekens in 25 bij 25 vakjes. Een van 200 tekens heeft er al 57 bij 57 nodig. Een korte link is dus ook
+                van verder weg te lezen.
+            </p>
+            <div class="compare">
+                <div class="card"><h4>Laat wit over</h4><p>Houd rondom vier vakjes wit. Dat zit al in het bestand dat je hier bewaart; snijd het er niet af.</p></div>
+                <div class="card"><h4>Donker op licht</h4><p>Kleur mag, zolang de vakjes duidelijk donkerder zijn dan de achtergrond. Omgekeerd lukt niet met elke scanner.</p></div>
+                <div class="card"><h4>Groot genoeg</h4><p>Vuistregel: een tiende van de afstand. Scan je van een meter, maak hem dan minstens tien centimeter.</p></div>
+            </div>
+            <p>
+                Een QR-code zelf <strong>verloopt nooit</strong>. De pagina waar hij naartoe wijst kan wel verdwijnen.
+                Let daarom op bij diensten die een ‘dynamische’ code verkopen: daarin staat een link naar
+                hún server, die je doorstuurt. Stopt de dienst of je abonnement, dan kan je gedrukte code nergens meer heen.
+            </p>
+            <p class="callout">
+                Neem normale foutcorrectie, en de hoogste als er een logo op komt. Kies SVG voor drukwerk, want dat blijft op
+                elk formaat scherp. En scan hem met een paar telefoons vóór je er duizend laat drukken.
+            </p>
+        </text>),
+    ];
+}

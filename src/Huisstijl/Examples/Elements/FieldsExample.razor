@@ -1,0 +1,12 @@
+<div class="form-grid">
+    <Field Label="Titel" Class="wide"><input class="input" @bind="title" /></Field>
+    <Field Label="Soort"><select class="input"><option>Soep</option><option>Hoofdgerecht</option><option>Toetje</option></select></Field>
+    <Field Label="Datum"><DateInput @bind-Value="date" /></Field>
+    <Field Label="Personen" Hint="Waar de hoeveelheden voor zijn"><input class="input" type="number" min="1" value="4" /></Field>
+    <Field Label="Notitie" Optional="true" Class="wide"><textarea class="input" rows="3"></textarea></Field>
+</div>
+
+@code {
+    private string title = "Tomatensoep";
+    private DateOnly? date = new(2026, 12, 16);
+}

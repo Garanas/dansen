@@ -1,0 +1,8 @@
+@* One subject of a Comparison. *@
+<div role="row"><span role="rowheader">@Subject</span><div role="cell">@Left</div><div role="cell">@Right</div></div>
+
+@code {
+    [Parameter, EditorRequired] public string Subject { get; set; } = "";
+    [Parameter, EditorRequired] public RenderFragment? Left { get; set; }
+    [Parameter, EditorRequired] public RenderFragment? Right { get; set; }
+}

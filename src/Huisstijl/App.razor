@@ -1,0 +1,12 @@
+<Router AppAssembly="@typeof(App).Assembly">
+    <Found Context="routeData">
+        <RouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)" />
+        <FocusOnNavigate RouteData="@routeData" Selector="h1" />
+    </Found>
+    <NotFound>
+        <PageTitle>Niet gevonden · Huisstijl</PageTitle>
+        <LayoutView Layout="@typeof(MainLayout)">
+            <div class="page-design canvas"><Problem Title="Deze pagina bestaat niet">Kies een onderdeel uit het menu hierboven.</Problem></div>
+        </LayoutView>
+    </NotFound>
+</Router>
