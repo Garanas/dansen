@@ -74,8 +74,6 @@ function splitToken(text) {
   return parts;
 }
 
-// Made here, because only the browser knows what time it is.
-$("#token").value ||= await example();
 run(() => {
   for (const id of ["token-header", "token-payload", "token-problem", "token-state"]) put(id, "");
   $("#token-times").replaceChildren();
@@ -183,7 +181,7 @@ function takeApart([header, payload, signature], headerData, payloadData) {
 }
 
 // The wristband: the role changes, the stamp on it only when somebody sets a new one.
-let onBand = await stamp(packed({ naam: "Jip", rol: "bezoeker" }), festivalKey);
+let onBand = $("#stamp-on").textContent;
 let forged = false;
 async function checkBand(secret) {
   const role = value("role");
@@ -235,3 +233,11 @@ function live() {
 }
 $("#lifetime").addEventListener("input", live);
 live();
+
+// The example is made here, because only the browser knows what time it is. Last, because it takes a moment: everything
+// listens by now, and what somebody pasted in the meantime stays.
+const token = await example();
+if (!value("token")) {
+  $("#token").value = token;
+  $("#token").dispatchEvent(new Event("input", { bubbles: true }));
+}

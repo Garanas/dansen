@@ -144,15 +144,22 @@ else
     private IReadOnlyList<UnitDto> units = [];
     private Dictionary<int, string?> photos = [];
     private string typed = "", shownUntil = "";
+    private Task? loading;
 
     private static DateOnly Today => ListService.Today;
 
     protected override async Task OnInitializedAsync()
     {
+        loading = LoadNamesAsync();
         Lists.Changed += Update;
         await Lists.LoadAsync();
         shownUntil = Iso(Lists.List.ValidUntil);
         Update();
+        await loading;
+    }
+
+    private async Task LoadNamesAsync()
+    {
         try
         {
             // Started together: each may take a few seconds with bad reception.
@@ -178,8 +185,11 @@ else
     {
         if (typed.Trim().Length > 0)
         {
-            ListLine extra = ListLine.From(ItemText.Read(typed, ingredients, units));
+            string text = typed;
             typed = "";
+            // Without the units "2 l melk" is only a name. With bad reception it goes on the list as it is.
+            await Task.WhenAny(loading ?? Task.CompletedTask, Task.Delay(3000));
+            ListLine extra = ListLine.From(ItemText.Read(text, ingredients, units));
             await Lists.AddAsync(l => l.Add(extra));
         }
 

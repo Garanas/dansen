@@ -81,6 +81,9 @@ public sealed class UnixTimeTests
     public async Task The_counter_overflows_and_the_stopwatch_waits_for_a_click()
     {
         IPage page = await Site.OpenAsync("gereedschap/unix-tijd");
+        // A clock the test moves on, so nobody has to wait.
+        await page.Clock.InstallAsync();
+        await page.ReloadAsync();
         ILocator next = page.GetByRole(AriaRole.Button, new() { Name = "Eén seconde verder" });
         await next.ClickAsync();
         await next.ClickAsync();
@@ -90,7 +93,7 @@ public sealed class UnixTimeTests
         await Expect(page.Locator("#meter-text")).ToContainTextAsync("13 december 1901 om 20:45:52 UTC");
 
         string before = await page.Locator("#watch").InnerTextAsync();
-        await page.WaitForTimeoutAsync(1200);
+        await page.Clock.RunForAsync(3000);
         await Expect(page.Locator("#watch")).ToHaveTextAsync(before);
         await page.GetByRole(AriaRole.Button, new() { Name = "Start", Exact = true }).ClickAsync();
         await Expect(page.Locator("#watch")).Not.ToHaveTextAsync(before);

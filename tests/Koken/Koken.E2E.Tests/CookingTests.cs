@@ -22,7 +22,7 @@ public sealed class CookingTests
 
         await page.GetByRole(AriaRole.Button, new() { Name = "Diner", Exact = true }).ClickAsync();
         await Expect(page).ToHaveURLAsync(new Regex("categorie=diner"));
-        Assert.IsTrue(await Cards(page).CountAsync() < found);
+        await Expect(Cards(page)).Not.ToHaveCountAsync(found);
 
         await Cards(page).Filter(new() { HasText = "Boerenkoolstamppot" }).ClickAsync();
         await Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("Boerenkoolstamppot");

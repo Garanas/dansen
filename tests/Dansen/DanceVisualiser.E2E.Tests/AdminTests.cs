@@ -1,4 +1,5 @@
 using Microsoft.Playwright;
+using static Microsoft.Playwright.Assertions;
 
 namespace DanceVisualiser.E2E.Tests;
 
@@ -44,7 +45,7 @@ public sealed class AdminTests
         IPage visitor = await Site.OpenAsync("dagboek");
         await visitor.GetByRole(AriaRole.Heading, new() { Name = "Mijn dansdagboek" }).WaitForAsync();
         await visitor.Locator(".entry").First.WaitForAsync();
-        Assert.AreEqual(0, await visitor.GetByText("Een avond die nog niet af is").CountAsync());
+        await Expect(visitor.GetByText("Een avond die nog niet af is")).ToHaveCountAsync(0);
     }
 
     [TestMethod]

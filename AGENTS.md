@@ -113,6 +113,24 @@ The Viewer's build regenerates `wwwroot/css/app.css` when `tools/tailwindcss(.ex
 generated file is committed (CI and Docker have no Tailwind CLI): after changing classes in
 `.razor` files or `Styles/app.css`, build locally and commit `app.css` too.
 
+## End-to-end tests
+
+They run in Chromium on a busy build server, and one that fails now and then stops every release. So:
+
+- **Few and simple:** one behaviour per test. Calculations and variants belong in a unit or server test.
+- **After an action, wait with `Expect(...)` for what the visitor sees.** `CountAsync`, `InnerTextAsync` and
+  `InputValueAsync` read once and do not wait: never assert on them while the page may still be changing.
+- **Wait for something that was not true before the action.** A changed address does not mean the page is drawn.
+- **Before a reload or `GotoAsync`, wait until the change is saved**, for what shows that it is.
+- **No `WaitForTimeoutAsync` and no timeout of its own in a test.** To test something slow, hold the answer back with
+  `RouteAsync` and a `TaskCompletionSource`; to test time, use `page.Clock`. `NetworkIdle` does not say a page is ready.
+- **A locator finds one element, also in the state in between:** filter on its text.
+- **In the app: listen before the first `await`** of a page's script, and never let two changes read the same old
+  state. A visitor can be as quick as a test.
+- **A flaky test is a bug in the test or the app.** Find the cause; no retries, no longer timeout to hide it. Slowing the
+  API, the workers or the processor down makes most of them fail every time.
+- `Site.cs` closes every page after each test and sets how long `Expect` waits; a new site's `Site.cs` does the same.
+
 ## Releasing
 
 - Push to `main`: the Test workflow runs.
