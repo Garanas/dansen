@@ -121,8 +121,8 @@ public sealed class WritingTests
         await page.GetByLabel("Nieuwe eenheid").PressAsync("Enter");
         ILocator plural = page.GetByLabel("Meervoud van bosje");
         await plural.FillAsync("bosjes");
-        await plural.BlurAsync();
-        await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        // Reloading before it is saved would lose it.
+        await page.RunAndWaitForResponseAsync(() => plural.BlurAsync(), r => r.Request.Method == "PUT" && r.Ok);
         await page.ReloadAsync();
         await Expect(plural).ToHaveValueAsync("bosjes");
         await Site.FitsAsync(page);
