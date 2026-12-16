@@ -70,6 +70,7 @@ public sealed class PageTests
         CollectionAssert.Contains(ingredients, "1,2 kg aardappelen, kruimig, geschild");
         CollectionAssert.Contains(ingredients, "1 rookworst");
         CollectionAssert.Contains(ingredients, "zout");
+        CollectionAssert.AreEqual(new[] { "grote pan", "pureestamper" }, recipe.GetProperty("tool").EnumerateArray().Select(i => i.GetString()).ToArray());
         Assert.AreEqual("HowToStep", recipe.GetProperty("recipeInstructions")[0].GetProperty("@type").GetString());
     }
 
@@ -77,7 +78,7 @@ public sealed class PageTests
     public async Task OnlyPagesThatExistAreFoundAndListed()
     {
         StringAssert.Contains(await Page("/"), "\"@type\":\"WebSite\"");
-        foreach (string path in new[] { "/lijst", "/lijst/delen", "/lijst/ontvangen", "/beheer", "/beheer/ingredienten", "/beheer/recepten/nieuw" })
+        foreach (string path in new[] { "/lijst", "/lijst/delen", "/lijst/ontvangen", "/beheer", "/beheer/ingredienten", "/beheer/kruiden", "/beheer/keukenspullen", "/beheer/eenheden", "/beheer/recepten/nieuw" })
         {
             StringAssert.Contains(await Page(path), "noindex");
         }

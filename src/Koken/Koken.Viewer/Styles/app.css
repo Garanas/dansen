@@ -185,6 +185,10 @@
   .checks small { display: block; font-size: 14px; color: var(--th-ink-faint); }
   .checks input:checked + span { color: var(--th-ink-faint); }
   .checks input:checked + span .name { text-decoration: line-through; }
+  .ingredients h3 { font-weight: 700; margin-bottom: -8px; }
+  .kitchen { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-bottom: 14px; }
+  .kitchen li { position: relative; padding-left: 14px; overflow-wrap: anywhere; }
+  .kitchen li::before { content: ""; position: absolute; left: 0; top: .6em; width: 6px; height: 6px; border-radius: 50%; background: var(--th-primary); }
   .steps { display: grid; gap: 22px; }
   .steps li { display: grid; grid-template-columns: 34px 1fr; gap: 14px; }
   .number { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; background: var(--th-soft); color: var(--th-soft-ink); font: 800 17px var(--font-display); }
@@ -231,6 +235,9 @@
   .lines .name, .lines .note, .new-ingredient { grid-column: 1 / -1; }
   .lines .tools { grid-row: 1; grid-column: 3; }
   .lines .x { width: 36px; }
+  .lines .name-only { grid-template-columns: minmax(0, 1fr) auto; }
+  .lines .name-only .name { grid-column: 1; }
+  .lines .name-only .tools { grid-column: 2; }
   .new-ingredient { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 14px; color: var(--th-soft-ink); }
   .new-ingredient .input { width: auto; min-height: 40px; padding-block: 4px; }
   .draft-steps li { display: grid; grid-template-columns: 34px 1fr; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--th-edge); }
@@ -242,11 +249,14 @@
     .lines li { grid-template-columns: 84px 110px minmax(0, 1.1fr) minmax(0, 1fr) auto; border: 0; padding: 4px 0; }
     .lines .name, .lines .note { grid-column: auto; }
     .lines .tools { grid-column: 5; }
+    .lines .name-only { grid-template-columns: minmax(0, 480px) auto; justify-content: start; }
+    .lines .name-only .tools { grid-column: 2; }
   }
   /* Not .table: that is a Tailwind utility. */
   .sheet { position: relative; overflow-x: auto; }
   .sheet select { min-width: 128px; }
   .sheet table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 15px; }
   .sheet th { text-align: left; font-size: 14px; font-weight: 600; color: var(--th-ink-muted); padding: 4px 8px 8px 0; }
+  .sheet .tick { display: block; width: 22px; height: 22px; accent-color: var(--th-primary); }
   .sheet td { padding: 4px 8px 4px 0; }
 }

@@ -16,9 +16,14 @@ public sealed class RecipeDraft
     public string Minutes { get; set; } = "";
     public string? Photo { get; set; }
     public List<DraftLine> Lines { get; set; } = [];
+
+    /// <summary>The herbs: lines as well, in a list of their own.</summary>
+    public List<DraftLine> Herbs { get; set; } = [];
+
+    public List<DraftTool> Tools { get; set; } = [];
     public List<DraftStep> Steps { get; set; } = [];
 
-    public static RecipeDraft New() => new() { Lines = [new(), new(), new()], Steps = [new()] };
+    public static RecipeDraft New() => new() { Lines = [new(), new(), new()], Herbs = [DraftLine.NewHerb()], Tools = [new()], Steps = [new()] };
 
     public static RecipeDraft From(RecipeDto recipe) => new()
     {
@@ -30,24 +35,25 @@ public sealed class RecipeDraft
         Servings = recipe.Servings.ToString(CultureInfo.InvariantCulture),
         Minutes = recipe.Minutes?.ToString(CultureInfo.InvariantCulture) ?? "",
         Photo = recipe.Photo,
-        Lines = [.. recipe.Lines.Select(l => new DraftLine
-        {
-            Id = l.Id,
-            Amount = l.Amount is double amount ? ItemText.WriteAmount(amount) : "",
-            UnitId = l.Unit?.Id,
-            Name = Amounts.Name(l.Ingredient.Name, l.Ingredient.Plural, l.Amount, l.Unit),
-            Note = l.Note,
-        })],
+        Lines = [.. recipe.Lines.Where(l => !l.Ingredient.Herb).Select(DraftLine.From)],
+        Herbs = [.. recipe.Lines.Where(l => l.Ingredient.Herb).Select(DraftLine.From)],
+        Tools = [.. recipe.Tools.Select(t => new DraftTool { Name = t.Name })],
         Steps = [.. recipe.Steps.Select(s => new DraftStep { Id = s.Id, Text = s.Text, Photo = s.Photo })],
     };
 
-    /// <summary>The ingredients that do not exist yet, each once: they are made before the recipe is saved.</summary>
+    /// <summary>The ingredients and herbs that do not exist yet, each once: they are made before the recipe is saved.</summary>
     public IReadOnlyList<IngredientInput> NewIngredients(IReadOnlyCollection<IngredientDto> known) =>
-        [.. Lines.Where(l => l.IsNew(known)).DistinctBy(l => PlainText.Fold(l.Name)).Select(l => new IngredientInput(l.Name.Trim(), "", l.Aisle))];
+        [.. Lines.Concat(Herbs).Where(l => l.IsNew(known)).DistinctBy(l => PlainText.Fold(l.Name))
+            .Select(l => new IngredientInput(l.Name.Trim(), "", l.Aisle, Herbs.Contains(l)))];
 
-    /// <summary>What to send, or the first problem in Dutch. Lines and steps left empty are skipped.</summary>
+    /// <summary>The tools that do not exist yet, each once; made before the recipe is saved, as the ingredients.</summary>
+    public IReadOnlyList<ToolInput> NewTools(IReadOnlyCollection<ToolDto> known) =>
+        [.. Tools.Where(t => !t.IsEmpty && t.Find(known) is null).DistinctBy(t => PlainText.Fold(t.Name)).Select(t => new ToolInput(t.Name.Trim()))];
+
+    /// <summary>What to send, or the first problem in Dutch. Lines, tools and steps left empty are skipped.</summary>
     /// <param name="known">Every ingredient, or null to check only what was typed, before the new ones are made.</param>
-    public (RecipeInput? Input, string? Problem) Read(IReadOnlyCollection<IngredientDto>? known)
+    /// <param name="tools">Every tool; not needed for that check.</param>
+    public (RecipeInput? Input, string? Problem) Read(IReadOnlyCollection<IngredientDto>? known, IReadOnlyCollection<ToolDto>? tools = null)
     {
         if (string.IsNullOrWhiteSpace(Title))
         {
@@ -71,12 +77,12 @@ public sealed class RecipeDraft
         }
 
         List<RecipeLineInput> lines = [];
-        foreach (DraftLine line in Lines.Where(l => !l.IsEmpty))
+        foreach (DraftLine line in Lines.Concat(Herbs).Where(l => !l.IsEmpty))
         {
             string name = line.Name.Trim();
             if (name.Length == 0)
             {
-                return (null, $"Bij '{$"{line.Amount} {line.Note}".Trim()}' staat geen ingrediënt.");
+                return (null, $"Bij '{$"{line.Amount} {line.Note}".Trim()}' staat geen {(Herbs.Contains(line) ? "kruid" : "ingrediënt")}.");
             }
 
             double? amount = null;
@@ -99,7 +105,8 @@ public sealed class RecipeDraft
             steps.Add(new RecipeStepInput(step.Id, step.Text.Trim(), step.Photo));
         }
 
-        return (new RecipeInput(Title.Trim(), Intro.Trim(), Category, Labels, servings, minutes, Photo, lines, steps), null);
+        List<int> toolIds = [.. Tools.Where(t => !t.IsEmpty).Select(t => tools is null ? 0 : t.Find(tools)!.Id).Distinct()];
+        return (new RecipeInput(Title.Trim(), Intro.Trim(), Category, Labels, servings, minutes, Photo, lines, steps, toolIds), null);
     }
 }
 
@@ -114,6 +121,18 @@ public sealed class DraftLine
     /// <summary>Where a new ingredient is in the shop.</summary>
     public string Aisle { get; set; } = Aisles.Other;
 
+    public static DraftLine NewHerb() => new() { Aisle = Aisles.Herbs };
+
+    public static DraftLine From(RecipeLineDto line) => new()
+    {
+        Id = line.Id,
+        Amount = line.Amount is double amount ? ItemText.WriteAmount(amount) : "",
+        UnitId = line.Unit?.Id,
+        Name = Amounts.Name(line.Ingredient.Name, line.Ingredient.Plural, line.Amount, line.Unit),
+        Note = line.Note,
+        Aisle = line.Ingredient.Aisle,
+    };
+
     public bool IsEmpty => string.IsNullOrWhiteSpace(Amount + Name + Note);
 
     public IngredientDto? Find(IReadOnlyCollection<IngredientDto> known)
@@ -123,6 +142,15 @@ public sealed class DraftLine
     }
 
     public bool IsNew(IReadOnlyCollection<IngredientDto> known) => !string.IsNullOrWhiteSpace(Name) && Find(known) is null;
+}
+
+public sealed class DraftTool
+{
+    public string Name { get; set; } = "";
+
+    public bool IsEmpty => string.IsNullOrWhiteSpace(Name);
+
+    public ToolDto? Find(IReadOnlyCollection<ToolDto> known) => known.FirstOrDefault(t => PlainText.Fold(t.Name) == PlainText.Fold(Name));
 }
 
 public sealed class DraftStep

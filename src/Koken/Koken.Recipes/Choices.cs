@@ -17,10 +17,13 @@ public static class Aisles
 {
     public const string Other = "Huishouden & overig";
 
+    /// <summary>Where a new herb is, unless another shelf is chosen.</summary>
+    public const string Herbs = "Kruiden & sauzen";
+
     public static readonly IReadOnlyList<string> All =
     [
         "Groente & fruit", "Vlees, vis & vega", "Zuivel & eieren", "Brood & ontbijt", "Houdbaar",
-        "Kruiden & sauzen", "Diepvries", "Drinken", Other,
+        Herbs, "Diepvries", "Drinken", Other,
     ];
 
     /// <summary>Its place on the walk; an unknown one is last, with <see cref="Other"/>.</summary>
@@ -60,6 +63,7 @@ public static class Limits
     public const int Labels = 8;
     public const int Label = 30;
     public const int Lines = 60;
+    public const int Tools = 30;
     public const int Note = 120;
     public const int Steps = 40;
     public const int StepText = 2000;

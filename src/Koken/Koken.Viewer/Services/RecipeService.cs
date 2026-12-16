@@ -6,13 +6,14 @@ using Microsoft.AspNetCore.Components.WebAssembly.Http;
 
 namespace Koken.Viewer.Services;
 
-/// <summary>Reads the recipes, ingredients and units. The lists are kept while the app is open, so going back to
+/// <summary>Reads the recipes, ingredients, units and tools. The lists are kept while the app is open, so going back to
 /// the search is instant; <see cref="Invalidate"/> after a change.</summary>
 public sealed class RecipeService(HttpClient http)
 {
     private Task<List<RecipeSummaryDto>>? recipes;
     private Task<List<IngredientDto>>? ingredients;
     private Task<List<UnitDto>>? units;
+    private Task<List<ToolDto>>? tools;
 
     /// <param name="fresh">For Beheer: from the server itself, never from a copy on the device. A form filled from an
     /// old copy would put the old text back when it is saved.</param>
@@ -26,6 +27,10 @@ public sealed class RecipeService(HttpClient http)
     /// <inheritdoc cref="RecipesAsync"/>
     public async Task<IReadOnlyList<UnitDto>> UnitsAsync(bool fresh = false) =>
         await (units = Keep(units, fresh) ?? LoadAsync(ApiRoutes.Units.Base, ApiJson.Default.ListUnitDto, fresh));
+
+    /// <inheritdoc cref="RecipesAsync"/>
+    public async Task<IReadOnlyList<ToolDto>> ToolsAsync(bool fresh = false) =>
+        await (tools = Keep(tools, fresh) ?? LoadAsync(ApiRoutes.Tools.Base, ApiJson.Default.ListToolDto, fresh));
 
     /// <summary>A whole recipe; null when there is none at that address.</summary>
     /// <inheritdoc cref="RecipesAsync"/>
@@ -41,7 +46,7 @@ public sealed class RecipeService(HttpClient http)
         return await response.Content.ReadFromJsonAsync(ApiJson.Default.RecipeDto);
     }
 
-    public void Invalidate() => (recipes, ingredients, units) = (null, null, null);
+    public void Invalidate() => (recipes, ingredients, units, tools) = (null, null, null, null);
 
     /// <summary>A failed load is not kept: the next page tries again.</summary>
     private static Task<T>? Keep<T>(Task<T>? loaded, bool fresh) => fresh || loaded is { IsFaulted: true } or { IsCanceled: true } ? null : loaded;

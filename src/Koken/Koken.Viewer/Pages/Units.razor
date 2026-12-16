@@ -1,0 +1,119 @@
+@page "/beheer/eenheden"
+@inject RecipeService Recipes
+@inject SessionService Sessions
+
+@* A change is saved when you leave the field; what the server refuses goes back to what it was, with the reason. *@
+<AdminFrame Title="Eenheden" Message="@problem">
+    @if (units is null)
+    {
+        <Loading Failed="@failed" />
+    }
+    else
+    {
+        <section class="page">
+            <h1>Eenheden</h1>
+            <p class="muted">Voor ingrediënten en kruiden. Een wijziging wordt meteen opgeslagen.</p>
+            <p class="@(problem is null ? "" : "error")" role="alert">@problem</p>
+            <section class="card">
+                <div class="sheet">
+                    <table>
+                        <thead><tr><th>Naam</th><th>Meervoud</th><th>Soort</th><th>Is zoveel g of ml</th><th><span class="sr">Verwijderen</span></th></tr></thead>
+                        <tbody>
+                            @foreach (UnitRow row in units)
+                            {
+                                <tr @key="row.Saved.Id">
+                                    <td><input class="input" maxlength="@Limits.Name" aria-label="@($"Naam van {row.Saved.Name}")" @bind="row.Name" @bind:after="() => SaveAsync(row)" /></td>
+                                    <td><input class="input" maxlength="@Limits.Name" aria-label="@($"Meervoud van {row.Saved.Name}")" @bind="row.Plural" @bind:after="() => SaveAsync(row)" /></td>
+                                    <td>
+                                        <select class="input" aria-label="@($"Soort van {row.Saved.Name}")" @bind="row.Kind" @bind:after="() => SaveAsync(row)">
+                                            @foreach (string kind in UnitKinds.All)
+                                            {
+                                                <option>@kind</option>
+                                            }
+                                        </select>
+                                    </td>
+                                    <td><input class="input" inputmode="decimal" aria-label="@($"Gram of milliliter in {row.Saved.Name}")" disabled="@(row.Kind == UnitKinds.Count)" placeholder="@(row.Kind == UnitKinds.Count ? "n.v.t." : "")" @bind="row.Factor" @bind:after="() => SaveAsync(row)" /></td>
+                                    <td><button type="button" class="x" aria-label="@($"{row.Saved.Name} verwijderen")" @onclick="() => DeleteAsync(row)">×</button></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <form class="row" @onsubmit="AddUnitAsync">
+                    <input class="input" maxlength="@Limits.Name" aria-label="Nieuwe eenheid" placeholder="Nieuwe eenheid, zoals bosje" @bind="newUnit" />
+                    <button type="submit" class="btn">Voeg toe</button>
+                </form>
+            </section>
+        </section>
+    }
+</AdminFrame>
+
+@code {
+    private sealed class UnitRow(UnitDto saved)
+    {
+        public UnitDto Saved { get; private set; } = saved;
+        public string Name { get; set; } = "";
+        public string Plural { get; set; } = "";
+        public string Kind { get; set; } = "";
+        public string Factor { get; set; } = "";
+
+        public UnitRow Show(UnitDto unit)
+        {
+            (Saved, Name, Plural, Kind) = (unit, unit.Name, unit.Plural, unit.Kind);
+            Factor = unit.Factor?.ToString(System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',') ?? "";
+            return this;
+        }
+    }
+
+    private List<UnitRow>? units;
+    private string newUnit = "";
+    private string? problem;
+    private bool failed;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            units = [.. (await Recipes.UnitsAsync(fresh: true)).Select(u => new UnitRow(u).Show(u))];
+        }
+        catch (HttpRequestException)
+        {
+            failed = true;
+        }
+    }
+
+    private async Task SaveAsync(UnitRow row)
+    {
+        // From a count to weight or volume: the field for the amount opens, and only then there is something to save.
+        double? factor = row.Kind == UnitKinds.Count ? null : ItemText.ReadAmount(row.Factor);
+        if (row.Kind != UnitKinds.Count && factor is null)
+        {
+            problem = $"Vul bij '{row.Name}' in hoeveel {(row.Kind == UnitKinds.Weight ? "gram" : "milliliter")} het is.";
+            return;
+        }
+
+        Result<UnitDto> result = await Sessions.SaveUnitAsync(row.Saved.Id, new UnitInput(row.Name, row.Plural, row.Kind, factor));
+        problem = result.Error;
+        row.Show(result.Value ?? row.Saved);
+    }
+
+    private async Task AddUnitAsync()
+    {
+        Result<UnitDto> result = await Sessions.SaveUnitAsync(null, new UnitInput(newUnit, "", UnitKinds.Count, null));
+        problem = result.Error;
+        if (result.Value is UnitDto unit)
+        {
+            units!.Add(new UnitRow(unit).Show(unit));
+            newUnit = "";
+        }
+    }
+
+    private async Task DeleteAsync(UnitRow row)
+    {
+        problem = await Sessions.DeleteAsync(ApiRoutes.Units.For(row.Saved.Id));
+        if (problem is null)
+        {
+            units!.Remove(row);
+        }
+    }
+}

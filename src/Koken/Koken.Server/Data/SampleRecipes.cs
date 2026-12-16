@@ -15,7 +15,8 @@ public static partial class SampleRecipes
 
         Dictionary<string, Ingredient> ingredients = Ingredients().ToDictionary(i => i.Name);
         Dictionary<string, Unit> units = db.Units.ToDictionary(u => u.Name);
-        db.Recipes.AddRange(Recipes(text => Line(text, ingredients, units)));
+        Dictionary<string, Tool> tools = [];
+        db.Recipes.AddRange(Recipes(text => Line(text, ingredients, units), name => tools.TryGetValue(name, out Tool? tool) ? tool : tools[name] = new Tool { Name = name }));
         db.SaveChanges();
     }
 
@@ -54,16 +55,16 @@ public static partial class SampleRecipes
         new() { Name = "bloem", Plural = "bloem", Aisle = "Houdbaar" },
         new() { Name = "havermout", Plural = "havermout", Aisle = "Brood & ontbijt" },
         new() { Name = "appel", Plural = "appels", Aisle = "Groente & fruit" },
-        new() { Name = "kaneel", Plural = "kaneel", Aisle = "Kruiden & sauzen" },
+        new() { Name = "kaneel", Plural = "kaneel", Aisle = "Kruiden & sauzen", Herb = true },
         new() { Name = "honing", Plural = "honing", Aisle = "Brood & ontbijt" },
         new() { Name = "tomaat", Plural = "tomaten", Aisle = "Groente & fruit" },
         new() { Name = "knoflook", Plural = "knoflook", Aisle = "Groente & fruit" },
         new() { Name = "crème fraîche", Plural = "crème fraîche", Aisle = "Zuivel & eieren" },
-        new() { Name = "basilicum", Plural = "basilicum", Aisle = "Groente & fruit" },
+        new() { Name = "basilicum", Plural = "basilicum", Aisle = "Groente & fruit", Herb = true },
         new() { Name = "kikkererwten", Plural = "kikkererwten", Aisle = "Houdbaar" },
         new() { Name = "tahin", Plural = "tahin", Aisle = "Houdbaar" },
         new() { Name = "citroen", Plural = "citroenen", Aisle = "Groente & fruit" },
-        new() { Name = "komijn", Plural = "komijn", Aisle = "Kruiden & sauzen" },
+        new() { Name = "komijn", Plural = "komijn", Aisle = "Kruiden & sauzen", Herb = true },
         new() { Name = "banaan", Plural = "bananen", Aisle = "Groente & fruit" },
         new() { Name = "suiker", Plural = "suiker", Aisle = "Houdbaar" },
         new() { Name = "bakpoeder", Plural = "bakpoeder", Aisle = "Houdbaar" },
@@ -75,7 +76,7 @@ public static partial class SampleRecipes
         new() { Name = "stroop", Plural = "stroop", Aisle = "Brood & ontbijt" },
     ];
 
-    private static List<Recipe> Recipes(Func<string, RecipeIngredient> line)
+    private static List<Recipe> Recipes(Func<string, RecipeIngredient> line, Func<string, Tool> tool)
     {
         return
         [
@@ -94,7 +95,7 @@ public static partial class SampleRecipes
                     "Leg de boerenkool erop en kook alles in 20 minuten gaar, met het deksel op de pan.",
                     "Warm de rookworst in een pan water dat net niet kookt, ongeveer 15 minuten.",
                     "Giet af en stamp met warme melk, boter en mosterd. Proef en maak op smaak met zout.",
-                ]),
+                ], "grote pan", "pureestamper"),
             New("Spaanse tortilla", "spaanse-tortilla", "Aardappel, ei en ui. Koud net zo lekker.", "lunch", ["hoofdgerecht", "bijgerecht", "vegetarisch"], 4, 45,
                 [
                     "600 g aardappel (vastkokend)",
@@ -108,7 +109,7 @@ public static partial class SampleRecipes
                     "Gaar ze in 20 minuten zacht in de olijfolie, op laag vuur. Ze mogen niet bruin worden.",
                     "Laat uitlekken en meng met de geklopte eieren en zout. Wacht 10 minuten.",
                     "Bak de tortilla 5 minuten, keer hem met een bord en bak de andere kant 3 minuten.",
-                ]),
+                ], "koekenpan"),
             New("Pannenkoeken", "pannenkoeken", "Ongeveer tien stuks, met stroop.", "lunch", ["hoofdgerecht", "vegetarisch"], 4, 35,
                 [
                     "250 g bloem",
@@ -122,7 +123,7 @@ public static partial class SampleRecipes
                     "Klop de bloem met de helft van de melk tot een glad beslag. Klop de eieren, het zout en de rest van de melk erdoor.",
                     "Laat een klontje boter bruisen in een hete koekenpan.",
                     "Schep er een dunne laag beslag in en bak beide kanten goudbruin.",
-                ]),
+                ], "garde", "koekenpan"),
             New("Havermout met appel", "havermout-met-appel", "Warm, met kaneel en honing.", "ontbijt", ["vegetarisch"], 2, 10,
                 [
                     "100 g havermout",
@@ -149,7 +150,7 @@ public static partial class SampleRecipes
                     "Fruit de ui en knoflook 5 minuten in de olijfolie.",
                     "Voeg de tomaten toe met een halve liter water en laat 20 minuten pruttelen.",
                     "Pureer, proef en serveer met crème fraîche en basilicum.",
-                ]),
+                ], "grote pan", "staafmixer"),
             New("Hummus", "hummus", "Voor op brood of bij de borrel.", "snack", ["bijgerecht", "vegetarisch"], 6, 10,
                 [
                     "1 blik kikkererwten (uitgelekt)",
@@ -163,7 +164,7 @@ public static partial class SampleRecipes
                 [
                     "Draai alles behalve de olie glad in de keukenmachine.",
                     "Schenk de olie er al draaiend bij. Te dik? Voeg een scheut water toe.",
-                ]),
+                ], "keukenmachine"),
             New("Bananenbrood", "bananenbrood", "Voor bananen die te rijp zijn om zo te eten.", "overig", ["nagerecht", "vegetarisch"], 8, 70,
                 [
                     "3 banaan (heel rijp)",
@@ -177,7 +178,7 @@ public static partial class SampleRecipes
                     "Verwarm de oven voor op 175 graden en vet een cakevorm in.",
                     "Prak de bananen en meng met suiker, boter en eieren. Spatel de bloem en het bakpoeder erdoor.",
                     "Bak 55 minuten. Een prikker in het midden moet er droog uitkomen.",
-                ]),
+                ], "cakevorm", "mengkom"),
             New("Linzencurry", "linzencurry", "Uit de voorraadkast, met verse spinazie.", "diner", ["hoofdgerecht", "vegetarisch"], 4, 30,
                 [
                     "300 g rode linzen",
@@ -195,7 +196,7 @@ public static partial class SampleRecipes
                 ]),
         ];
 
-        Recipe New(string title, string slug, string intro, string category, List<string> labels, int servings, int minutes, string[] lines, string[] steps)
+        Recipe New(string title, string slug, string intro, string category, List<string> labels, int servings, int minutes, string[] lines, string[] steps, params string[] tools)
         {
             Recipe recipe = new()
             {
@@ -209,6 +210,7 @@ public static partial class SampleRecipes
                 CreatedAt = DateTimeOffset.UtcNow,
                 Lines = [.. lines.Select(line)],
                 Steps = [.. steps.Select(text => new RecipeStep { Text = text })],
+                Tools = [.. tools.Select((name, i) => new RecipeTool { Tool = tool(name), Position = i + 1 })],
             };
             Number(recipe.Lines);
             Number(recipe.Steps);

@@ -55,6 +55,14 @@ public static class ApiRoutes
         public static string For(int id) => $"{Base}/{id}";
     }
 
+    public static class Tools
+    {
+        public const string Base = Root + "/tools";
+        public const string ById = Base + "/{id:int}";
+
+        public static string For(int id) => $"{Base}/{id}";
+    }
+
     public static class Units
     {
         public const string Base = Root + "/units";

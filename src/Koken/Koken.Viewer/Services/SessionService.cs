@@ -79,6 +79,9 @@ public sealed class SessionService(HttpClient http, RecipeService recipes)
     public Task<Result<UnitDto>> SaveUnitAsync(int? id, UnitInput input) =>
         Save(id is int known ? ApiRoutes.Units.For(known) : null, ApiRoutes.Units.Base, input, ApiJson.Default.UnitInput, ApiJson.Default.UnitDto);
 
+    public Task<Result<ToolDto>> SaveToolAsync(int? id, ToolInput input) =>
+        Save(id is int known ? ApiRoutes.Tools.For(known) : null, ApiRoutes.Tools.Base, input, ApiJson.Default.ToolInput, ApiJson.Default.ToolDto);
+
     /// <summary>Deletes what is at <paramref name="path"/>; returns the problem in Dutch, or null.</summary>
     public async Task<string?> DeleteAsync(string path) => (await Send(HttpMethod.Delete, path, null)).Error;
 

@@ -55,48 +55,39 @@
             <section class="card">
                 <h2>Ingrediënten</h2>
                 <p class="muted small">Voor het aantal personen hierboven. Geen hoeveelheid betekent naar smaak.</p>
-                <datalist id="ingredients">
-                    @foreach (IngredientDto ingredient in ingredients)
+                @LineFields(draft.Lines, herb: false)
+            </section>
+
+            <section class="card">
+                <h2>Kruiden</h2>
+                <p class="muted small">Ook voor dat aantal personen.</p>
+                @LineFields(draft.Herbs, herb: true)
+            </section>
+
+            <section class="card">
+                <h2>Keukenspullen</h2>
+                <p class="muted small">Wat je erbij nodig hebt, zoals een staafmixer. Een nieuwe naam komt vanzelf in de lijst.</p>
+                <datalist id="tools">
+                    @foreach (ToolDto tool in tools)
                     {
-                        <option value="@ingredient.Plural"></option>
+                        <option value="@tool.Name"></option>
                     }
                 </datalist>
                 <ol class="lines">
-                    @foreach ((int index, DraftLine line) in draft.Lines.Index())
+                    @foreach ((int index, DraftTool tool) in draft.Tools.Index())
                     {
-                        string nth = $"ingrediënt {index + 1}";
-                        <li @key="line">
-                            <input class="input amount" inputmode="decimal" placeholder="Aantal" maxlength="12" aria-label="@($"Hoeveelheid van {nth}")" @bind="line.Amount" @bind:event="oninput" />
-                            <select class="input unit" aria-label="@($"Eenheid van {nth}")" @bind="line.UnitId">
-                                <option value="">stuks</option>
-                                @foreach (UnitDto unit in units)
-                                {
-                                    <option value="@unit.Id">@unit.Name</option>
-                                }
-                            </select>
-                            <input class="input name" id="@($"line-{index}")" list="ingredients" autocomplete="off" placeholder="Ingrediënt" maxlength="@Limits.Name" aria-label="@($"Naam van {nth}")" @bind="line.Name" @bind:event="oninput" />
-                            <input class="input note" placeholder="Toelichting, zoals fijngesneden" maxlength="@Limits.Note" aria-label="@($"Toelichting bij {nth}")" @bind="line.Note" @bind:event="oninput" />
+                        string nth = $"keukenspul {index + 1}";
+                        <li @key="tool" class="name-only">
+                            <input class="input name" id="@($"tools-{index}")" list="tools" autocomplete="off" placeholder="Keukenspul" maxlength="@Limits.Name" aria-label="@($"Naam van {nth}")" @bind="tool.Name" @bind:event="oninput" />
                             <span class="tools">
-                                <button type="button" class="x" aria-label="@($"{Dutch.Capital(nth)} omhoog")" disabled="@(index == 0)" @onclick="() => Move(draft.Lines, index, -1)">↑</button>
-                                <button type="button" class="x" aria-label="@($"{Dutch.Capital(nth)} omlaag")" disabled="@(index == draft.Lines.Count - 1)" @onclick="() => Move(draft.Lines, index, 1)">↓</button>
-                                <button type="button" class="x" aria-label="@($"{Dutch.Capital(nth)} verwijderen")" @onclick="() => draft.Lines.Remove(line)">×</button>
+                                <button type="button" class="x" aria-label="@($"{Dutch.Capital(nth)} omhoog")" disabled="@(index == 0)" @onclick="() => Move(draft.Tools, index, -1)">↑</button>
+                                <button type="button" class="x" aria-label="@($"{Dutch.Capital(nth)} omlaag")" disabled="@(index == draft.Tools.Count - 1)" @onclick="() => Move(draft.Tools, index, 1)">↓</button>
+                                <button type="button" class="x" aria-label="@($"{Dutch.Capital(nth)} verwijderen")" @onclick="() => draft.Tools.Remove(tool)">×</button>
                             </span>
-                            @if (line.IsNew(ingredients))
-                            {
-                                <label class="new-ingredient">
-                                    <span>Nieuw ingrediënt. Waar ligt het in de winkel?</span>
-                                    <select class="input" @bind="line.Aisle">
-                                        @foreach (string aisle in Aisles.All)
-                                        {
-                                            <option>@aisle</option>
-                                        }
-                                    </select>
-                                </label>
-                            }
                         </li>
                     }
                 </ol>
-                <button type="button" class="btn start" disabled="@(draft.Lines.Count >= Limits.Lines)" @onclick="AddLine">Ingrediënt toevoegen</button>
+                <button type="button" class="btn start" disabled="@(draft.Tools.Count >= Limits.Tools)" @onclick="AddToolAsync">Keukenspul toevoegen</button>
             </section>
 
             <section class="card">
@@ -149,6 +140,7 @@
     private RecipeDraft? draft;
     private IReadOnlyList<IngredientDto> ingredients = [];
     private IReadOnlyList<UnitDto> units = [];
+    private IReadOnlyList<ToolDto> tools = [];
     private List<string> labels = [];
     private string newLabel = "";
     private string? slug, problem;
@@ -177,6 +169,7 @@
             IReadOnlyList<RecipeSummaryDto> all = await Recipes.RecipesAsync(fresh: true);
             ingredients = await Recipes.IngredientsAsync(fresh: true);
             units = await Recipes.UnitsAsync(fresh: true);
+            tools = await Recipes.ToolsAsync(fresh: true);
             RecipeDto? recipe = null;
             if (wanted is int id)
             {
@@ -217,7 +210,7 @@
         saved = false;
         try
         {
-            // First what was typed, then the ingredients that do not exist yet, then the recipe that names them.
+            // First what was typed, then the ingredients and tools that do not exist yet, then the recipe that names them.
             problem = draft.Read(null).Problem;
             foreach (IngredientInput input in problem is null ? draft.NewIngredients(ingredients) : [])
             {
@@ -231,12 +224,24 @@
                 ingredients = [.. ingredients, made.Value];
             }
 
+            foreach (ToolInput input in problem is null ? draft.NewTools(tools) : [])
+            {
+                Result<ToolDto> made = await Sessions.SaveToolAsync(null, input);
+                if (made.Value is null)
+                {
+                    problem = made.Error;
+                    return;
+                }
+
+                tools = [.. tools, made.Value];
+            }
+
             if (problem is not null)
             {
                 return;
             }
 
-            Result<RecipeDto> result = await Sessions.SaveRecipeAsync(draft.Id, draft.Read(ingredients).Input!);
+            Result<RecipeDto> result = await Sessions.SaveRecipeAsync(draft.Id, draft.Read(ingredients, tools).Input!);
             if (result.Value is not RecipeDto recipe)
             {
                 problem = result.Error;
@@ -281,14 +286,82 @@
         }
     }
 
+    /// <summary>The lines of the ingredients or of the herbs. Not a component: what is typed has to render the whole
+    /// page again, for <see cref="Dirty"/>.</summary>
+    private RenderFragment LineFields(List<DraftLine> lines, bool herb)
+    {
+        (string noun, string list) = herb ? ("kruid", "herbs") : ("ingrediënt", "ingredients");
+        return
+            @<text>
+                <datalist id="@list">
+                    @foreach (IngredientDto ingredient in ingredients.Where(i => i.Herb == herb))
+                    {
+                        <option value="@ingredient.Plural"></option>
+                    }
+                </datalist>
+                <ol class="lines">
+                    @foreach ((int index, DraftLine line) in lines.Index())
+                    {
+                        string nth = $"{noun} {index + 1}";
+                        <li @key="line">
+                            <input class="input amount" inputmode="decimal" placeholder="Aantal" maxlength="12" aria-label="@($"Hoeveelheid van {nth}")" @bind="line.Amount" @bind:event="oninput" />
+                            <select class="input unit" aria-label="@($"Eenheid van {nth}")" @bind="line.UnitId">
+                                <option value="">stuks</option>
+                                @foreach (UnitDto unit in units)
+                                {
+                                    <option value="@unit.Id">@unit.Name</option>
+                                }
+                            </select>
+                            <input class="input name" id="@($"{list}-{index}")" list="@list" autocomplete="off" placeholder="@Dutch.Capital(noun)" maxlength="@Limits.Name" aria-label="@($"Naam van {nth}")" @bind="line.Name" @bind:event="oninput" />
+                            <input class="input note" placeholder="Toelichting, zoals fijngesneden" maxlength="@Limits.Note" aria-label="@($"Toelichting bij {nth}")" @bind="line.Note" @bind:event="oninput" />
+                            <span class="tools">
+                                <button type="button" class="x" aria-label="@($"{Dutch.Capital(nth)} omhoog")" disabled="@(index == 0)" @onclick="() => Move(lines, index, -1)">↑</button>
+                                <button type="button" class="x" aria-label="@($"{Dutch.Capital(nth)} omlaag")" disabled="@(index == lines.Count - 1)" @onclick="() => Move(lines, index, 1)">↓</button>
+                                <button type="button" class="x" aria-label="@($"{Dutch.Capital(nth)} verwijderen")" @onclick="() => lines.Remove(line)">×</button>
+                            </span>
+                            @if (line.IsNew(ingredients))
+                            {
+                                <label class="new-ingredient">
+                                    <span>Nieuw @noun. Waar ligt het in de winkel?</span>
+                                    <select class="input" @bind="line.Aisle">
+                                        @foreach (string aisle in Aisles.All)
+                                        {
+                                            <option>@aisle</option>
+                                        }
+                                    </select>
+                                </label>
+                            }
+                            else if (line.Find(ingredients) is { } known && known.Herb != herb)
+                            {
+                                <span class="new-ingredient">@Dutch.Capital(known.Name) staat bij de @(known.Herb ? "kruiden" : "ingrediënten"), en komt daar na het opslaan.</span>
+                            }
+                        </li>
+                    }
+                </ol>
+                <button type="button" class="btn start" disabled="@(draft!.Lines.Count + draft.Herbs.Count >= Limits.Lines)" @onclick="() => AddLineAsync(lines, herb)">@Dutch.Capital(noun) toevoegen</button>
+            </text>;
+    }
+
     private void Uploading(bool busy) => uploads += busy ? 1 : -1;
 
-    private async Task AddLine()
+    private Task AddLineAsync(List<DraftLine> lines, bool herb)
     {
-        draft!.Lines.Add(new DraftLine());
+        lines.Add(herb ? DraftLine.NewHerb() : new DraftLine());
+        return FocusAsync($"{(herb ? "herbs" : "ingredients")}-{lines.Count - 1}");
+    }
+
+    private Task AddToolAsync()
+    {
+        draft!.Tools.Add(new DraftTool());
+        return FocusAsync($"tools-{draft.Tools.Count - 1}");
+    }
+
+    /// <summary>Into a field that was only just added.</summary>
+    private async Task FocusAsync(string id)
+    {
         StateHasChanged();
         await Task.Yield();
-        await Browser.FocusAsync($"line-{draft.Lines.Count - 1}");
+        await Browser.FocusAsync(id);
     }
 
     private static void Move<T>(List<T> list, int index, int by) =>

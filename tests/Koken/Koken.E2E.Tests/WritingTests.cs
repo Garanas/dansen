@@ -21,7 +21,7 @@ public sealed class WritingTests
         await page.RouteAsync("**/api/recipes", async route => { await recipes.Task; await route.ContinueAsync(); });
         await page.RouteAsync("**/api/units", async route => { await units.Task; await route.ContinueAsync(); });
         await page.ReloadAsync();
-        await page.GetByRole(AriaRole.Link, new() { Name = "Ingrediënten en eenheden" }).ClickAsync();
+        await page.GetByRole(AriaRole.Link, new() { Name = "Ingrediënten", Exact = true }).ClickAsync();
         await page.GetByRole(AriaRole.Link, new() { Name = "Recepten", Exact = true }).Last.ClickAsync();
         await page.EvaluateAsync("Blazor.navigateTo('beheer/recepten/nieuw')");
         await Expect(page).ToHaveURLAsync(new Regex("nieuw$"));
@@ -105,18 +105,18 @@ public sealed class WritingTests
             questions.Add(dialog.Message);
             _ = questions.Count == 1 ? dialog.DismissAsync() : dialog.AcceptAsync();
         };
-        ILocator ingredients = page.GetByRole(AriaRole.Link, new() { Name = "Ingrediënten en eenheden" });
+        ILocator ingredients = page.GetByRole(AriaRole.Link, new() { Name = "Ingrediënten", Exact = true });
         await ingredients.ClickAsync();
         await Expect(Title(page)).ToHaveValueAsync("Half af");
         await ingredients.ClickAsync();
-        await Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("Ingrediënten en eenheden");
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("Ingrediënten");
         Assert.AreEqual(2, questions.Count);
     }
 
     [TestMethod]
     public async Task UnitsAndIngredients()
     {
-        IPage page = await Site.AdminAsync("beheer/ingredienten");
+        IPage page = await Site.AdminAsync("beheer/eenheden");
         await page.GetByLabel("Nieuwe eenheid").FillAsync("bosje");
         await page.GetByLabel("Nieuwe eenheid").PressAsync("Enter");
         ILocator plural = page.GetByLabel("Meervoud van bosje");
@@ -128,10 +128,58 @@ public sealed class WritingTests
         await Site.FitsAsync(page);
 
         // Still in a recipe: refused, with the reason.
-        await page.GetByRole(AriaRole.Button, new() { Name = "aardappel verwijderen" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "teen verwijderen" }).ClickAsync();
         await Expect(page.GetByText("wordt nog gebruikt")).ToBeVisibleAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "bosje verwijderen" }).ClickAsync();
         await Expect(plural).ToHaveCountAsync(0);
         await Expect(page.GetByText("wordt nog gebruikt")).ToHaveCountAsync(0);
+
+        await page.GetByRole(AriaRole.Link, new() { Name = "Ingrediënten", Exact = true }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "aardappel verwijderen" }).ClickAsync();
+        await Expect(page.GetByText("wordt nog gebruikt")).ToBeVisibleAsync();
+    }
+
+    [TestMethod]
+    public async Task HerbsAndToolsHaveListsOfTheirOwn()
+    {
+        // One tick moves an ingredient to the herbs.
+        IPage page = await Site.AdminAsync("beheer/ingredienten");
+        await page.GetByLabel("Nieuw ingrediënt").FillAsync("laurier");
+        await page.GetByLabel("Nieuw ingrediënt").PressAsync("Enter");
+        ILocator isHerb = page.GetByLabel("laurier is een kruid");
+        await isHerb.ClickAsync();
+        await Expect(isHerb).ToHaveCountAsync(0);
+        await page.GetByRole(AriaRole.Link, new() { Name = "Kruiden", Exact = true }).ClickAsync();
+        await Expect(isHerb).ToBeCheckedAsync();
+        await Site.FitsAsync(page);
+
+        await page.GetByRole(AriaRole.Link, new() { Name = "Keukenspullen" }).ClickAsync();
+        await page.GetByLabel("Nieuw keukenspul").FillAsync("zeef");
+        await page.GetByLabel("Nieuw keukenspul").PressAsync("Enter");
+        await Expect(page.GetByLabel("Naam van zeef")).ToHaveValueAsync("zeef");
+        await Site.FitsAsync(page);
+
+        await page.EvaluateAsync("Blazor.navigateTo('beheer/recepten/nieuw')");
+        await Title(page).FillAsync("Bouillon");
+        await page.GetByLabel("Naam van ingrediënt 1").FillAsync("laurier");
+        await Expect(page.GetByText("Laurier staat bij de kruiden")).ToBeVisibleAsync();
+        await page.GetByLabel("Naam van ingrediënt 1").FillAsync("ui");
+        await page.GetByLabel("Hoeveelheid van kruid 1").FillAsync("2");
+        await page.GetByLabel("Eenheid van kruid 1").SelectOptionAsync(new SelectOptionValue { Label = "tl" });
+        await page.GetByLabel("Naam van kruid 1").FillAsync("tijm");
+        await Expect(page.GetByLabel("Waar ligt het in de winkel?")).ToHaveValueAsync("Kruiden & sauzen");
+        await page.GetByLabel("Naam van keukenspul 1").FillAsync("zeef");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Keukenspul toevoegen" }).ClickAsync();
+        await page.GetByLabel("Naam van keukenspul 2").FillAsync("soeppan");
+        await Save(page).ClickAsync();
+        await Expect(page.GetByText("Opgeslagen")).ToBeVisibleAsync();
+        await Expect(page.GetByLabel("Naam van kruid 1")).ToHaveValueAsync("tijm");
+        await Site.FitsAsync(page);
+
+        await page.GetByRole(AriaRole.Link, new() { Name = "Bekijken" }).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Kruiden" })).ToBeVisibleAsync();
+        await Expect(page.GetByRole(AriaRole.Checkbox, new() { Name = "2 tl tijm" })).ToBeVisibleAsync();
+        await Expect(page.Locator(".kitchen li")).ToHaveTextAsync(["zeef", "soeppan"]);
+        await Site.FitsAsync(page);
     }
 }

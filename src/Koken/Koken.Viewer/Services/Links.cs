@@ -7,6 +7,9 @@ public static class Links
 {
     public const string Admin = "beheer";
     public const string AdminIngredients = "beheer/ingredienten";
+    public const string AdminHerbs = "beheer/kruiden";
+    public const string AdminTools = "beheer/keukenspullen";
+    public const string AdminUnits = "beheer/eenheden";
     public const string NewRecipe = "beheer/recepten/nieuw";
 
     public const string List = "lijst";

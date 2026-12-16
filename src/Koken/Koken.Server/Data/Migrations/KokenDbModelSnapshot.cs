@@ -28,6 +28,9 @@ namespace Koken.Server.Data.Migrations
                         .HasMaxLength(60)
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("Herb")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(60)
@@ -162,6 +165,43 @@ namespace Koken.Server.Data.Migrations
                     b.ToTable("RecipeSteps");
                 });
 
+            modelBuilder.Entity("Koken.Server.Data.RecipeTool", b =>
+                {
+                    b.Property<int>("RecipeId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ToolId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("RecipeId", "ToolId");
+
+                    b.HasIndex("ToolId");
+
+                    b.ToTable("RecipeTools");
+                });
+
+            modelBuilder.Entity("Koken.Server.Data.Tool", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("Tools");
+                });
+
             modelBuilder.Entity("Koken.Server.Data.Unit", b =>
                 {
                     b.Property<int>("Id")
@@ -227,11 +267,30 @@ namespace Koken.Server.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Koken.Server.Data.RecipeTool", b =>
+                {
+                    b.HasOne("Koken.Server.Data.Recipe", null)
+                        .WithMany("Tools")
+                        .HasForeignKey("RecipeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Koken.Server.Data.Tool", "Tool")
+                        .WithMany()
+                        .HasForeignKey("ToolId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Tool");
+                });
+
             modelBuilder.Entity("Koken.Server.Data.Recipe", b =>
                 {
                     b.Navigation("Lines");
 
                     b.Navigation("Steps");
+
+                    b.Navigation("Tools");
                 });
 #pragma warning restore 612, 618
         }

@@ -20,7 +20,12 @@ The recipes site, koken.jipwijnia.nl. The root `AGENTS.md` describes the reposit
   the ticks on people's phones point at them. Never replace them by new rows.
 - **A recipe's slug never changes**, also not with its title.
 - **The shopping list and the ticks never reach the server.** They live in the visitor's `localStorage`.
-- **Ingredients and units are data, not code.** A new database starts with the units in `StartUnits.cs`, in
+- **A herb is an ingredient** with `Herb` on: one table, one kind of line, so units, the ticks, the search and the
+  shopping list treat it the same. Only the recipe, its form and Beheer show the herbs in a list of their own.
+- **A tool** (`Tool`, "keukenspullen") is only a name: no amount, no tick, never on the shopping list.
+- **A phone may run an older app or read an older copy.** A field added to a DTO later is optional: missing in what
+  the app sends means "as it was", missing in what it reads has a default.
+- **Ingredients, units and tools are data, not code.** A new database starts with the units in `StartUnits.cs`, in
   production too; everything else is added on the site. One that is still in a recipe cannot be deleted (409).
 - **No unit: pieces. No amount: to taste.** Weight and volume convert by `Factor` (grams, millilitres) and add
   up; a count does not, and grams never become millilitres.

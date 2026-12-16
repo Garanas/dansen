@@ -48,7 +48,7 @@ internal static class RecipeEndpoints
 
         admin.MapPut(ApiRoutes.Recipes.ById, async (int id, RecipeInput input, KokenDb db, PhotoStore photos, CancellationToken ct) =>
         {
-            Recipe? recipe = await db.Recipes.Include(r => r.Lines).Include(r => r.Steps).FirstOrDefaultAsync(r => r.Id == id, ct);
+            Recipe? recipe = await db.Recipes.Include(r => r.Lines).Include(r => r.Steps).Include(r => r.Tools).FirstOrDefaultAsync(r => r.Id == id, ct);
             if (recipe is null)
             {
                 return Results.NotFound();
@@ -74,7 +74,7 @@ internal static class RecipeEndpoints
                 return Results.NotFound();
             }
 
-            // Its lines and steps go with it (the database cascades).
+            // Its lines, steps and tools go with it (the database cascades).
             List<string> before = Photos(recipe);
             db.Recipes.Remove(recipe);
             await db.SaveChangesAsync(ct);
@@ -83,10 +83,11 @@ internal static class RecipeEndpoints
         });
     }
 
-    private static IQueryable<Recipe> Whole(KokenDb db) => db.Recipes
+    internal static IQueryable<Recipe> Whole(KokenDb db) => db.Recipes
         .Include(r => r.Lines).ThenInclude(l => l.Ingredient)
         .Include(r => r.Lines).ThenInclude(l => l.Unit)
-        .Include(r => r.Steps);
+        .Include(r => r.Steps)
+        .Include(r => r.Tools).ThenInclude(t => t.Tool);
 
     /// <summary>The recipe as it was saved, with the ingredients and units it now refers to.</summary>
     private static async Task<RecipeDto> Read(int id, KokenDb db, CancellationToken ct) =>
@@ -113,6 +114,17 @@ internal static class RecipeEndpoints
             step.Text = i.Text.Trim().ReplaceLineEndings("\n");
             step.Photo = i.Photo;
         });
+        if (input.ToolIds is not null)
+        {
+            List<int> tools = [.. input.ToolIds.Distinct()];
+            recipe.Tools.RemoveAll(t => !tools.Contains(t.ToolId));
+            foreach (int id in tools.Where(id => recipe.Tools.All(t => t.ToolId != id)).ToList())
+            {
+                recipe.Tools.Add(new RecipeTool { ToolId = id });
+            }
+
+            recipe.Tools.ForEach(t => t.Position = tools.IndexOf(t.ToolId) + 1);
+        }
     }
 
     /// <summary>Makes <paramref name="parts"/> what the form sent, in that order. A part the form names by id is
@@ -204,7 +216,7 @@ internal static class RecipeEndpoints
 
         if (input.Lines.Count > Limits.Lines)
         {
-            return Problems.Refuse($"Hooguit {Limits.Lines} ingrediënten.", "lines");
+            return Problems.Refuse($"Hooguit {Limits.Lines} ingrediënten en kruiden.", "lines");
         }
 
         if (input.Lines.Any(l => l.Amount is double amount && !(amount > 0 && amount <= Limits.Amount)))
@@ -227,6 +239,17 @@ internal static class RecipeEndpoints
         if (await db.Units.CountAsync(u => units.Contains(u.Id), ct) != units.Count)
         {
             return Problems.Refuse("Een van de eenheden bestaat niet (meer).", "lines");
+        }
+
+        List<int> tools = [.. (input.ToolIds ?? []).Distinct()];
+        if (tools.Count > Limits.Tools)
+        {
+            return Problems.Refuse($"Hooguit {Limits.Tools} keukenspullen.", "toolIds");
+        }
+
+        if (await db.Tools.CountAsync(t => tools.Contains(t.Id), ct) != tools.Count)
+        {
+            return Problems.Refuse("Een van de keukenspullen bestaat niet (meer).", "toolIds");
         }
 
         if (input.Steps.Count > Limits.Steps)

@@ -9,7 +9,9 @@ public sealed class RecipeDraftTests
     private static readonly UnitDto Gram = new(1, "g", "g", UnitKinds.Weight, 1);
     private static readonly IngredientDto Potato = new(1, "aardappel", "aardappelen", "Groente & fruit");
     private static readonly IngredientDto Cream = new(2, "crème fraîche", "crème fraîche", "Zuivel & eieren");
-    private static readonly List<IngredientDto> Known = [Potato, Cream];
+    private static readonly IngredientDto Nutmeg = new(3, "nootmuskaat", "nootmuskaat", Aisles.Herbs, Herb: true);
+    private static readonly List<IngredientDto> Known = [Potato, Cream, Nutmeg];
+    private static readonly List<ToolDto> Tools = [new(1, "garde"), new(2, "pureestamper")];
 
     private static RecipeDraft Draft(params DraftLine[] lines) => new() { Title = "Puree", Lines = [.. lines] };
 
@@ -47,11 +49,41 @@ public sealed class RecipeDraftTests
     public void SavingAnUnchangedRecipeChangesNothing()
     {
         RecipeDto recipe = new(7, "puree", "Puree", "Romig.", "diner", ["bijgerecht"], 3, 25, "a.jpg",
-            [new(11, Potato, Gram, 333.3333, "geschild"), new(12, Cream, null, null, "")], [new(21, "Stamp.", "b.jpg")]);
-        RecipeInput input = RecipeDraft.From(recipe).Read(Known).Input!;
+            [new(11, Potato, Gram, 333.3333, "geschild"), new(13, Nutmeg, null, null, "vers"), new(12, Cream, null, null, "")], [new(21, "Stamp.", "b.jpg")], [Tools[1]]);
+        RecipeDraft draft = RecipeDraft.From(recipe);
+        Assert.AreEqual("nootmuskaat", draft.Herbs.Single().Name);
+        RecipeInput input = draft.Read(Known, Tools).Input!;
         Assert.AreEqual("Puree|Romig.|diner|3|25|a.jpg", string.Join('|', input.Title, input.Intro, input.Category, input.Servings, input.Minutes, input.Photo));
-        CollectionAssert.AreEqual(new RecipeLineInput[] { new(11, 1, 1, 333.3333, "geschild"), new(12, 2, null, null, "") }, input.Lines.ToArray());
+        CollectionAssert.AreEqual(new RecipeLineInput[] { new(11, 1, 1, 333.3333, "geschild"), new(12, 2, null, null, ""), new(13, 3, null, null, "vers") }, input.Lines.ToArray());
         CollectionAssert.AreEqual(new RecipeStepInput[] { new(21, "Stamp.", "b.jpg") }, input.Steps.ToArray());
+        CollectionAssert.AreEqual(new[] { 2 }, input.ToolIds!.ToArray());
+    }
+
+    [TestMethod]
+    public void NewHerbsAndToolsAreMadeOnce()
+    {
+        RecipeDraft draft = Draft(new DraftLine { Name = "Pastinaak" });
+        draft.Herbs = [DraftLine.NewHerb(), DraftLine.NewHerb(), DraftLine.NewHerb()];
+        (draft.Herbs[0].Name, draft.Herbs[1].Name) = ("Tijm", "nootmuskaat");
+        draft.Tools = [new() { Name = "Garde" }, new() { Name = " Zeef " }, new() { Name = "zeef" }, new()];
+        CollectionAssert.AreEqual(new IngredientInput[] { new("Pastinaak", "", Aisles.Other, false), new("Tijm", "", Aisles.Herbs, true) }, draft.NewIngredients(Known).ToArray());
+        Assert.AreEqual(new ToolInput("Zeef"), draft.NewTools(Tools).Single());
+        CollectionAssert.AreEqual(new[] { 1, 3 }, draft.Read([.. Known, new(4, "pastinaak", "pastinaak", Aisles.Other), new(5, "tijm", "tijm", Aisles.Herbs, true)], [.. Tools, new(3, "Zeef")]).Input!.ToolIds!.ToArray());
+
+        draft.Herbs[2].Amount = "2";
+        Assert.AreEqual("Bij '2' staat geen kruid.", draft.Read(null).Problem);
+    }
+
+    /// <summary>Without a network the app reads what a phone kept, also from before there were herbs and tools.</summary>
+    [TestMethod]
+    public void AnOlderCopyOfARecipeIsStillRead()
+    {
+        RecipeDto recipe = System.Text.Json.JsonSerializer.Deserialize("""
+            {"id":1,"slug":"soep","title":"Soep","intro":"","category":"diner","labels":[],"servings":4,
+             "lines":[{"id":1,"ingredient":{"id":1,"name":"ui","plural":"uien","aisle":"Groente & fruit"},"amount":1,"note":""}],"steps":[]}
+            """, ApiJson.Default.RecipeDto)!;
+        Assert.AreEqual(0, recipe.Tools.Count);
+        Assert.IsFalse(recipe.Lines.Single().Ingredient.Herb);
     }
 
     [TestMethod]
@@ -69,7 +101,7 @@ public sealed class RecipeDraftTests
     public void AnUnknownIngredientIsMadeOnce()
     {
         RecipeDraft draft = Draft(new() { Name = "creme fraiche" }, new() { Name = "Pastinaak", Aisle = "Groente & fruit" }, new() { Name = " pastinaak " }, new());
-        Assert.AreEqual(new IngredientInput("Pastinaak", "", "Groente & fruit"), draft.NewIngredients(Known).Single());
+        Assert.AreEqual(new IngredientInput("Pastinaak", "", "Groente & fruit", false), draft.NewIngredients(Known).Single());
         // What was typed is checked before anything is made.
         Assert.IsNull(draft.Read(null).Problem);
     }

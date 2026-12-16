@@ -43,7 +43,10 @@ else
     <PageTitle>@Title · Beheer · Koken</PageTitle>
     <nav class="admin-nav" aria-label="Beheer">
         <NavLink class="nav-link" href="@Links.Admin" Match="NavLinkMatch.All">Recepten</NavLink>
-        <NavLink class="nav-link" href="@Links.AdminIngredients">Ingrediënten en eenheden</NavLink>
+        <NavLink class="nav-link" href="@Links.AdminIngredients">Ingrediënten</NavLink>
+        <NavLink class="nav-link" href="@Links.AdminHerbs">Kruiden</NavLink>
+        <NavLink class="nav-link" href="@Links.AdminTools">Keukenspullen</NavLink>
+        <NavLink class="nav-link" href="@Links.AdminUnits">Eenheden</NavLink>
         <button type="button" class="btn small" @onclick="Sessions.LogoutAsync">Uitloggen</button>
     </nav>
     @ChildContent

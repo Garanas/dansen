@@ -1,0 +1,122 @@
+@inject RecipeService Recipes
+@inject SessionService Sessions
+
+@* The ingredients or the herbs: the same table, and one tick moves a row to the other list. *@
+@* A change is saved when you leave the field; what the server refuses goes back to what it was, with the reason. *@
+<AdminFrame Title="@Title" Message="@problem">
+    @if (ingredients is null)
+    {
+        <Loading Failed="@failed" />
+    }
+    else
+    {
+        <section class="page">
+            <h1>@Title</h1>
+            <p class="muted">Een wijziging wordt meteen opgeslagen. @(Herb ? "Haal het vinkje bij Kruid weg en het verhuist naar de ingrediënten" : "Zet het vinkje bij Kruid aan en het verhuist naar de kruiden"), ook in de recepten.</p>
+            <p class="@(problem is null ? "" : "error")" role="alert">@problem</p>
+            <section class="card">
+                <form class="row" @onsubmit="AddIngredientAsync">
+                    <input class="input" maxlength="@Limits.Name" aria-label="@(Herb ? "Nieuw kruid" : "Nieuw ingrediënt")" placeholder="@(Herb ? "Nieuw kruid, zoals tijm" : "Nieuw ingrediënt, zoals pastinaak")" @bind="newIngredient" />
+                    <button type="submit" class="btn">Voeg toe</button>
+                </form>
+                <div class="sheet">
+                    <table>
+                        <thead><tr><th>Naam</th><th>Meervoud</th><th>Schap</th><th>Kruid</th><th>Recepten</th><th><span class="sr">Verwijderen</span></th></tr></thead>
+                        <tbody>
+                            @foreach (IngredientRow row in ingredients)
+                            {
+                                <tr @key="row.Saved.Id">
+                                    <td><input class="input" maxlength="@Limits.Name" aria-label="@($"Naam van {row.Saved.Name}")" @bind="row.Name" @bind:after="() => SaveAsync(row)" /></td>
+                                    <td><input class="input" maxlength="@Limits.Name" aria-label="@($"Meervoud van {row.Saved.Name}")" @bind="row.Plural" @bind:after="() => SaveAsync(row)" /></td>
+                                    <td>
+                                        <select class="input" aria-label="@($"Schap van {row.Saved.Name}")" @bind="row.Aisle" @bind:after="() => SaveAsync(row)">
+                                            @foreach (string aisle in Aisles.All)
+                                            {
+                                                <option>@aisle</option>
+                                            }
+                                        </select>
+                                    </td>
+                                    <td><input type="checkbox" class="tick" aria-label="@($"{row.Saved.Name} is een kruid")" @bind="row.Herb" @bind:after="() => SaveAsync(row)" /></td>
+                                    <td>@uses.GetValueOrDefault(row.Saved.Id)</td>
+                                    <td><button type="button" class="x" aria-label="@($"{row.Saved.Name} verwijderen")" @onclick="() => DeleteAsync(row)">×</button></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </section>
+    }
+</AdminFrame>
+
+@code {
+    /// <summary>The herbs; otherwise the other ingredients.</summary>
+    [Parameter] public bool Herb { get; set; }
+
+    private string Title => Herb ? "Kruiden" : "Ingrediënten";
+
+    private sealed class IngredientRow(IngredientDto saved)
+    {
+        public IngredientDto Saved { get; private set; } = saved;
+        public string Name { get; set; } = "";
+        public string Plural { get; set; } = "";
+        public string Aisle { get; set; } = "";
+        public bool Herb { get; set; }
+
+        public IngredientRow Show(IngredientDto ingredient)
+        {
+            (Saved, Name, Plural, Aisle, Herb) = (ingredient, ingredient.Name, ingredient.Plural, ingredient.Aisle, ingredient.Herb);
+            return this;
+        }
+    }
+
+    private List<IngredientRow>? ingredients;
+    private Dictionary<int, int> uses = [];
+    private string newIngredient = "";
+    private string? problem;
+    private bool failed;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            uses = (await Recipes.RecipesAsync(fresh: true)).SelectMany(r => r.Ingredients).CountBy(i => i.Id).ToDictionary();
+            ingredients = [.. (await Recipes.IngredientsAsync(fresh: true)).Where(i => i.Herb == Herb).Select(i => new IngredientRow(i).Show(i))];
+        }
+        catch (HttpRequestException)
+        {
+            failed = true;
+        }
+    }
+
+    private async Task SaveAsync(IngredientRow row)
+    {
+        Result<IngredientDto> result = await Sessions.SaveIngredientAsync(row.Saved.Id, new IngredientInput(row.Name, row.Plural, row.Aisle, row.Herb));
+        problem = result.Error;
+        row.Show(result.Value ?? row.Saved);
+        if (row.Saved.Herb != Herb)
+        {
+            ingredients!.Remove(row);
+        }
+    }
+
+    private async Task AddIngredientAsync()
+    {
+        Result<IngredientDto> result = await Sessions.SaveIngredientAsync(null, new IngredientInput(newIngredient, "", Herb ? Aisles.Herbs : Aisles.All[0], Herb));
+        problem = result.Error;
+        if (result.Value is IngredientDto ingredient)
+        {
+            ingredients!.Insert(0, new IngredientRow(ingredient).Show(ingredient));
+            newIngredient = "";
+        }
+    }
+
+    private async Task DeleteAsync(IngredientRow row)
+    {
+        problem = await Sessions.DeleteAsync(ApiRoutes.Ingredients.For(row.Saved.Id));
+        if (problem is null)
+        {
+            ingredients!.Remove(row);
+        }
+    }
+}
