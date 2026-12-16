@@ -1,0 +1,21 @@
+@* A dead end in plain words: what happened and a way on. *@
+<PageTitle>@Title · Koken</PageTitle>
+<section class="problem" role="@(Retry ? "alert" : null)">
+    <h1>@Title</h1>
+    <p class="lead">@ChildContent</p>
+    <div class="row wrap">
+        @if (Retry)
+        {
+            <button type="button" class="btn primary" @onclick="() => Nav.Refresh(forceReload: true)">Opnieuw proberen</button>
+        }
+        <a class="btn" href="">Alle recepten</a>
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    /// <summary>For what may work the next time.</summary>
+    [Parameter] public bool Retry { get; set; }
+    [Inject] private NavigationManager Nav { get; set; } = default!;
+}

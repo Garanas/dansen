@@ -37,6 +37,30 @@ public sealed partial record ItemText(IngredientDto? Ingredient, string Name, do
         return new ItemText(ingredient, ingredient?.Name ?? name, amount, unit);
     }
 
+    /// <summary>An amount on its own, as typed in the recipe form: "2", "1,5", "½", "1½", "1/2"; null when it is not one.</summary>
+    public static double? ReadAmount(string text) =>
+        NumberPattern().Match(text.Trim()) is { Success: true } match && match.Length == text.Trim().Length ? ReadNumber(match) : null;
+
+    /// <summary>An amount as <see cref="ReadAmount"/> reads it back, not rounded as <see cref="Amounts"/> shows it:
+    /// saving a recipe again must not change it. A third is "1/3", not sixteen decimals.</summary>
+    public static string WriteAmount(double amount)
+    {
+        string text = amount.ToString("0.#########", CultureInfo.InvariantCulture);
+        if (text.Length - text.IndexOf('.') > 5 && text.Contains('.'))
+        {
+            for (int below = 3; below <= 16; below++)
+            {
+                double whole = Math.Round(amount * below);
+                if (whole / below == amount)
+                {
+                    return string.Create(CultureInfo.InvariantCulture, $"{whole:0}/{below}");
+                }
+            }
+        }
+
+        return text.Replace('.', ',');
+    }
+
     private static bool Is(string name, string typed) => PlainText.Fold(name) == PlainText.Fold(typed);
 
     private static double? ReadNumber(Match match)

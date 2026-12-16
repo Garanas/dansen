@@ -1,0 +1,19 @@
+@* A photo in its frame, or the site's pan where a recipe has none yet. *@
+<span class="picture @Class">
+    @if (Photo is null)
+    {
+        <Logo />
+    }
+    else
+    {
+        <img src="@(Small ? Links.SmallPhoto(Photo) : Links.Photo(Photo))" alt="@Alt" loading="@(Small ? "lazy" : "eager")" decoding="async" />
+    }
+</span>
+
+@code {
+    [Parameter] public string? Photo { get; set; }
+    /// <summary>What is on it; empty where the text beside it already says so.</summary>
+    [Parameter] public string Alt { get; set; } = "";
+    [Parameter] public bool Small { get; set; }
+    [Parameter] public string Class { get; set; } = "";
+}

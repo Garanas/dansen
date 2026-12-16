@@ -1,0 +1,27 @@
+@inject Browser Browser
+
+@* While a page loads its data, or when it could not. The pan fades in after a moment, so a quick load shows
+   nothing at all; it is the same as the splash in index.html. *@
+@if (!Failed)
+{
+    <section class="loading" role="status">
+        <svg class="pan" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 16h26v2a10 10 0 0 1-10 10h-6A10 10 0 0 1 3 18z" /><rect class="lid" x="1" y="11.5" width="30" height="3" rx="1.5" /></svg>
+        <p>Laden…</p>
+    </section>
+}
+else if (offline)
+{
+    <Problem Title="Geen verbinding" Retry="true">Je lijkt offline te zijn. Zodra je weer bereik hebt, kun je het opnieuw proberen.</Problem>
+}
+else
+{
+    <Problem Title="Er ging iets mis" Retry="true">Deze pagina kon niet geladen worden. Misschien wordt de site net bijgewerkt; probeer het over een minuutje nog eens.</Problem>
+}
+
+@code {
+    [Parameter] public bool Failed { get; set; }
+
+    private bool offline;
+
+    protected override async Task OnParametersSetAsync() => offline = Failed && !await Browser.OnlineAsync();
+}

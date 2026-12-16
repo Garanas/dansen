@@ -1,0 +1,91 @@
+@inject SessionService Sessions
+
+@* A photo of a recipe or a step: the browser makes it at most 1600 pixels wide or high and a JPEG, then it is
+   uploaded on its own; the form keeps only its name. Then a small version for the list (640 pixels, WebP where
+   the browser can make one); when that fails the server shows the photo itself instead. Drawing on a canvas
+   leaves out the camera's metadata, so where a photo was taken is never uploaded. *@
+<div class="photo-field">
+    @if (Value is not null)
+    {
+        <Picture Photo="@Value" Small="true" Class="thumb" />
+    }
+    <label class="btn small file-pick">
+        @(busy ? "Uploaden…" : Value is null ? Choose : "Andere foto")
+        <InputFile accept="image/*" OnChange="UploadAsync" disabled="@busy" aria-label="@(Value is null ? Choose : $"Andere foto ({Choose.ToLowerInvariant()})")" />
+    </label>
+    @if (Value is not null && !busy)
+    {
+        <button type="button" class="btn small" @onclick="() => ValueChanged.InvokeAsync(null)">Foto weghalen</button>
+    }
+    @if (problem is not null)
+    {
+        <p class="error" role="alert">@problem</p>
+    }
+</div>
+
+@code {
+    /// <summary>The button while there is no photo.</summary>
+    [Parameter] public string Choose { get; set; } = "Foto kiezen";
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+    /// <summary>True while uploading: the form waits with saving.</summary>
+    [Parameter] public EventCallback<bool> Busy { get; set; }
+
+    private bool busy;
+    private string? problem;
+
+    private async Task UploadAsync(InputFileChangeEventArgs e)
+    {
+        busy = true;
+        problem = null;
+        await Busy.InvokeAsync(true);
+        try
+        {
+            Result<PhotoDto> result = await Sessions.UploadPhotoAsync(await ShrinkAsync(e.File, "image/jpeg", 1600, 4 * 1024 * 1024));
+            problem = result.Error;
+            if (result.Value is PhotoDto photo)
+            {
+                await UploadSmallAsync(e.File, photo.Name);
+                await ValueChanged.InvokeAsync(photo.Name);
+            }
+        }
+        catch (Exception exception) when (exception is IOException or JSException or InvalidOperationException)
+        {
+            problem = "Deze foto kon de browser niet lezen. Probeer een JPEG of PNG.";
+        }
+        finally
+        {
+            busy = false;
+            await Busy.InvokeAsync(false);
+        }
+    }
+
+    private async Task UploadSmallAsync(IBrowserFile original, string name)
+    {
+        try
+        {
+            byte[] image = await ShrinkAsync(original, "image/webp", 640, 1024 * 1024);
+            bool webp = image is [(byte)'R', (byte)'I', (byte)'F', (byte)'F', _, _, _, _, (byte)'W', (byte)'E', (byte)'B', (byte)'P', ..];
+            if (!webp)
+            {
+                // Safari draws no WebP: it hands back a PNG, which is much larger than a JPEG.
+                image = await ShrinkAsync(original, "image/jpeg", 640, 1024 * 1024);
+            }
+
+            await Sessions.UploadSmallPhotoAsync(name, image, webp ? "image/webp" : "image/jpeg");
+        }
+        catch (Exception exception) when (exception is IOException or JSException or InvalidOperationException)
+        {
+            // The photo itself is shown instead.
+        }
+    }
+
+    private static async Task<byte[]> ShrinkAsync(IBrowserFile original, string format, int pixels, int maxBytes)
+    {
+        IBrowserFile small = await original.RequestImageFileAsync(format, pixels, pixels);
+        await using Stream stream = small.OpenReadStream(maxBytes);
+        using MemoryStream buffer = new();
+        await stream.CopyToAsync(buffer);
+        return buffer.ToArray();
+    }
+}

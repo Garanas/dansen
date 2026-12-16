@@ -15,4 +15,22 @@
     <ProjectReference Include="..\Koken.Recipes\Koken.Recipes.csproj" />
   </ItemGroup>
 
+  <!--
+    Rebuild wwwroot/css/app.css from Styles/app.css with the Tailwind standalone CLI.
+    The generated file is committed, so builds still work when the CLI is absent
+    (e.g. CI, the Docker build); run tools/install-tailwind.ps1 once to enable local rebuilds.
+  -->
+  <Target Name="BuildTailwindCss" BeforeTargets="ResolveStaticWebAssetsInputs">
+    <PropertyGroup>
+      <TailwindCli Condition="'$(OS)' == 'Windows_NT'">$(MSBuildProjectDirectory)\..\..\..\tools\tailwindcss.exe</TailwindCli>
+      <TailwindCli Condition="'$(OS)' != 'Windows_NT'">$(MSBuildProjectDirectory)/../../../tools/tailwindcss</TailwindCli>
+    </PropertyGroup>
+    <Exec Condition="Exists('$(TailwindCli)')"
+          Command="&quot;$(TailwindCli)&quot; -i &quot;$(MSBuildProjectDirectory)/Styles/app.css&quot; -o &quot;$(MSBuildProjectDirectory)/wwwroot/css/app.css&quot; --minify"
+          StandardOutputImportance="low" />
+    <Message Condition="!Exists('$(TailwindCli)')" Importance="normal"
+             Text="Tailwind CLI not found at $(TailwindCli); using the committed wwwroot/css/app.css. Run tools/install-tailwind.ps1 to enable CSS rebuilds." />
+  </Target>
+
 </Project>
+

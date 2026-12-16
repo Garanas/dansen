@@ -38,7 +38,8 @@ public static class Site
             builder.UseSetting("Data:SampleLessons", "true");
             builder.UseSetting("Admin:PasswordHash", AdminPassword.Hash(Password));
         });
-        factory.UseKestrel(0);
+        // Not UseKestrel(0): that takes port 5000, and the sites' tests run at the same time.
+        factory.UseKestrel(options => options.Listen(System.Net.IPAddress.Loopback, 0));
         factory.StartServer();
         BaseUrl = factory.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses
             .First(a => a.StartsWith("http://", StringComparison.Ordinal)).Replace("127.0.0.1", "localhost", StringComparison.Ordinal);
