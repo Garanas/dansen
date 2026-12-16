@@ -29,7 +29,9 @@ git push origin main:deploy/home            # release (cv.yml), only when the us
 - **Never invent facts about the owner.** Made-up examples in cv.yaml are `draft: true`: shown in Development only.
 - **Everything readable without JavaScript**, for search engines: the cv, the list, and every story. Scripts make
   the tools calculate and the stories live; a story has a worked example in its Razor.
-- **What a visitor types stays in the browser.** No tool sends anything.
+- **What a visitor types stays in the browser.** No tool sends anything. "Mijn IP-adres" (`Tools/Connection`) is the one
+  page the server fills per visitor (`Visit`): the address, the name of it and the headers, written into the page and
+  kept nowhere (`Cache-Control: no-store`, no log). It hides what the proxy adds (`X-Forwarded-*`) and secrets.
 - **No inline scripts or handlers**: the Content-Security-Policy refuses them. Styles in attributes are allowed.
 - **Dutch on the page, English in the code.** Explanations in plain words with one comparison, and every number right.
 - **A new tool:** an entry in `ToolCatalog.cs`, a folder with the form and the story (three chapters or more), a script

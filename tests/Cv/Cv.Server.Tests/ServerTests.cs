@@ -95,6 +95,14 @@ public sealed class ServerTests
         Assert.AreEqual("ok", await client.GetStringAsync("/healthz"));
     }
 
+    [TestMethod]
+    public void Reads_the_languages_most_wanted_first()
+    {
+        var languages = Cv.Server.Tools.Connection.Visit.Languages("en;q=0.8, nl-NL ,nl;q=0.9,fr;q=x");
+        CollectionAssert.AreEqual(new[] { "nl-NL", "fr", "nl", "en" }, languages.Select(language => language.Language).ToArray());
+        CollectionAssert.AreEqual(new[] { 1, 1, 0.9, 0.8 }, languages.Select(language => language.Weight).ToArray());
+    }
+
     private static JsonElement Data(string html) =>
         JsonDocument.Parse(Regex.Match(html, "<script type=\"application/ld\\+json\">(.*?)</script>").Groups[1].Value).RootElement;
 }

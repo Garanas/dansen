@@ -1,0 +1,149 @@
+@* The story of an address, with the visitor's own request as the worked example: the server writes it in. *@
+<StoryFrame Slug="mijn-ip" Title="Een afzender op elke envelop" Chapters="Chapters"
+            Intro="Alles wat je op internet doet, gaat in kleine pakketjes, en op elk pakketje staat een afzender. Anders kan er geen antwoord terugkomen. Wat staat er op jouw envelop, en wat zegt dat over jou?" />
+
+@code {
+    // An address from the block that is set aside for examples (2001:db8::/32), so it belongs to nobody.
+    private static readonly Part[] Parts =
+    [
+        new("provider", "Provider", "2001:db8", "Het blok van je provider. 2001:db8 is gereserveerd voor voorbeelden, zoals dit; bij jou staat hier het blok van jouw provider.", ":"),
+        new("aansluiting", "Aansluiting", "85a3:12", "Het stuk dat de provider aan jouw aansluiting gaf. Samen met het begin is dit 64 bits: de straat en het huisnummer op de envelop.", ":"),
+        new("apparaat", "Apparaat", "a1c4:7e2:b93f:5d", "De laatste 64 bits zijn van één apparaat. Veel telefoons en computers kiezen ze zelf, willekeurig, en wisselen ze geregeld. Zo is aan het adres niet te zien dat het steeds hetzelfde apparaat is."),
+    ];
+
+    private const string ExampleLanguages = "nl-NL,nl;q=0.9,en-US;q=0.8,en;q=0.7";
+
+    private Visit visit = null!;
+
+    [CascadingParameter] private HttpContext? Context { get; set; }
+
+    protected override async Task OnInitializedAsync() => visit = await Visit.OfAsync(Context);
+
+    private string AcceptLanguage => visit.Header("Accept-Language") is { Length: > 0 } own ? own : ExampleLanguages;
+
+    private IReadOnlyList<Chapter> Chapters =>
+    [
+        new("afzender", "Zonder afzender geen antwoord", @<text>
+            <p>
+                Vraag je een pagina op, dan stuurt je computer een briefje naar de server: “mag ik /gereedschap/mijn-ip?”
+                Op de envelop staat het <strong>IP-adres</strong> waar het antwoord heen moet. De server leest het, en
+                stuurt de pagina terug naar dat adres. Daarom kan elke site die je bezoekt het zien: zonder afzender kan
+                hij je niets terugsturen.
+            </p>
+            <p>
+                Deze pagina doet niets bijzonders. Ze leest alleen de envelop die er toch al lag, en schrijft hem voor je op.
+            </p>
+        </text>),
+        new("thuis", "Eén adres voor het hele huis", @<text>
+            <p>
+                Thuis heeft elk apparaat zijn eigen adres, zoals 192.168.1.23 voor je laptop en 192.168.1.24 voor je
+                telefoon. Die adressen komen nooit op een envelop naar buiten. Je <strong>router</strong> zet op alles wat
+                het huis verlaat één en hetzelfde adres: dat van jullie aansluiting. Komt er een antwoord, dan weet de
+                router nog voor welk apparaat het was.
+            </p>
+            <p>
+                Daarom zie je hierboven hetzelfde adres op je laptop als op je telefoon, zolang die op dezelfde wifi zit.
+                Zet je wifi uit en gebruik je mobiele data, dan krijgt je telefoon een ander adres: dat van je
+                telefoonprovider.
+            </p>
+            <p class="callout">
+                Adressen die met 10., 192.168. of 172.16. tot en met 172.31. beginnen, zijn voor binnenshuis. Elk huis mag
+                ze gebruiken, dus ze zeggen buiten de deur niets.
+            </p>
+        </text>),
+        new("twee-soorten", "Waarom er twee soorten adressen zijn", @<text>
+            <p>
+                Een <strong>IPv4</strong>-adres zijn vier getallen van 0 tot en met 255, zoals 203.0.113.42. Dat zijn
+                32 bits, goed voor 4.294.967.296 adressen. Dat leek in 1981 genoeg. Voor Europa waren ze op 25 november
+                2019 op. Daarom delen thuis alle apparaten er één.
+            </p>
+            <p>
+                Een <strong>IPv6</strong>-adres heeft 128 bits: 340 sextiljoen adressen, een getal met 39 cijfers. Je
+                schrijft het als acht groepjes van vier tekens, van 0 tot en met f. Nullen vooraan een groepje mag je
+                weglaten, en één rij groepjes met alleen nullen wordt <code>::</code>. Dus 2001:0db8:0000:0000:0000:0000:0000:0001
+                is gewoon 2001:db8::1. <strong>Kies een onderdeel.</strong>
+            </p>
+            <Anatomy Label="Een IPv6-adres in drie onderdelen" Parts="Parts" />
+            <p>
+                Heb je allebei, dan kiest je browser er een, meestal IPv6 als dat werkt. Een site ziet alleen het adres
+                waarmee je hem bezoekt. Jij kwam hier met <strong>@visit.Family</strong>.
+            </p>
+        </text>),
+        new("kopregels", "Wat je browser op de envelop schrijft", @<text>
+            <p>
+                Naast het adres schrijft je browser er een paar regels bij, de <strong>kopregels</strong>. Ze vertellen
+                de server welke browser je hebt, welke talen je leest en wat voor antwoord je kunt gebruiken. Dit zijn die
+                van jouw bezoek, zoals de server ze kreeg:
+            </p>
+            <div class="card">
+                @if (visit.Headers.Count > 0)
+                {
+                    <dl class="facts-list headers">
+                        @foreach (KeyValuePair<string, string> header in visit.Headers)
+                        {
+                            <dt>@header.Key</dt>
+                            <dd>@header.Value</dd>
+                        }
+                    </dl>
+                }
+                else
+                {
+                    <p class="muted">Deze keer kwamen er geen kopregels mee.</p>
+                }
+            </div>
+            <p>
+                Kijk eens naar <strong>User-Agent</strong>. Bijna elke browser begint met “Mozilla/5.0”, ook als hij
+                Chrome of Safari heet. In de jaren negentig gaven sites hun mooiste pagina’s alleen aan Netscape, dat zich
+                Mozilla noemde. Andere browsers gingen zich daarom ook zo noemen, en dat is nooit meer weggegaan. Chrome
+                noemt zich nog altijd ook Safari, en “like Gecko”.
+            </p>
+            <p>
+                En <strong>Accept-Language</strong>: de talen die je wilt lezen, met een gewicht <code>q</code> tussen 0 en
+                1. Staat er geen gewicht, dan is het 1. Zo kiest een site welke taal hij je geeft.
+                @(visit.Header("Accept-Language") is { Length: > 0 } ? "Dit is die van jou:" : "Jouw browser stuurde er geen mee; dit is een voorbeeld:")
+                <code>@AcceptLanguage</code>.
+            </p>
+            <dl class="facts-list">
+                @foreach ((string language, double weight) in Visit.Languages(AcceptLanguage))
+                {
+                    <dt>@language</dt>
+                    <dd>gewicht @weight.ToString("0.###", System.Globalization.CultureInfo.GetCultureInfo("nl-NL"))</dd>
+                }
+            </dl>
+        </text>),
+        new("vingerafdruk", "Wat een pagina er zelf bij zoekt", @<text>
+            <p>
+                De envelop is niet alles. Een pagina kan je browser ook dingen <em>vragen</em>: hoe groot je scherm is, in
+                welke tijdzone je zit, hoeveel rekenkernen je computer heeft. Dat zie je hierboven, onder
+                <strong>Wat deze pagina zelf nog ziet</strong>.
+            </p>
+            <p id="fingerprint-count">
+                Elk van die dingen apart hebben heel veel mensen. Maar samen worden ze al snel zeldzaam: niet zoveel
+                mensen hebben precies dezelfde browser, hetzelfde scherm, dezelfde tijdzone en dezelfde talen.
+            </p>
+            <p>
+                Zo’n optelsom heet een <strong>vingerafdruk</strong>. Er is geen cookie voor nodig, dus je kunt hem niet
+                weggooien. Sommige browsers geven daarom met opzet wat vagere antwoorden, of bij iedereen hetzelfde.
+            </p>
+        </text>),
+        new("niet", "Wat een site niet weet", @<text>
+            <p>
+                Op de envelop staat geen naam en geen straat. Het adres wijst naar je <strong>provider</strong>, en die
+                weet wie de aansluiting heeft. Een site weet dat niet. Er bestaan lijsten die adresblokken aan een plaats
+                koppelen, maar die raden: vaak klopt de stad, soms alleen het land.
+            </p>
+            <p>
+                De <strong>naam bij het adres</strong> hierboven komt van je provider. Die geeft adressen soms een naam,
+                waar zijn eigen naam in zit, en soms je regio. Staat er geen naam, dan heeft hij er geen gegeven.
+            </p>
+            <p>
+                Gebruik je een <strong>VPN</strong>, dan gaat je envelop eerst in een tweede envelop naar de VPN-dienst.
+                Die haalt hem eruit en verstuurt hem met zijn eigen adres als afzender. De site ziet dan het adres van de
+                VPN-dienst, niet dat van jou. Jouw provider ziet alleen dat je met de VPN-dienst praat.
+            </p>
+            <p class="callout">
+                Deze pagina bewaart je adres niet. De server schrijft het in de pagina die naar jou gaat, en daarna is het weg.
+            </p>
+        </text>),
+    ];
+}

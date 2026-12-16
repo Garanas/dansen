@@ -1,0 +1,40 @@
+@* What the server saw of this visit, written into the page; js/tools/mijn-ip.js adds what only the page itself can see. *@
+
+<div class="stack">
+    <Output Id="address" Label="Je IP-adres">@visit.Text</Output>
+    <dl class="facts-list" id="server-facts">
+        <dt>Soort</dt>
+        <dd>@visit.Family</dd>
+        <dt>Naam bij het adres</dt>
+        <dd>@(visit.Name ?? "geen gevonden")</dd>
+        <dt>Versleuteld</dt>
+        <dd>@(visit.Https ? "ja, via HTTPS" : "nee, gewoon HTTP")</dd>
+        <dt>Browser</dt>
+        <dd>@(visit.Header("User-Agent") ?? "niet meegestuurd")</dd>
+        <dt>Talen</dt>
+        <dd>@(visit.Header("Accept-Language") ?? "niet meegestuurd")</dd>
+    </dl>
+    @if (visit.Local)
+    {
+        <p class="callout">
+            Dit adres hoort bij je eigen computer of je eigen netwerk: je bekijkt de site vanaf de plek waar hij draait.
+            Op jipwijnia.nl staat hier het adres waarmee je op internet zit.
+        </p>
+    }
+</div>
+<div class="stack">
+    <span class="label">Wat deze pagina zelf nog ziet</span>
+    <dl class="facts-list" id="browser-facts" aria-live="polite">
+        <dt>Zonder JavaScript</dt>
+        <dd>niets: dit deel vraagt de pagina aan je browser.</dd>
+    </dl>
+    <p class="small faint">Niets hiervan wordt bewaard. Het staat alleen in deze pagina, en is weg als je hem sluit.</p>
+</div>
+
+@code {
+    private Visit visit = null!;
+
+    [CascadingParameter] private HttpContext? Context { get; set; }
+
+    protected override async Task OnInitializedAsync() => visit = await Visit.OfAsync(Context);
+}
