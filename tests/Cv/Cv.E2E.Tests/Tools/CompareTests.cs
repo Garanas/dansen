@@ -45,7 +45,8 @@ public sealed class CompareTests
         await Expect(page.Locator("#diff ins")).ToHaveTextAsync("👩‍🚀");
 
         await page.Locator("#before").FillAsync("<img src=x onerror=alert(1)>");
-        await Expect(page.Locator("#diff .removed")).ToContainTextAsync("<img src=x onerror=alert(1)>");
+        // Right after the swap there are two removed lines: wait for the one with this text, not for "the" removed line.
+        await Expect(page.Locator("#diff .removed", new() { HasText = "<img src=x onerror=alert(1)>" })).ToHaveCountAsync(1);
         await Expect(page.Locator("#diff img")).ToHaveCountAsync(0);
     }
 
