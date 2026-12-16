@@ -20,7 +20,7 @@ What every site shares is in the [root guide](../../AGENTS.md); of `src/Shared` 
 dotnet watch --project src/Cv/Cv.Server     # Development: drafts are shown
 dotnet test tests/Cv/Cv.Server.Tests ; dotnet test tests/Cv/Cv.E2E.Tests
 docker build -f src/Cv/Dockerfile -t cv:local .
-git push origin main:deploy/cv              # release (cv.yml), only when the user asks
+git push origin main:deploy/home            # release (cv.yml), only when the user asks
 ```
 
 ## Rules

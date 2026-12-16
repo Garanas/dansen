@@ -3,16 +3,16 @@
 # "latest" and "sha-<commit>". The deploy job then has the VPS pull it (dance-deploy, see
 # github.com/Garanas/jipwijnia-vps, which holds the server configuration).
 #
-# Releasing is a deliberate step: only a push to the deploy/production branch publishes an image
-# (e.g. `git push origin main:deploy/production`); pushes to main do not. Pull requests to main
-# only build the image, to catch a broken Dockerfile early. rebuild.yml runs it on deploy/production
+# Releasing is a deliberate step: only a push to the deploy/dansen branch publishes an image
+# (e.g. `git push origin main:deploy/dansen`); pushes to main do not. Pull requests to main
+# only build the image, to catch a broken Dockerfile early. rebuild.yml runs it on deploy/dansen
 # every week, for the base images' security fixes.
 
 name: Container image
 
 on:
   push:
-    branches: [ "deploy/production" ]
+    branches: [ "deploy/dansen" ]
   pull_request:
     branches: [ "main" ]
   workflow_dispatch:
@@ -51,7 +51,7 @@ jobs:
         with:
           images: ${{ env.IMAGE }}
           tags: |
-            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/deploy/production' }}
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/deploy/dansen' }}
             type=sha,prefix=sha-
             type=ref,event=pr
 
@@ -70,20 +70,20 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-  # Rolls the new image out on the VPS. The key in the "production" environment may only run
+  # Rolls the new image out on the VPS. The key in the "dansen" environment may only run
   # dance-deploy there (dance-deploy.sh in jipwijnia-vps): pull the image, restart the site.
   # Needs, in the environment, the secrets DEPLOY_SSH_KEY, DEPLOY_HOST and DEPLOY_KNOWN_HOSTS
   # (the VPS host key, so a server pretending to be the VPS is refused). See the jipwijnia-vps README.
   deploy:
     needs: image
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/deploy/production'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/deploy/dansen'
     runs-on: ubuntu-latest
     permissions: {}
     environment:
-      name: production
+      name: dansen
       url: https://dansen.jipwijnia.nl
     concurrency:
-      group: production
+      group: dansen
       cancel-in-progress: false
     steps:
       - name: Deploy to the VPS

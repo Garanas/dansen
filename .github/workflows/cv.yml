@@ -2,15 +2,15 @@
 # Container Registry as ghcr.io/garanas/cv ("latest" and "sha-<commit>") and rolled out on the VPS
 # (cv-deploy, see github.com/Garanas/jipwijnia-vps).
 #
-# Releasing is a deliberate step: only a push to the deploy/cv branch publishes an image
-# (`git push origin main:deploy/cv`). Pull requests to main only build it. rebuild.yml runs this on
-# deploy/cv every week, for the base images' security fixes.
+# Releasing is a deliberate step: only a push to the deploy/home branch publishes an image
+# (`git push origin main:deploy/home`). Pull requests to main only build it. rebuild.yml runs this on
+# deploy/home every week, for the base images' security fixes.
 
 name: Cv image
 
 on:
   push:
-    branches: [ "deploy/cv" ]
+    branches: [ "deploy/home" ]
   pull_request:
     branches: [ "main" ]
   workflow_dispatch:
@@ -52,7 +52,7 @@ jobs:
         with:
           images: ${{ env.IMAGE }}
           tags: |
-            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/deploy/cv' }}
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/deploy/home' }}
             type=sha,prefix=sha-
             type=ref,event=pr
 
@@ -72,21 +72,21 @@ jobs:
           cache-from: type=gha,scope=cv
           cache-to: type=gha,scope=cv,mode=max
 
-  # Rolls the new image out on the VPS. The key in the "cv" environment may only run
+  # Rolls the new image out on the VPS. The key in the "home" environment may only run
   # cv-deploy there (cv-deploy.sh in jipwijnia-vps): pull the image, restart the site.
   # Needs, in the environment, the secrets DEPLOY_SSH_KEY, DEPLOY_HOST and DEPLOY_KNOWN_HOSTS
   # (the VPS host key, so a server pretending to be the VPS is refused). See the jipwijnia-vps README.
   deploy:
     needs: image
     # needs.image: a skipped or failed test must never end in a deploy.
-    if: ${{ !cancelled() && needs.image.result == 'success' && github.event_name != 'pull_request' && github.ref == 'refs/heads/deploy/cv' }}
+    if: ${{ !cancelled() && needs.image.result == 'success' && github.event_name != 'pull_request' && github.ref == 'refs/heads/deploy/home' }}
     runs-on: ubuntu-latest
     permissions: {}
     environment:
-      name: cv
+      name: home
       url: https://jipwijnia.nl
     concurrency:
-      group: cv
+      group: home
       cancel-in-progress: false
     steps:
       - name: Deploy to the VPS
