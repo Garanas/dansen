@@ -19,10 +19,10 @@ internal static class KokenPages
         switch (SitePages.Parts(path))
         {
             case []:
-                return new PageHead("Koken", Description, Data: (json, site) =>
+                return new PageHead("Kokkerellen", Description, Data: (json, site) =>
                 {
                     json.WriteString("@type", "WebSite");
-                    json.WriteString("name", "Koken");
+                    json.WriteString("name", "Kokkerellen");
                     json.WriteString("url", site);
                     json.WriteString("description", Description);
                     json.WriteString("inLanguage", "nl-NL");
@@ -37,13 +37,13 @@ internal static class KokenPages
                 RecipeDto recipe = found.ToDto();
                 string about = PageHead.Short(recipe.Intro.Length > 0 ? recipe.Intro : recipe.Story.Length > 0 ? recipe.Story
                     : $"Met {string.Join(", ", recipe.Lines.Select(l => l.Ingredient.Plural).Distinct())}.");
-                return new PageHead($"{recipe.Title} · Koken", about, recipe.Photo, Article: true, Data: (json, site) => Write(json, site, recipe, about));
+                return new PageHead($"{recipe.Title} · Kokkerellen", about, recipe.Photo, Article: true, Data: (json, site) => Write(json, site, recipe, about));
             case ["lijst"] or ["lijst", "delen"]:
-                return new PageHead("Boodschappen · Koken", "Je boodschappenlijst, op je eigen telefoon en ook zonder bereik.", Index: false);
+                return new PageHead("Boodschappen · Kokkerellen", "Je boodschappenlijst, op je eigen telefoon en ook zonder bereik.", Index: false);
             case ["lijst", "ontvangen"]:
-                return new PageHead("Gedeelde boodschappenlijst · Koken", "Open de link om de lijst op je eigen telefoon te zetten.", Index: false);
+                return new PageHead("Gedeelde boodschappenlijst · Kokkerellen", "Open de link om de lijst op je eigen telefoon te zetten.", Index: false);
             case ["beheer"] or ["beheer", "ingredienten" or "kruiden" or "keukenspullen" or "eenheden"] or ["beheer", "recepten", _]:
-                return new PageHead("Beheer · Koken", Description, Index: false);
+                return new PageHead("Beheer · Kokkerellen", Description, Index: false);
             default:
                 return Missing;
         }
@@ -59,7 +59,7 @@ internal static class KokenPages
         });
     }
 
-    private static PageHead Missing => new("Niet gevonden · Koken", Description, Index: false, Found: false);
+    private static PageHead Missing => new("Niet gevonden · Kokkerellen", Description, Index: false, Found: false);
 
     private static void Write(Utf8JsonWriter json, string site, RecipeDto recipe, string about)
     {

@@ -10,7 +10,7 @@ public sealed record SiteInfo(string Id, string Name, string Accent, string Abou
         new("dansen", "Dansen", "Rood", "Een dagboek van lessen en feesten, en pasjes tel voor tel.", "Live",
             "Blauw voor de leider, roze voor de volger, en de dansvloer.",
             "<ellipse cx='8.5' cy='8.5' rx='3.2' ry='5.6' transform='rotate(-12 8.5 8.5)'/><ellipse cx='15.5' cy='15.5' rx='3.2' ry='5.6' transform='rotate(12 15.5 15.5)'/>"),
-        new("koken", "Koken", "Groen", "Recepten om te zoeken en om te rekenen, met een boodschappenlijst.", "In aanbouw",
+        new("koken", "Kokkerellen", "Groen", "Recepten om te zoeken en om te rekenen, met een boodschappenlijst.", "In aanbouw",
             "Afvinken in de keuken en de winkel, met grote raakvlakken.",
             "<path d='M2.5 11.5h19v1.6a7.5 7.5 0 0 1-7.5 7.5h-4a7.5 7.5 0 0 1-7.5-7.5z'/><rect x='1' y='7.7' width='22' height='2.3' rx='1.15'/><rect x='10.3' y='4' width='3.4' height='2.6' rx='1.2'/>"),
         new("gitaar", "Gitaar", "Oker", "Voor later: liedjes, akkoorden en oefeningen.", "Voorstel", "Nog niets.",
