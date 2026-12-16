@@ -83,6 +83,54 @@ public sealed class WritingTests
     }
 
     [TestMethod]
+    public async Task AStoryIsShownAboveTheIngredientsInParagraphs()
+    {
+        IPage page = await Site.AdminAsync("beheer/recepten/nieuw");
+        await Title(page).FillAsync("Zondagse soep");
+        ILocator story = page.GetByRole(AriaRole.Textbox, new() { Name = "Verhaal", Exact = true });
+        await story.FillAsync("Van oma.\n\nElke zondag.");
+        await page.GetByLabel("Stap 1", new() { Exact = true }).FillAsync("Kook alles gaar.");
+        await Save(page).ClickAsync();
+        await Expect(page.GetByText("Opgeslagen")).ToBeVisibleAsync();
+        await Expect(story).ToHaveValueAsync("Van oma.\n\nElke zondag.");
+        await Site.FitsAsync(page);
+
+        await page.GetByRole(AriaRole.Link, new() { Name = "Bekijken" }).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Het verhaal" })).ToBeVisibleAsync();
+        Assert.AreEqual("Van oma.\n\nElke zondag.", await page.Locator(".about p").InnerTextAsync());
+        await Expect(page.Locator(".about + .recipe-body")).ToHaveCountAsync(1);
+        await Site.FitsAsync(page);
+    }
+
+    [TestMethod]
+    public async Task ATipHasNoNumberAndAnOptionalStepSaysSo()
+    {
+        IPage page = await Site.AdminAsync("beheer/recepten/nieuw");
+        await Title(page).FillAsync("Soep met tips");
+        for (int step = 1; step <= 3; step++)
+        {
+            if (step > 1)
+            {
+                await page.GetByRole(AriaRole.Button, new() { Name = "Stap toevoegen" }).ClickAsync();
+            }
+
+            await page.GetByLabel($"Stap {step}", new() { Exact = true }).FillAsync($"Tekst {step}.");
+        }
+
+        await page.GetByRole(AriaRole.Button, new() { Name = "Tip, stap 2" }).ClickAsync();
+        ILocator optional = page.GetByRole(AriaRole.Button, new() { Name = "Optioneel, stap 3" });
+        await optional.ClickAsync();
+        await Save(page).ClickAsync();
+        await Expect(page.GetByText("Opgeslagen")).ToBeVisibleAsync();
+        await Expect(optional).ToHaveAttributeAsync("aria-pressed", "true");
+        await Site.FitsAsync(page);
+
+        await page.GetByRole(AriaRole.Link, new() { Name = "Bekijken" }).ClickAsync();
+        await Expect(page.Locator(".steps li")).ToHaveTextAsync([new Regex(@"^\s*1\s*Tekst 1\.\s*$"), new Regex(@"^\s*Tip\s*Tekst 2\.\s*$"), new Regex(@"^\s*2\s*Optioneel\s*Tekst 3\.\s*$")]);
+        await Site.FitsAsync(page);
+    }
+
+    [TestMethod]
     public async Task ASessionThatEndsDoesNotTakeTheTextWithIt()
     {
         IPage page = await Site.AdminAsync("beheer/recepten/nieuw");

@@ -25,6 +25,7 @@ public sealed class KokenDb(DbContextOptions<KokenDb> options) : DbContext(optio
             e.HasIndex(r => r.Slug).IsUnique();
             e.Property(r => r.Title).HasMaxLength(Limits.Title);
             e.Property(r => r.Intro).HasMaxLength(Limits.Intro);
+            e.Property(r => r.Story).HasMaxLength(Limits.Story);
             e.Property(r => r.Category).HasMaxLength(16);
             e.Property(r => r.Photo).HasMaxLength(Limits.Photo);
             e.HasMany(r => r.Lines).WithOne().HasForeignKey(l => l.RecipeId).OnDelete(DeleteBehavior.Cascade);
@@ -87,6 +88,9 @@ public sealed class Recipe
     public required string Title { get; set; }
     public string Intro { get; set; } = "";
 
+    /// <summary>What there is to tell about it, or empty. Plain text; an empty line starts a paragraph.</summary>
+    public string Story { get; set; } = "";
+
     /// <summary>One of <see cref="Categories.All"/>.</summary>
     public required string Category { get; set; }
 
@@ -113,8 +117,9 @@ public sealed class Recipe
     /// <summary>Needs <see cref="Lines"/> with their ingredients and units, <see cref="Steps"/>, and <see cref="Tools"/> with their tool.</summary>
     public RecipeDto ToDto() => new(Id, Slug, Title, Intro, Category, Labels, Servings, Minutes, Photo,
         [.. Lines.OrderBy(l => l.Position).Select(l => new RecipeLineDto(l.Id, l.Ingredient!.ToDto(), l.Unit?.ToDto(), l.Amount, l.Note))],
-        [.. Steps.OrderBy(s => s.Position).Select(s => new RecipeStepDto(s.Id, s.Text, s.Photo))],
-        [.. Tools.OrderBy(t => t.Position).Select(t => t.Tool!.ToDto())]);
+        [.. Steps.OrderBy(s => s.Position).Select(s => new RecipeStepDto(s.Id, s.Text, s.Photo, s.Tip, s.Optional))],
+        [.. Tools.OrderBy(t => t.Position).Select(t => t.Tool!.ToDto())],
+        Story);
 }
 
 /// <summary>One line of a recipe: "800 gram aardappelen, geschild".</summary>
@@ -146,6 +151,12 @@ public sealed class RecipeStep : IRecipePart
     public int Position { get; set; }
     public required string Text { get; set; }
     public string? Photo { get; set; }
+
+    /// <summary>Good to know rather than something to do: it gets no number.</summary>
+    public bool Tip { get; set; }
+
+    /// <summary>Can be skipped.</summary>
+    public bool Optional { get; set; }
 }
 
 /// <summary>Something a recipe needs in the kitchen. Nothing on a phone points at it, so it has no id of its own.</summary>

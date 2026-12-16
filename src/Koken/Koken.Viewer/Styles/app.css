@@ -191,6 +191,11 @@
   .kitchen li::before { content: ""; position: absolute; left: 0; top: .6em; width: 6px; height: 6px; border-radius: 50%; background: var(--th-primary); }
   .steps { display: grid; gap: 22px; }
   .steps li { display: grid; grid-template-columns: 34px 1fr; gap: 14px; }
+  .number svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .mark { display: block; padding-top: 5px; font-size: 14px; font-weight: 600; color: var(--th-soft-ink); }
+  .mark + p { padding-top: 0; }
+  .about { margin-top: 6px; }
+  .about p { max-width: 66ch; font-size: 17px; line-height: 1.65; white-space: pre-line; overflow-wrap: anywhere; }
   .number { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; background: var(--th-soft); color: var(--th-soft-ink); font: 800 17px var(--font-display); }
 
   /* Onto the shopping list: from the bottom on a phone, in the middle on a desktop */

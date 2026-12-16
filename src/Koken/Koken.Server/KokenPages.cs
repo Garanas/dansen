@@ -35,7 +35,8 @@ internal static class KokenPages
                 }
 
                 RecipeDto recipe = found.ToDto();
-                string about = PageHead.Short(recipe.Intro.Length > 0 ? recipe.Intro : $"Met {string.Join(", ", recipe.Lines.Select(l => l.Ingredient.Plural).Distinct())}.");
+                string about = PageHead.Short(recipe.Intro.Length > 0 ? recipe.Intro : recipe.Story.Length > 0 ? recipe.Story
+                    : $"Met {string.Join(", ", recipe.Lines.Select(l => l.Ingredient.Plural).Distinct())}.");
                 return new PageHead($"{recipe.Title} · Koken", about, recipe.Photo, Article: true, Data: (json, site) => Write(json, site, recipe, about));
             case ["lijst"] or ["lijst", "delen"]:
                 return new PageHead("Boodschappen · Koken", "Je boodschappenlijst, op je eigen telefoon en ook zonder bereik.", Index: false);
@@ -107,7 +108,7 @@ internal static class KokenPages
         {
             json.WriteStartObject();
             json.WriteString("@type", "HowToStep");
-            json.WriteString("text", step.Text);
+            json.WriteString("text", $"{(step.Tip ? "Tip: " : "")}{(step.Optional ? "Optioneel: " : "")}{step.Text}");
             if (step.Photo is not null)
             {
                 json.WriteString("image", PageHead.PhotoAddress(site, step.Photo));

@@ -10,6 +10,7 @@ public sealed class RecipeDraft
     public int? Id { get; set; }
     public string Title { get; set; } = "";
     public string Intro { get; set; } = "";
+    public string Story { get; set; } = "";
     public string Category { get; set; } = "diner";
     public List<string> Labels { get; set; } = [];
     public string Servings { get; set; } = "4";
@@ -30,6 +31,7 @@ public sealed class RecipeDraft
         Id = recipe.Id,
         Title = recipe.Title,
         Intro = recipe.Intro,
+        Story = recipe.Story,
         Category = recipe.Category,
         Labels = [.. recipe.Labels],
         Servings = recipe.Servings.ToString(CultureInfo.InvariantCulture),
@@ -38,7 +40,7 @@ public sealed class RecipeDraft
         Lines = [.. recipe.Lines.Where(l => !l.Ingredient.Herb).Select(DraftLine.From)],
         Herbs = [.. recipe.Lines.Where(l => l.Ingredient.Herb).Select(DraftLine.From)],
         Tools = [.. recipe.Tools.Select(t => new DraftTool { Name = t.Name })],
-        Steps = [.. recipe.Steps.Select(s => new DraftStep { Id = s.Id, Text = s.Text, Photo = s.Photo })],
+        Steps = [.. recipe.Steps.Select(s => new DraftStep { Id = s.Id, Text = s.Text, Photo = s.Photo, Tip = s.Tip, Optional = s.Optional })],
     };
 
     /// <summary>The ingredients and herbs that do not exist yet, each once: they are made before the recipe is saved.</summary>
@@ -102,11 +104,11 @@ public sealed class RecipeDraft
                 return (null, $"Stap {Steps.IndexOf(step) + 1} heeft wel een foto, maar geen tekst.");
             }
 
-            steps.Add(new RecipeStepInput(step.Id, step.Text.Trim(), step.Photo));
+            steps.Add(new RecipeStepInput(step.Id, step.Text.Trim(), step.Photo, step.Tip, step.Optional));
         }
 
         List<int> toolIds = [.. Tools.Where(t => !t.IsEmpty).Select(t => tools is null ? 0 : t.Find(tools)!.Id).Distinct()];
-        return (new RecipeInput(Title.Trim(), Intro.Trim(), Category, Labels, servings, minutes, Photo, lines, steps, toolIds), null);
+        return (new RecipeInput(Title.Trim(), Intro.Trim(), Category, Labels, servings, minutes, Photo, lines, steps, toolIds, Story.Trim()), null);
     }
 }
 
@@ -158,6 +160,8 @@ public sealed class DraftStep
     public int? Id { get; set; }
     public string Text { get; set; } = "";
     public string? Photo { get; set; }
+    public bool Tip { get; set; }
+    public bool Optional { get; set; }
 
     public bool IsEmpty => string.IsNullOrWhiteSpace(Text) && Photo is null;
 }

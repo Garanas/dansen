@@ -87,6 +87,11 @@ namespace Koken.Server.Data.Migrations
                         .HasMaxLength(80)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Story")
+                        .IsRequired()
+                        .HasMaxLength(10000)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(120)
@@ -143,6 +148,9 @@ namespace Koken.Server.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("Optional")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Photo")
                         .HasMaxLength(64)
                         .HasColumnType("TEXT");
@@ -157,6 +165,9 @@ namespace Koken.Server.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(2000)
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("Tip")
+                        .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
 

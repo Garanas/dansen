@@ -78,7 +78,7 @@ public static partial class SampleRecipes
 
     private static List<Recipe> Recipes(Func<string, RecipeIngredient> line, Func<string, Tool> tool)
     {
-        return
+        List<Recipe> recipes =
         [
             New("Boerenkoolstamppot", "boerenkoolstamppot", "Met rookworst en een kuiltje jus.", "diner", ["hoofdgerecht"], 4, 40,
                 [
@@ -195,6 +195,14 @@ public static partial class SampleRecipes
                     "Roer de spinazie erdoor tot hij slinkt. Serveer met de rijst.",
                 ]),
         ];
+        recipes[0].Story = """
+            Dit is een voorbeeld van een verhaal bij een recept. Boerenkool smaakt het best na de eerste nachtvorst, dus dit staat pas op tafel als de ramen 's ochtends wit zijn.
+
+            Stamp niet te lang: een paar stukjes aardappel horen erin. Het kuiltje voor de jus maak je met de bolle kant van een lepel.
+            """.ReplaceLineEndings("\n");
+        recipes[0].Steps[2].Optional = true;
+        recipes[0].Steps.Add(new RecipeStep { Text = "Over? Bak er de volgende dag koekjes van in de koekenpan.", Tip = true, Position = 5 });
+        return recipes;
 
         Recipe New(string title, string slug, string intro, string category, List<string> labels, int servings, int minutes, string[] lines, string[] steps, params string[] tools)
         {
