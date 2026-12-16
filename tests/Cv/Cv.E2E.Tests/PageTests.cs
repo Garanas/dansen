@@ -36,6 +36,35 @@ public sealed class PageTests
     }
 
     [TestMethod]
+    public async Task On_a_phone_the_title_stands_beside_the_photo()
+    {
+        IPage page = await Site.OpenAsync();
+        foreach (int width in new[] { 320, 390, 600 })
+        {
+            await page.SetViewportSizeAsync(width, 800);
+            LocatorBoundingBoxResult photo = (await page.Locator(".portrait").BoundingBoxAsync())!;
+            LocatorBoundingBoxResult title = (await page.Locator("h1").BoundingBoxAsync())!;
+            Assert.IsTrue(title.X >= photo.X + photo.Width && title.Y < photo.Y + photo.Height, $"De titel staat niet naast de foto bij {width}px.");
+            Assert.IsTrue(await page.EvaluateAsync<bool>("(h => h.scrollWidth <= h.clientWidth)(document.querySelector('h1'))"), $"De titel past niet bij {width}px.");
+        }
+    }
+
+    [TestMethod]
+    public async Task The_train_in_the_footer_rides_from_right_to_left()
+    {
+        IPage page = await Site.OpenAsync();
+        float[] places = await page.EvaluateAsync<float[]>("""
+            () => {
+              const train = document.querySelector(".skyline .train-back");
+              const [ride] = train.getAnimations();
+              ride.pause();
+              return [0, 9000, 18200].map(time => { ride.currentTime = time; return train.getBoundingClientRect().left; });
+            }
+            """);
+        Assert.IsTrue(places[0] > places[1] && places[1] > places[2], string.Join(", ", places));
+    }
+
+    [TestMethod]
     public async Task Light_and_dark_is_remembered()
     {
         IPage page = await Site.OpenAsync();
