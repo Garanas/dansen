@@ -13,6 +13,12 @@
 
 <p class="note">Een <b>cursus</b> is een reeks lessen, bijvoorbeeld bij een dansschool. Elke <b>les</b> heeft een eigen datum, pasjes en tips; een les met een datum staat in je dagboek.</p>
 
+@if (!loaded)
+{
+    @* Nothing to click yet: a form opened now would close again when the courses arrive. *@
+    return;
+}
+
 @foreach (CourseDto course in courses)
 {
     <article class="course">
@@ -104,7 +110,7 @@ else
     private IReadOnlyList<MusicDto> music = [];
     private IReadOnlyList<TipDto> tips = [];
     private string? message;
-    private bool busy, editingCourse;
+    private bool loaded, busy, editingCourse;
     private CourseForm courseForm = new();
     private LessonForm lessonForm = new();
 
@@ -197,6 +203,7 @@ else
         await ReloadAsync();
         // Nothing yet: open the course form straight away.
         editingCourse = courses.Count == 0;
+        loaded = true;
     }
 
     private async Task ReloadAsync()
