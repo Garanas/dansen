@@ -1,9 +1,19 @@
 @using System.Numerics
 @using System.Security.Cryptography
-<StoryFrame Slug="hash" Title="Een vingerafdruk uit de blender" Chapters="Chapters"
+<StoryFrame Slug="hash" Title="Een vingerafdruk uit de blender" Chapters="Chapters" Sources="Sources"
             Intro="Gooi een banaan, een appel en een handje bessen in de blender. Zelfde fruit, zelfde smoothie. Maar probeer uit dat glas nog maar eens een banaan te halen." />
 
 @code {
+    private static readonly Source[] Sources =
+    [
+        new("Video", "Hashing Algorithms and Security", "Computerphile", "https://www.youtube.com/watch?v=b4b8ktEV4Bg",
+            "Tom Scott over wat een hash is en waarom het voor wachtwoorden telt. In het Engels."),
+        new("Video", "How secure is 256 bit security?", "3Blue1Brown", "https://www.youtube.com/watch?v=S9JGmA5_unY",
+            "Hoe onvoorstelbaar groot 2 tot de macht 256 is. In het Engels."),
+        new("Strip", "Encryptic", "xkcd 1286", "https://xkcd.com/1286/",
+            "Wat er misgaat als je versleutelt waar je had moeten hashen. In het Engels."),
+    ];
+
     private const string FirstText = "De trein vertrekt om 10.15 uur";
     private const string SecondText = "De trein vertrekt om 10.16 uur";
 

@@ -37,6 +37,10 @@ git push origin main:deploy/home            # release (cv.yml), only when the us
 - **A new tool:** an entry in `ToolCatalog.cs`, a folder with the form and the story (three chapters or more), a script
   and a stylesheet named after the slug, and a test class. The page, the sitemap and the lists follow.
   Never change a slug.
+- **Verder kijken en lezen:** a story can end with other people's videos and articles (`Sources` of `StoryFrame`,
+  a `Source` each): a plain link, nothing embedded, with a note in Dutch that names the language when it is not Dutch.
+  `.github/workflows/links.yml` (lychee) checks every link in the stories each Monday and on a pull request that changes
+  one; it only warns, nothing waits for it. Replace a dead link, don't exclude it.
 - **Libraries** are copied into `wwwroot/js` as released, with their version and license, and loaded by the one tool that
   needs them: `qrcode-generator.js`, `js-yaml.js` (5.6.0) and `libxml2/` (libxml2-wasm 0.7.2; git must not touch its
   line endings, see `.gitattributes`). Nothing updates them by itself.

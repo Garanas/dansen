@@ -1,7 +1,15 @@
-<StoryFrame Slug="jwt" Title="Een polsbandje met een stempel" Chapters="Chapters"
+<StoryFrame Slug="jwt" Title="Een polsbandje met een stempel" Chapters="Chapters" Sources="Sources"
             Intro="Bij de ingang van een festival laat je één keer je kaartje zien. Daarna draag je een bandje, en is een blik op je pols genoeg. Een JWT is zo’n bandje, maar dan voor websites." />
 
 @code {
+    private static readonly Source[] Sources =
+    [
+        new("Artikel", "JSON Web Token Introduction", "jwt.io", "https://www.jwt.io/introduction",
+            "De kop, de inhoud en de handtekening, rustig op een rij. In het Engels."),
+        new("Specificatie", "RFC 7519: JSON Web Token (JWT)", "IETF", "https://www.rfc-editor.org/rfc/rfc7519.html",
+            "De norm, met wat exp, iat en sub betekenen. In het Engels."),
+    ];
+
     private static readonly Part[] Parts =
     [
         new("header", "Kop", "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9", "Uitgepakt staat er {\"alg\":\"HS256\",\"typ\":\"JWT\"}. De kop vertelt met welk soort stempel het bandje is gemaakt.", "."),

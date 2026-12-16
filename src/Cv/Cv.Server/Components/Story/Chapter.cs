@@ -12,3 +12,9 @@ public sealed record Chapter(string Id, string Title, RenderFragment Body);
 /// <param name="Explanation">A sentence or two.</param>
 /// <param name="Glue">What follows the part and belongs to nobody, such as a hyphen or a dot.</param>
 public sealed record Part(string Key, string Name, string Text, string Explanation, string Glue = "");
+
+/// <summary>Something worth watching or reading after a <see cref="StoryFrame"/>, by someone else.</summary>
+/// <param name="Kind">What it is, in Dutch: "Video", "Artikel", "Boek".</param>
+/// <param name="By">The maker: a person, a channel or a site.</param>
+/// <param name="Note">One sentence in Dutch: why it is worth it, and its language when that is not Dutch.</param>
+public sealed record Source(string Kind, string Title, string By, string Url, string Note);

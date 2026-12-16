@@ -1,7 +1,17 @@
-<StoryFrame Slug="tekst" Title="Schrijven zonder spatiebalk" Chapters="Chapters"
+<StoryFrame Slug="tekst" Title="Schrijven zonder spatiebalk" Chapters="Chapters" Sources="Sources"
             Intro="Een hashtag schrijf je aan elkaar, want na een spatie is hij afgelopen. Wie programmeert, zit de hele dag in hashtags. Daar is iets op bedacht, en het lijkt op een dierentuin." />
 
 @code {
+    private static readonly Source[] Sources =
+    [
+        new("Artikel", "Naming convention (programming)", "Wikipedia", "https://en.wikipedia.org/wiki/Naming_convention_(programming)",
+            "camelCase, snake_case en kebab-case, en welke taal wat gebruikt. In het Engels."),
+        new("Artikel", "CamelCase", "Wikipedia", "https://nl.wikipedia.org/wiki/CamelCase",
+            "Waar de kameel zijn bulten vandaan heeft."),
+        new("Artikel", "Slug", "MDN", "https://developer.mozilla.org/en-US/docs/Glossary/Slug",
+            "Wat een slug in een adres is. In het Engels."),
+    ];
+
     private static readonly (string Name, string Answer)[] Wild =
     [
         ("background-color", "kebab-case, want dit is CSS"),

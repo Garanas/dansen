@@ -1,0 +1,40 @@
+# Checks the links in the cv's tool stories ("Verder kijken en lezen" and the chapters) with lychee.
+# Advisory only: nothing depends on it, so a dead link never stops a test run or a release. It runs every
+# Monday (a failure is mailed to the owner), on a pull request that changes a story, and by hand.
+
+name: Links
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  pull_request:
+    branches: [ "main" ]
+    paths: [ "src/Cv/Cv.Server/Tools/**/*Story.razor", ".github/workflows/links.yml" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # Excluded: example addresses and XML namespaces, which are names, not pages.
+      # 429: a site that asks to slow down is not a dead link.
+      - name: Check the links
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: >-
+            --no-progress
+            --max-concurrency 4
+            --max-retries 3
+            --timeout 30
+            --accept 200..=299,429
+            --exclude "^https?://voorbeeld\.nl"
+            --exclude "^https?://(www\.)?example\.(com|org|net)"
+            --exclude "^http://www\.w3\.org/(2000|2001)/"
+            "src/Cv/Cv.Server/Tools/**/*Story.razor"
+          fail: true
+          jobSummary: true

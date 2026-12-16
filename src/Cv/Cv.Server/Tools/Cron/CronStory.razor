@@ -1,7 +1,17 @@
-<StoryFrame Slug="cron" Title="De klerk die elke minuut opkijkt" Chapters="Chapters"
+<StoryFrame Slug="cron" Title="De klerk die elke minuut opkijkt" Chapters="Chapters" Sources="Sources"
             Intro="Op een klein station zit een klerk met een dienstregeling. Hij plant niets en onthoudt niets. Eén keer per minuut kijkt hij naar de klok, en dan stelt hij vijf vragen." />
 
 @code {
+    private static readonly Source[] Sources =
+    [
+        new("Artikel", "Cronjob", "Wikipedia", "https://nl.wikipedia.org/wiki/Cron",
+            "De vijf velden en hun bereik, met zondag als 0 of 7."),
+        new("Specificatie", "crontab(5)", "man7.org", "https://man7.org/linux/man-pages/man5/crontab.5.html",
+            "De handleiding zelf, met alle bijzondere gevallen. In het Engels."),
+        new("Strip", "Is It Worth the Time?", "xkcd 1205", "https://xkcd.com/1205/",
+            "Hoeveel tijd mag het automatiseren van een klusje kosten? In het Engels."),
+    ];
+
     private static readonly Part[] Parts =
     [
         new("minute", "Minuut", "0", "Van 0 tot en met 59. Laat je hier een sterretje staan, dan gaat de taak elke minuut af zolang de rest klopt.", " "),

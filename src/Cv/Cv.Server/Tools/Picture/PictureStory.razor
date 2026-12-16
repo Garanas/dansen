@@ -1,7 +1,19 @@
-<StoryFrame Slug="afbeelding" Title="De koffer die niet dicht wil" Chapters="Chapters"
+<StoryFrame Slug="afbeelding" Title="De koffer die niet dicht wil" Chapters="Chapters" Sources="Sources"
             Intro="Een foto is een berg kleren op je bed, en alles moet in één handbagagekoffer. PNG, JPG en WebP pakken elk op hun eigen manier in. De een vouwt beter. De ander laat stiekem iets thuis." />
 
 @code {
+    private static readonly Source[] Sources =
+    [
+        new("Video", "JPEG DCT, Discrete Cosine Transform (JPEG Pt2)", "Computerphile", "https://www.youtube.com/watch?v=Q2aEzeMDHMA",
+            "Hoe JPEG in blokjes van acht bij acht detail weggooit. In het Engels."),
+        new("Video", "How PNG Works: Compromising Speed for Quality", "Reducible", "https://www.youtube.com/watch?v=EFUYNoFRHQI",
+            "Het omgekeerde: hoe PNG kleiner wordt zonder iets weg te gooien. In het Engels."),
+        new("Artikel", "Image file type and format guide", "MDN", "https://developer.mozilla.org/en-US/docs/Web/Media/Guides/Formats/Image_types",
+            "PNG, JPEG, WebP en AVIF naast elkaar, en wanneer je welk neemt. In het Engels."),
+        new("Strip", "Digital Data", "xkcd 1683", "https://xkcd.com/1683/",
+            "Wat er van een plaatje overblijft dat steeds opnieuw wordt bewaard. In het Engels."),
+    ];
+
     /// <summary>A row with a name, how much it is, and a bar as long as its share.</summary>
     private static RenderFragment Bar(string key, string name, string size, double percent) => @<div class="bar-row" data-bar="@key">
         <span>@name</span><b>@size</b><div class="bar" aria-hidden="true"><i style="width:@percent.ToString("0.#", CultureInfo.InvariantCulture)%"></i></div>

@@ -1,7 +1,17 @@
-<StoryFrame Slug="regex" Title="Gezocht: vier cijfers, twee letters" Chapters="Chapters"
+<StoryFrame Slug="regex" Title="Gezocht: vier cijfers, twee letters" Chapters="Chapters" Sources="Sources"
             Intro="‘Gezocht: lange man, rode jas, snor.’ Je hoeft geen naam te weten om iemand te vinden. Een goed signalement is genoeg. Voor tekst bestaat dat ook." />
 
 @code {
+    private static readonly Source[] Sources =
+    [
+        new("Strip", "Regular Expressions", "xkcd 208", "https://xkcd.com/208/",
+            "Iedereen achteruit: ik ken reguliere expressies. In het Engels."),
+        new("Artikel", "Regular expressions", "MDN", "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Regular_expressions",
+            "De gids voor precies de regex die je browser kent. In het Engels."),
+        new("Artikel", "Regular-Expressions.info", "Jan Goyvaerts", "https://www.regular-expressions.info/",
+            "Al jaren de uitgebreide les, ook over hoe een regex-motor werkt. In het Engels."),
+    ];
+
     private static readonly Part[] Parts =
     [
         new("digit", "Cijfer", "\\d", "Een cijfer. De d komt van digit. Met een \\ ervoor is een letter geen letter meer, maar een soort teken."),
