@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+  <!-- The app: find and read recipes, write them, and the shopping list. The arithmetic is in Koken.Recipes. -->
+
+  <PropertyGroup>
+    <!-- Numbers get their Dutch comma in Koken.Recipes (Amounts.Number); no culture data needed in the browser. -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Koken.Recipes\Koken.Recipes.csproj" />
+  </ItemGroup>
+
+</Project>

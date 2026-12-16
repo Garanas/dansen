@@ -1,0 +1,47 @@
+@page "/"
+@inject HttpClient Http
+
+@* Bare on purpose: it shows that the app, the API and the arithmetic work together. The real screens are step 3
+   of docs/Koken/plan.md. *@
+
+<PageTitle>Koken</PageTitle>
+<h1>Koken</h1>
+
+@if (failed)
+{
+    <p role="alert">De recepten konden niet worden opgehaald. Probeer het zo nog eens.</p>
+}
+else if (recipes is null)
+{
+    <p role="status">Recepten laden…</p>
+}
+else if (recipes.Count == 0)
+{
+    <p>Er staan nog geen recepten op.</p>
+}
+else
+{
+    <ul>
+        @foreach (RecipeSummaryDto recipe in recipes)
+        {
+            <li @key="recipe.Id"><b>@recipe.Title</b>: @string.Join(", ", recipe.Ingredients.Select(i => i.Plural))</li>
+        }
+    </ul>
+}
+
+@code {
+    private List<RecipeSummaryDto>? recipes;
+    private bool failed;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            recipes = await Http.GetFromJsonAsync(ApiRoutes.Recipes.Base, ApiJson.Default.ListRecipeSummaryDto) ?? [];
+        }
+        catch (HttpRequestException)
+        {
+            failed = true;
+        }
+    }
+}
